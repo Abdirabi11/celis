@@ -15,6 +15,7 @@ catalog:
   '@prisma/client': 7.10.1
   '@types/node': ^22.20.8
   '@types/pg': ^8.23.1
+  '@vitest/coverage-v8': ^5.1.2
   eslint: ^10.16.0
   eslint-config-prettier: ^10.2.0
   eslint-plugin-import-x: ^4.20.0

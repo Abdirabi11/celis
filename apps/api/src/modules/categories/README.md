@@ -3,7 +3,9 @@
 Category tree with so/en/ar translations and attribute schemas (cacheable).
 
 - Blueprint: §3.2, §3.3, §4.2
-- Endpoints (planned): GET /categories
+- Endpoints: GET /v1/categories?locale=so|en|ar (public, cached; ADR-0006)
+- Rules for listings: `category-rules.ts`. Attribute validation: `validateAttributes` in `@celis/contracts`
+- After changing any of these tables, call `CategoriesService.onChanged()` once the change is committed
 - Tables: categories, category_translations, category_attributes, category_attribute_options, attribute_translations
 
 ## Boundaries

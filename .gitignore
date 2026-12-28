@@ -25,3 +25,5 @@ next-env.d.ts
 apps/api/src/generated/
 
 docs/
+
+.history/

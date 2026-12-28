@@ -5,6 +5,10 @@ export type ApiVersion = typeof API_VERSION;
 
 export * from './account.js';
 export * from './auth.js';
+export * from './catalog/attribute-schema.js';
+export * from './catalog/attribute-validator.js';
+export * from './catalog/categories.js';
+export * from './catalog/locations.js';
 export * from './consent.js';
 export * from './email.js';
 export * from './errors.js';

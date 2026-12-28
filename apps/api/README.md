@@ -4,7 +4,8 @@ NestJS 12 on Fastify: the Celis REST API (`/v1`) plus the Prisma schema, migrati
 Decisions are recorded in [ADR-0002](../../docs/decisions/ADR-0002-database-schema-and-seed.md)
 (database), [ADR-0003](../../docs/decisions/ADR-0003-api-skeleton.md) (application skeleton) and
 [ADR-0004](../../docs/decisions/ADR-0004-phone-otp-auth.md) (phone OTP, tokens, sessions) and
-[ADR-0005](../../docs/decisions/ADR-0005-email-login-and-account.md) (email login, linking, consent, deletion).
+[ADR-0005](../../docs/decisions/ADR-0005-email-login-and-account.md) (email login, linking, consent, deletion) and
+[ADR-0006](../../docs/decisions/ADR-0006-categories-and-locations.md) (categories, locations, reference cache).
 
 ## Run it
 
@@ -56,7 +57,7 @@ src/
 │   ├── ids/              uuidv7()
 │   ├── request-context/  X-Device-Id guard, @DeviceId(), @RequireDeviceId()
 │   └── validation/       Global Zod (Standard Schema) validation pipe
-├── infra/                Email (Resend, console), Prisma, Redis, BullMQ queues, Meilisearch and S3 clients (with shutdown hooks)
+├── infra/                Email (Resend, console), Prisma, Redis, reference cache, BullMQ queues, Meilisearch and S3 clients (with shutdown hooks)
 ├── health/               GET /health/live, GET /health/ready (db, redis, meili, s3)
 ├── openapi/              Document builder and the offline openapi.json exporter
 ├── modules/              Feature modules (auth, users, …): each has index.ts (public API) + README

@@ -13,6 +13,7 @@ import { EmailModule } from './infra/email/email.module.js';
 import { PrismaModule } from './infra/prisma/prisma.module.js';
 import { QueueModule } from './infra/queue/queue.module.js';
 import { RedisModule } from './infra/redis/redis.module.js';
+import { ReferenceCacheModule } from './infra/reference-cache/reference-cache.js';
 import { SearchClientModule } from './infra/search/search.module.js';
 import { StorageModule } from './infra/storage/storage.module.js';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/index.js';
@@ -38,6 +39,7 @@ export class AppModule {
         LoggerModule.forRoot(buildLoggerParams(config, options.logDestination)),
         PrismaModule,
         RedisModule,
+        ReferenceCacheModule,
         QueueModule,
         SearchClientModule,
         StorageModule,

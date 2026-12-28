@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # Installs the pnpm version pinned in package.json "packageManager".
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # Build-script approvals: CI follows `onlyBuiltDependencies` (prisma,
+      # @prisma/engines) and `ignoredBuiltDependencies` (msgpackr-extract,
+      # @scarf/scarf) in pnpm-workspace.yaml. No extra flags here.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    name: E2E (Postgres, Redis, Meilisearch, MinIO)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Throwaway secrets generated per run (never stored): the same compose
+      # stack as local development, started through the validated infra script.
+      - name: Create CI environment
+        run: |
+          PG_PASSWORD="$(openssl rand -hex 24)"
+          sed -e "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=${PG_PASSWORD}#" \
+              -e "s#^DATABASE_URL=.*#DATABASE_URL=postgresql://celis:${PG_PASSWORD}@localhost:5432/celis?schema=public#" \
+              -e "s#^MEILI_MASTER_KEY=.*#MEILI_MASTER_KEY=$(openssl rand -hex 24)#" \
+              -e "s#^S3_ACCESS_KEY=.*#S3_ACCESS_KEY=ci$(openssl rand -hex 8)#" \
+              -e "s#^S3_SECRET_KEY=.*#S3_SECRET_KEY=$(openssl rand -hex 24)#" \
+              .env.example > .env
+          grep -E '^(DATABASE_URL|REDIS_URL|MEILI_HOST|MEILI_MASTER_KEY|S3_ENDPOINT|S3_ACCESS_KEY|S3_SECRET_KEY|S3_BUCKET_ORIGINALS|S3_BUCKET_PUBLIC)=' \
+            .env > apps/api/.env
+          # Fresh JWT signing key and OTP HMAC secret for this run only.
+          node apps/api/scripts/auth-keygen.mjs >> apps/api/.env
+
+      - name: Start services
+        run: pnpm infra:up
+
+      # Database: throwaway database, migrations, drift check, seed twice.
+      # HTTP: health/ready against every service, errors, validation, body
+      # limits, rate limiting (429 + Retry-After), CORS, OpenAPI drift.
+      - name: E2E tests
+        run: pnpm test:e2e
+
+      - name: Seed (twice) against the service database
+        run: |
+          pnpm --filter @celis/api db:migrate:deploy
+          pnpm --filter @celis/api db:seed
+          pnpm --filter @celis/api db:seed
+
+      - name: Service logs on failure
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml --env-file .env logs --tail 200

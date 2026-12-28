@@ -1,0 +1,55 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared tool across all workspaces. Reference these from a
+# package.json as "catalog:".
+# node-linker lives here (not .npmrc, which npm also reads and warns about).
+# Decision (ADR-0001): pnpm's default "isolated" layout; revisit in Prompt 22 (Expo).
+nodeLinker: isolated
+
+catalog:
+  '@eslint/js': ^10.0.1
+  '@next/eslint-plugin-next': ^16.5.1
+  '@prisma/adapter-pg': 7.10.1
+  '@prisma/client': 7.10.1
+  '@types/node': ^22.20.8
+  '@types/pg': ^8.23.1
+  eslint: ^10.16.0
+  eslint-config-prettier: ^10.2.0
+  eslint-plugin-import-x: ^4.20.0
+  eslint-plugin-react-hooks: ^7.1.1
+  globals: ^17.15.0
+  pg: ^8.23.1
+  prettier: ^3.10.2
+  # Pinned to the 7.x stable line: npm's "latest" tag currently points at 8.0.0-rc.
+  prisma: 7.10.1
+  turbo: ^2.11.14
+  # Pinned to 6.0.x: typescript-eslint 8.x supports typescript >=4.8.4 <6.1.0.
+  # TypeScript 7 (native) is not supported by typescript-eslint yet.
+  typescript: ~6.0.3
+  typescript-eslint: ^8.75.0
+  vitest: ^5.1.2
+  zod: ^4.6.7
+
+# Dependency build scripts (HARD RULE 5).
+# pnpm 10 does not run dependency lifecycle scripts (postinstall, native builds)
+# unless the package is listed here. Each entry must be approved by the project
+# owner, either with `pnpm approve-builds` or by adding it to this list in a
+# reviewed commit. CI uses this same list.
+# - prisma: preinstall checks the Node version (approved by owner, Prompt 2)
+# - @prisma/engines: postinstall downloads the schema engine used by
+#   migrate/db commands (approved by owner, Prompt 2)
+# Expected next: sharp (Prompt 7).
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - prisma
+
+# Build scripts the owner decided NOT to run (Prompt 3):
+# - msgpackr-extract (via bullmq → msgpackr): the install script only compiles from
+#   source when no prebuilt binary exists; prebuilt @msgpackr-extract/* platform
+#   packages cover macOS, Linux x64/arm64 and Windows. msgpackr falls back to pure JS.
+# - @scarf/scarf (via @nestjs/swagger → swagger-ui-dist): install telemetry only.
+ignoredBuiltDependencies:
+  - '@scarf/scarf'
+  - msgpackr-extract

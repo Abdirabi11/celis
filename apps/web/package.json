@@ -1,0 +1,22 @@
+{
+  "name": "@celis/web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Celis public web app (Next.js scaffold arrives in Prompt 17)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo coverage *.tsbuildinfo"
+  },
+  "devDependencies": {
+    "@celis/config": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

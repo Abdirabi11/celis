@@ -1,0 +1,33 @@
+{
+  "name": "celis",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Celis: C2C second-hand classifieds marketplace for Somalia",
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10.34.0 <11"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "clean": "turbo run clean && rm -rf .turbo",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "node scripts/infra.mjs up",
+    "infra:down": "node scripts/infra.mjs down",
+    "infra:logs": "node scripts/infra.mjs logs",
+    "infra:ps": "node scripts/infra.mjs ps",
+    "infra:reset": "node scripts/infra.mjs reset"
+  },
+  "prettier": "@celis/config/prettier",
+  "devDependencies": {
+    "@celis/config": "workspace:*",
+    "prettier": "catalog:",
+    "turbo": "catalog:"
+  }
+}

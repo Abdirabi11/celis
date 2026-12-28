@@ -1,0 +1,200 @@
+{
+  "$comment": "Country → Region → City → District (blueprint §1.5). Edit names here; `pnpm --filter @celis/api db:seed` upserts by slug, so slugs must never change once released. Only Mogadishu is a launch city.",
+  "reviewStatus": "DRAFT: every Somali (so) and Arabic (ar) name needs native-speaker review before launch. Entries with \"needsReview\": true are low-confidence (spelling or whether the district exists) and must be verified against an official source (e.g. Benadir Regional Administration, OCHA COD-AB boundaries).",
+  "todo": [
+    "Native-speaker review of all so/ar names (TODO-L10N).",
+    "Mogadishu: Banadir has created newer districts (e.g. Garasbaley, Gubadley, Tarabuunka). Confirm the current official list and add them.",
+    "Wardhigley was officially renamed Warta Nabadda; confirm which name users expect.",
+    "District centroids are null: fill them from an authoritative GIS source (needed to snap device locations, §1.5). Do not guess coordinates.",
+    "Garowe and Baidoa district lists are low-confidence placeholders."
+  ],
+  "regions": [
+    {
+      "slug": "banadir",
+      "countryCode": "SO",
+      "name": { "so": "Banaadir", "en": "Banadir", "ar": "بنادر" },
+      "cities": [
+        {
+          "slug": "mogadishu",
+          "name": { "so": "Muqdisho", "en": "Mogadishu", "ar": "مقديشو" },
+          "lat": 2.0469,
+          "lng": 45.3182,
+          "isLaunchCity": true,
+          "districts": [
+            {
+              "slug": "abdiaziz",
+              "name": { "so": "Cabdicasiis", "en": "Abdiaziz", "ar": "عبد العزيز" }
+            },
+            {
+              "slug": "bondhere",
+              "name": { "so": "Boondheere", "en": "Bondhere", "ar": "بونطيري" }
+            },
+            { "slug": "daynile", "name": { "so": "Dayniile", "en": "Daynile", "ar": "دينيلي" } },
+            {
+              "slug": "dharkenley",
+              "name": { "so": "Dharkeynley", "en": "Dharkenley", "ar": "طركينلي" }
+            },
+            {
+              "slug": "hamar-jajab",
+              "name": { "so": "Xamar Jajab", "en": "Hamar Jajab", "ar": "حمر جاجاب" }
+            },
+            {
+              "slug": "hamar-weyne",
+              "name": { "so": "Xamar Weyne", "en": "Hamar Weyne", "ar": "حمر ويني" }
+            },
+            {
+              "slug": "hawl-wadaag",
+              "name": { "so": "Hawl Wadaag", "en": "Hawl-Wadaag", "ar": "حول وداغ" }
+            },
+            { "slug": "heliwa", "name": { "so": "Heliwaa", "en": "Heliwa", "ar": "هليوا" } },
+            { "slug": "hodan", "name": { "so": "Hodan", "en": "Hodan", "ar": "هودن" } },
+            { "slug": "kaxda", "name": { "so": "Kaxda", "en": "Kahda", "ar": "كحدا" } },
+            { "slug": "karan", "name": { "so": "Kaaraan", "en": "Karan", "ar": "كاران" } },
+            { "slug": "shangani", "name": { "so": "Shingaani", "en": "Shangani", "ar": "شنغاني" } },
+            { "slug": "shibis", "name": { "so": "Shibis", "en": "Shibis", "ar": "شبس" } },
+            { "slug": "waberi", "name": { "so": "Waaberi", "en": "Waberi", "ar": "وابري" } },
+            { "slug": "wadajir", "name": { "so": "Wadajir", "en": "Wadajir", "ar": "ودجر" } },
+            {
+              "slug": "wardhigley",
+              "name": { "so": "Wardhiigley", "en": "Wardhigley", "ar": "وارطيغلي" },
+              "needsReview": true
+            },
+            { "slug": "yaqshid", "name": { "so": "Yaaqshiid", "en": "Yaqshid", "ar": "ياقشيد" } }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "maroodi-jeex",
+      "countryCode": "SO",
+      "name": { "so": "Maroodi Jeex", "en": "Maroodi Jeex", "ar": "مرودي جيح" },
+      "cities": [
+        {
+          "slug": "hargeisa",
+          "name": { "so": "Hargeysa", "en": "Hargeisa", "ar": "هرجيسا" },
+          "lat": 9.5624,
+          "lng": 44.077,
+          "isLaunchCity": false,
+          "districts": [
+            { "slug": "26-june", "name": { "so": "26 Juun", "en": "26 June", "ar": "26 يونيو" } },
+            {
+              "slug": "ahmed-dhagah",
+              "name": { "so": "Axmed Dhagax", "en": "Ahmed Dhagah", "ar": "أحمد طغح" }
+            },
+            {
+              "slug": "gacan-libaax",
+              "name": { "so": "Gacan Libaax", "en": "Gacan Libaah", "ar": "جعن لباح" }
+            },
+            {
+              "slug": "ibrahim-koodbuur",
+              "name": {
+                "so": "Ibraahim Koodbuur",
+                "en": "Ibrahim Koodbuur",
+                "ar": "إبراهيم كودبور"
+              }
+            },
+            {
+              "slug": "mohamed-mooge",
+              "name": { "so": "Maxamed Mooge", "en": "Mohamed Mooge", "ar": "محمد موغي" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "nugaal",
+      "countryCode": "SO",
+      "name": { "so": "Nugaal", "en": "Nugal", "ar": "نوجال" },
+      "cities": [
+        {
+          "slug": "garowe",
+          "name": { "so": "Garoowe", "en": "Garowe", "ar": "جاروي" },
+          "lat": 8.4064,
+          "lng": 48.4845,
+          "isLaunchCity": false,
+          "districts": [
+            {
+              "slug": "hodan",
+              "name": { "so": "Hodan", "en": "Hodan", "ar": "هودن" },
+              "needsReview": true
+            },
+            {
+              "slug": "israac",
+              "name": { "so": "Israac", "en": "Israac", "ar": "إسراع" },
+              "needsReview": true
+            },
+            {
+              "slug": "shabeelle",
+              "name": { "so": "Shabeelle", "en": "Shabelle", "ar": "شبيلي" },
+              "needsReview": true
+            },
+            {
+              "slug": "wadajir",
+              "name": { "so": "Wadajir", "en": "Wadajir", "ar": "ودجر" },
+              "needsReview": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "jubbada-hoose",
+      "countryCode": "SO",
+      "name": { "so": "Jubbada Hoose", "en": "Lower Juba", "ar": "جوبا السفلى" },
+      "cities": [
+        {
+          "slug": "kismayo",
+          "name": { "so": "Kismaayo", "en": "Kismayo", "ar": "كيسمايو" },
+          "lat": -0.3582,
+          "lng": 42.5454,
+          "isLaunchCity": false,
+          "districts": [
+            { "slug": "calanleey", "name": { "so": "Calanleey", "en": "Alanley", "ar": "علانلي" } },
+            { "slug": "faanoole", "name": { "so": "Faanoole", "en": "Fanole", "ar": "فانولي" } },
+            { "slug": "farjano", "name": { "so": "Farjano", "en": "Farjano", "ar": "فرجانو" } },
+            {
+              "slug": "shaqaalaha",
+              "name": { "so": "Shaqaalaha", "en": "Shaqalaha", "ar": "شقالها" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "bay",
+      "countryCode": "SO",
+      "name": { "so": "Baay", "en": "Bay", "ar": "باي" },
+      "cities": [
+        {
+          "slug": "baidoa",
+          "name": { "so": "Baydhabo", "en": "Baidoa", "ar": "بيدوا" },
+          "lat": 3.1136,
+          "lng": 43.6498,
+          "isLaunchCity": false,
+          "districts": [
+            {
+              "slug": "hawl-wadaag",
+              "name": { "so": "Hawl Wadaag", "en": "Hawl-Wadaag", "ar": "حول وداغ" },
+              "needsReview": true
+            },
+            {
+              "slug": "horseed",
+              "name": { "so": "Horseed", "en": "Horseed", "ar": "هورسيد" },
+              "needsReview": true
+            },
+            {
+              "slug": "isha",
+              "name": { "so": "Isha", "en": "Isha", "ar": "إيشا" },
+              "needsReview": true
+            },
+            {
+              "slug": "wadajir",
+              "name": { "so": "Wadajir", "en": "Wadajir", "ar": "ودجر" },
+              "needsReview": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

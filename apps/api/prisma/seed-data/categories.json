@@ -1,0 +1,381 @@
+{
+  "$comment": "Category tree (blueprint §3.3) with so/en/ar names, attributes and options. The seed upserts categories by slug, attributes by (category, key) and options by (attribute, key), so never rename a slug or key once released. listingTtlDays defaults to 30 (§4.2). Review rule: a listing needs review when requiresReview is true AND (reviewAbovePriceMinor is absent OR price >= reviewAbovePriceMinor). Prices are USD minor units (cents).",
+  "reviewStatus": "DRAFT: all Somali (so) and Arabic (ar) labels are drafts and need native-speaker review before launch (TODO-L10N). Review thresholds are placeholders for the owner to confirm (decision 7).",
+  "defaults": { "listingTtlDays": 30 },
+  "categories": [
+    {
+      "slug": "mobile-phones",
+      "icon": "smartphone",
+      "name": { "so": "Taleefannada Gacanta", "en": "Mobile Phones", "ar": "الهواتف المحمولة" },
+      "children": [
+        {
+          "slug": "smartphones",
+          "icon": "smartphone",
+          "name": { "so": "Taleefannada Casriga ah", "en": "Smartphones", "ar": "الهواتف الذكية" },
+          "requiresReview": true,
+          "reviewAbovePriceMinor": 30000,
+          "attributes": [
+            {
+              "key": "brand",
+              "type": "enum",
+              "required": true,
+              "filterable": true,
+              "label": { "so": "Shirkadda", "en": "Brand", "ar": "العلامة التجارية" },
+              "options": [
+                { "key": "apple", "label": "Apple" },
+                { "key": "samsung", "label": "Samsung" },
+                { "key": "tecno", "label": "Tecno" },
+                { "key": "infinix", "label": "Infinix" },
+                { "key": "itel", "label": "itel" },
+                { "key": "xiaomi", "label": "Xiaomi" },
+                { "key": "huawei", "label": "Huawei" },
+                { "key": "oppo", "label": "OPPO" },
+                { "key": "google", "label": "Google Pixel" },
+                { "key": "nokia", "label": "Nokia" },
+                { "key": "other", "label": { "so": "Kale", "en": "Other", "ar": "أخرى" } }
+              ]
+            },
+            {
+              "key": "model",
+              "type": "text",
+              "required": true,
+              "filterable": false,
+              "validation": { "maxLength": 60 },
+              "label": { "so": "Moodelka", "en": "Model", "ar": "الموديل" }
+            },
+            {
+              "key": "storage_gb",
+              "type": "enum",
+              "required": true,
+              "filterable": true,
+              "unit": "GB",
+              "label": { "so": "Kaydinta", "en": "Storage", "ar": "سعة التخزين" },
+              "options": [
+                { "key": "16", "label": "16 GB" },
+                { "key": "32", "label": "32 GB" },
+                { "key": "64", "label": "64 GB" },
+                { "key": "128", "label": "128 GB" },
+                { "key": "256", "label": "256 GB" },
+                { "key": "512", "label": "512 GB" },
+                { "key": "1024", "label": "1 TB" }
+              ]
+            },
+            {
+              "key": "ram_gb",
+              "type": "enum",
+              "required": false,
+              "filterable": true,
+              "unit": "GB",
+              "label": { "so": "RAM", "en": "RAM", "ar": "الذاكرة العشوائية" },
+              "options": [
+                { "key": "1", "label": "1 GB" },
+                { "key": "2", "label": "2 GB" },
+                { "key": "3", "label": "3 GB" },
+                { "key": "4", "label": "4 GB" },
+                { "key": "6", "label": "6 GB" },
+                { "key": "8", "label": "8 GB" },
+                { "key": "12", "label": "12 GB" },
+                { "key": "16", "label": "16 GB" }
+              ]
+            },
+            {
+              "key": "battery_health",
+              "type": "int",
+              "required": false,
+              "filterable": false,
+              "unit": "%",
+              "validation": { "min": 0, "max": 100 },
+              "label": {
+                "so": "Caafimaadka Batariga",
+                "en": "Battery health",
+                "ar": "صحة البطارية"
+              }
+            },
+            {
+              "key": "dual_sim",
+              "type": "bool",
+              "required": false,
+              "filterable": true,
+              "label": { "so": "Laba SIM", "en": "Dual SIM", "ar": "شريحتان" }
+            }
+          ]
+        },
+        {
+          "slug": "feature-phones",
+          "icon": "phone",
+          "name": {
+            "so": "Taleefannada Caadiga ah",
+            "en": "Feature Phones",
+            "ar": "الهواتف العادية"
+          }
+        },
+        {
+          "slug": "phone-accessories",
+          "icon": "headphones",
+          "name": { "so": "Agabka Taleefanka", "en": "Phone Accessories", "ar": "إكسسوارات الهاتف" }
+        }
+      ]
+    },
+    {
+      "slug": "electronics",
+      "icon": "tv",
+      "name": { "so": "Elektaroonig", "en": "Electronics", "ar": "إلكترونيات" },
+      "children": [
+        {
+          "slug": "tvs",
+          "icon": "tv",
+          "name": { "so": "Telefishanno", "en": "TVs", "ar": "أجهزة التلفاز" }
+        },
+        {
+          "slug": "audio",
+          "icon": "speaker",
+          "name": { "so": "Qalabka Codka", "en": "Audio", "ar": "الصوتيات" }
+        },
+        {
+          "slug": "cameras",
+          "icon": "camera",
+          "name": { "so": "Kamarado", "en": "Cameras", "ar": "الكاميرات" }
+        },
+        {
+          "slug": "solar-power",
+          "icon": "sun",
+          "name": {
+            "so": "Solar iyo Koronto",
+            "en": "Solar & Power",
+            "ar": "الطاقة الشمسية والكهرباء"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "computers",
+      "icon": "monitor",
+      "name": { "so": "Kombiyuutarro", "en": "Computers", "ar": "أجهزة الكمبيوتر" },
+      "children": [
+        {
+          "slug": "laptops",
+          "icon": "laptop",
+          "name": { "so": "Laabtoob", "en": "Laptops", "ar": "أجهزة اللابتوب" },
+          "requiresReview": true,
+          "attributes": [
+            {
+              "key": "brand",
+              "type": "enum",
+              "required": true,
+              "filterable": true,
+              "label": { "so": "Shirkadda", "en": "Brand", "ar": "العلامة التجارية" },
+              "options": [
+                { "key": "apple", "label": "Apple" },
+                { "key": "hp", "label": "HP" },
+                { "key": "dell", "label": "Dell" },
+                { "key": "lenovo", "label": "Lenovo" },
+                { "key": "asus", "label": "ASUS" },
+                { "key": "acer", "label": "Acer" },
+                { "key": "microsoft", "label": "Microsoft" },
+                { "key": "other", "label": { "so": "Kale", "en": "Other", "ar": "أخرى" } }
+              ]
+            },
+            {
+              "key": "cpu",
+              "type": "text",
+              "required": false,
+              "filterable": false,
+              "validation": { "maxLength": 60 },
+              "label": { "so": "Prosesarka", "en": "Processor", "ar": "المعالج" }
+            },
+            {
+              "key": "ram_gb",
+              "type": "enum",
+              "required": false,
+              "filterable": true,
+              "unit": "GB",
+              "label": { "so": "RAM", "en": "RAM", "ar": "الذاكرة العشوائية" },
+              "options": [
+                { "key": "4", "label": "4 GB" },
+                { "key": "8", "label": "8 GB" },
+                { "key": "16", "label": "16 GB" },
+                { "key": "32", "label": "32 GB" },
+                { "key": "64", "label": "64 GB" }
+              ]
+            },
+            {
+              "key": "storage_gb",
+              "type": "enum",
+              "required": false,
+              "filterable": true,
+              "unit": "GB",
+              "label": { "so": "Kaydinta", "en": "Storage", "ar": "سعة التخزين" },
+              "options": [
+                { "key": "128", "label": "128 GB" },
+                { "key": "256", "label": "256 GB" },
+                { "key": "512", "label": "512 GB" },
+                { "key": "1024", "label": "1 TB" },
+                { "key": "2048", "label": "2 TB" }
+              ]
+            }
+          ]
+        },
+        {
+          "slug": "desktops",
+          "icon": "monitor",
+          "name": {
+            "so": "Kombiyuutarrada Miiska",
+            "en": "Desktops",
+            "ar": "أجهزة الكمبيوتر المكتبية"
+          }
+        },
+        {
+          "slug": "computer-accessories",
+          "icon": "keyboard",
+          "name": {
+            "so": "Agabka Kombiyuutarka",
+            "en": "Computer Accessories",
+            "ar": "ملحقات الكمبيوتر"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "tablets",
+      "icon": "tablet",
+      "name": { "so": "Tablet", "en": "Tablets", "ar": "الأجهزة اللوحية" }
+    },
+    {
+      "slug": "books",
+      "icon": "book",
+      "name": { "so": "Buugaag", "en": "Books", "ar": "الكتب" },
+      "attributes": [
+        {
+          "key": "title",
+          "type": "text",
+          "required": true,
+          "filterable": false,
+          "validation": { "maxLength": 120 },
+          "label": { "so": "Magaca Buugga", "en": "Book title", "ar": "عنوان الكتاب" }
+        },
+        {
+          "key": "author",
+          "type": "text",
+          "required": false,
+          "filterable": false,
+          "validation": { "maxLength": 80 },
+          "label": { "so": "Qoraaga", "en": "Author", "ar": "المؤلف" }
+        },
+        {
+          "key": "language",
+          "type": "enum",
+          "required": false,
+          "filterable": true,
+          "label": { "so": "Luqadda", "en": "Language", "ar": "اللغة" },
+          "options": [
+            { "key": "so", "label": { "so": "Af-Soomaali", "en": "Somali", "ar": "الصومالية" } },
+            { "key": "en", "label": { "so": "Ingiriisi", "en": "English", "ar": "الإنجليزية" } },
+            { "key": "ar", "label": { "so": "Carabi", "en": "Arabic", "ar": "العربية" } },
+            { "key": "other", "label": { "so": "Kale", "en": "Other", "ar": "أخرى" } }
+          ]
+        },
+        {
+          "key": "subject",
+          "type": "text",
+          "required": false,
+          "filterable": false,
+          "validation": { "maxLength": 60 },
+          "label": { "so": "Maaddada", "en": "Subject", "ar": "الموضوع" }
+        }
+      ]
+    },
+    {
+      "slug": "office",
+      "icon": "briefcase",
+      "name": { "so": "Qalabka Xafiiska", "en": "Office", "ar": "مستلزمات المكتب" }
+    },
+    {
+      "slug": "furniture",
+      "icon": "sofa",
+      "name": { "so": "Fanishar", "en": "Furniture", "ar": "الأثاث" }
+    },
+    {
+      "slug": "clothes",
+      "icon": "shirt",
+      "name": { "so": "Dharka", "en": "Clothes", "ar": "الملابس" },
+      "attributes": [
+        {
+          "key": "gender",
+          "type": "enum",
+          "required": true,
+          "filterable": true,
+          "label": { "so": "Loogu talagalay", "en": "For", "ar": "الفئة" },
+          "options": [
+            { "key": "men", "label": { "so": "Rag", "en": "Men", "ar": "رجالي" } },
+            { "key": "women", "label": { "so": "Dumar", "en": "Women", "ar": "نسائي" } },
+            { "key": "unisex", "label": { "so": "Labadaba", "en": "Unisex", "ar": "للجنسين" } },
+            { "key": "boys", "label": { "so": "Wiilal", "en": "Boys", "ar": "أولاد" } },
+            { "key": "girls", "label": { "so": "Gabdho", "en": "Girls", "ar": "بنات" } }
+          ]
+        },
+        {
+          "key": "size",
+          "type": "text",
+          "required": false,
+          "filterable": false,
+          "validation": { "maxLength": 12 },
+          "label": { "so": "Cabbirka", "en": "Size", "ar": "المقاس" }
+        },
+        {
+          "key": "type",
+          "type": "enum",
+          "required": true,
+          "filterable": true,
+          "label": { "so": "Nooca", "en": "Type", "ar": "النوع" },
+          "options": [
+            { "key": "shirt", "label": { "so": "Shaar", "en": "Shirt", "ar": "قميص" } },
+            { "key": "trousers", "label": { "so": "Surwaal", "en": "Trousers", "ar": "بنطلون" } },
+            { "key": "dress", "label": { "so": "Dirac", "en": "Dress", "ar": "فستان" } },
+            { "key": "abaya", "label": { "so": "Cabaayad", "en": "Abaya", "ar": "عباية" } },
+            { "key": "jilbab", "label": { "so": "Jilbaab", "en": "Jilbab", "ar": "جلباب" } },
+            {
+              "key": "macawis",
+              "label": { "so": "Macawis", "en": "Macawis (sarong)", "ar": "معوز" }
+            },
+            { "key": "shoes", "label": { "so": "Kabo", "en": "Shoes", "ar": "أحذية" } },
+            { "key": "other", "label": { "so": "Kale", "en": "Other", "ar": "أخرى" } }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "home",
+      "icon": "home",
+      "name": { "so": "Agabka Guriga", "en": "Home", "ar": "مستلزمات المنزل" }
+    },
+    {
+      "slug": "kitchen",
+      "icon": "utensils",
+      "name": { "so": "Jikada", "en": "Kitchen", "ar": "المطبخ" }
+    },
+    {
+      "slug": "personal-care-cosmetics",
+      "icon": "sparkles",
+      "name": {
+        "so": "Daryeelka Jirka iyo Qurxinta",
+        "en": "Personal Care & Cosmetics",
+        "ar": "العناية الشخصية ومستحضرات التجميل"
+      },
+      "requiresReview": true,
+      "attributes": [
+        {
+          "key": "sealed",
+          "type": "bool",
+          "required": true,
+          "filterable": false,
+          "validation": { "mustBe": true },
+          "label": {
+            "so": "Xiran oo aan la furin",
+            "en": "Sealed / unopened",
+            "ar": "مغلق ولم يُفتح"
+          }
+        }
+      ]
+    }
+  ]
+}

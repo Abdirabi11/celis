@@ -1,0 +1,327 @@
+{
+  "$comment": "Starter policy keyword list (blueprint §4.1). Each pattern is a case-insensitive WHOLE-WORD term, not a regex. action \"block\" auto-rejects the listing; \"review\" sends it to the moderation queue. The seed upserts by (locale, pattern). After launch, the list is edited from the admin panel (Prompt 16); this file only provides starting values. `group` is for translators and reviewers; it is not stored.",
+  "reviewStatus": "DRAFT: must be confirmed by local legal counsel and operator norms (decision 7). Entries with \"needsLocalReview\": true are Somali/Arabic slang or words with innocent meanings; they are set to \"review\" (not \"block\") where false positives are likely. TODO-L10N.",
+  "terms": [
+    { "locale": "en", "pattern": "gun", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "guns", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "pistol", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "rifle", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "ak-47", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "ak47", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "ammunition", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "bullets", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "grenade", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "explosives", "action": "block", "group": "weapons" },
+    { "locale": "en", "pattern": "military uniform", "action": "block", "group": "uniforms" },
+    { "locale": "en", "pattern": "police uniform", "action": "block", "group": "uniforms" },
+    { "locale": "en", "pattern": "khat", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "qat", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "miraa", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "cocaine", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "heroin", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "hashish", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "marijuana", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "cannabis", "action": "block", "group": "drugs" },
+    { "locale": "en", "pattern": "tramadol", "action": "block", "group": "medicines" },
+    { "locale": "en", "pattern": "prescription", "action": "review", "group": "medicines" },
+    { "locale": "en", "pattern": "alcohol", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "whisky", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "vodka", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "beer", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "cigarettes", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "vape", "action": "block", "group": "alcohol-tobacco" },
+    { "locale": "en", "pattern": "counterfeit", "action": "block", "group": "counterfeit" },
+    { "locale": "en", "pattern": "replica", "action": "block", "group": "counterfeit" },
+    { "locale": "en", "pattern": "fake", "action": "review", "group": "counterfeit" },
+    { "locale": "en", "pattern": "stolen", "action": "block", "group": "stolen" },
+    { "locale": "en", "pattern": "passport", "action": "block", "group": "documents" },
+    { "locale": "en", "pattern": "id card", "action": "block", "group": "documents" },
+    { "locale": "en", "pattern": "registered sim", "action": "block", "group": "documents" },
+    { "locale": "en", "pattern": "ivory", "action": "block", "group": "wildlife" },
+    { "locale": "en", "pattern": "gambling", "action": "block", "group": "gambling" },
+    { "locale": "en", "pattern": "betting", "action": "block", "group": "gambling" },
+    { "locale": "en", "pattern": "gold bullion", "action": "block", "group": "financial" },
+    { "locale": "en", "pattern": "hacking", "action": "block", "group": "hacking" },
+    { "locale": "en", "pattern": "hacked account", "action": "block", "group": "hacking" },
+    { "locale": "en", "pattern": "account for sale", "action": "block", "group": "hacking" },
+    { "locale": "en", "pattern": "porn", "action": "block", "group": "adult" },
+    { "locale": "en", "pattern": "underwear", "action": "review", "group": "restricted-clothing" },
+    { "locale": "en", "pattern": "lingerie", "action": "review", "group": "restricted-clothing" },
+    { "locale": "en", "pattern": "swimwear", "action": "review", "group": "restricted-clothing" },
+    { "locale": "en", "pattern": "quran", "action": "review", "group": "religious" },
+
+    {
+      "locale": "so",
+      "pattern": "bastoolad",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "qumbulad",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "qori",
+      "action": "review",
+      "group": "weapons",
+      "needsLocalReview": true,
+      "note": "rifle; also means stick/wood"
+    },
+    {
+      "locale": "so",
+      "pattern": "rasaas",
+      "action": "review",
+      "group": "weapons",
+      "needsLocalReview": true,
+      "note": "bullets; also lead"
+    },
+    {
+      "locale": "so",
+      "pattern": "hub",
+      "action": "review",
+      "group": "weapons",
+      "needsLocalReview": true,
+      "note": "weapon; collides with other words"
+    },
+    {
+      "locale": "so",
+      "pattern": "qaad",
+      "action": "review",
+      "group": "drugs",
+      "needsLocalReview": true,
+      "note": "khat; also the verb 'take'"
+    },
+    {
+      "locale": "so",
+      "pattern": "jaad",
+      "action": "review",
+      "group": "drugs",
+      "needsLocalReview": true,
+      "note": "khat; also means 'kind/type'"
+    },
+    {
+      "locale": "so",
+      "pattern": "daroogo",
+      "action": "block",
+      "group": "drugs",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "xashiish",
+      "action": "block",
+      "group": "drugs",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "khamri",
+      "action": "block",
+      "group": "alcohol-tobacco",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "sigaar",
+      "action": "block",
+      "group": "alcohol-tobacco",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "baasaboor",
+      "action": "block",
+      "group": "documents",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "been abuur",
+      "action": "review",
+      "group": "counterfeit",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "la xaday",
+      "action": "review",
+      "group": "stolen",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "khamaar",
+      "action": "block",
+      "group": "gambling",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "so",
+      "pattern": "quraan",
+      "action": "review",
+      "group": "religious",
+      "needsLocalReview": true,
+      "note": "religious books are allowed but moderated for respectful presentation"
+    },
+
+    {
+      "locale": "ar",
+      "pattern": "سلاح",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "مسدس",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "بندقية",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "ذخيرة",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "رصاص",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "قنبلة",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "متفجرات",
+      "action": "block",
+      "group": "weapons",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "قات",
+      "action": "block",
+      "group": "drugs",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "مخدرات",
+      "action": "block",
+      "group": "drugs",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "حشيش",
+      "action": "block",
+      "group": "drugs",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "ترامادول",
+      "action": "block",
+      "group": "medicines",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "خمر",
+      "action": "block",
+      "group": "alcohol-tobacco",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "كحول",
+      "action": "block",
+      "group": "alcohol-tobacco",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "سجائر",
+      "action": "block",
+      "group": "alcohol-tobacco",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "جواز سفر",
+      "action": "block",
+      "group": "documents",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "مسروق",
+      "action": "block",
+      "group": "stolen",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "قمار",
+      "action": "block",
+      "group": "gambling",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "عاج",
+      "action": "block",
+      "group": "wildlife",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "مزيف",
+      "action": "review",
+      "group": "counterfeit",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "تقليد",
+      "action": "review",
+      "group": "counterfeit",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "ملابس داخلية",
+      "action": "review",
+      "group": "restricted-clothing",
+      "needsLocalReview": true
+    },
+    {
+      "locale": "ar",
+      "pattern": "مصحف",
+      "action": "review",
+      "group": "religious",
+      "needsLocalReview": true
+    }
+  ]
+}

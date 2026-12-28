@@ -1,0 +1,1018 @@
+// Celis database schema: blueprint §3.3.
+//
+// Conventions
+// - Tables and columns are snake_case (@@map / @map); models and fields are camelCase.
+// - IDs are UUIDv7 (time-sortable), generated in application code by Prisma Client
+//   (@default(uuid(7))). The database never generates IDs.
+// - Money: BIGINT minor units + CHAR(3) ISO-4217 currency (default USD).
+// - Every table has created_at / updated_at. User-facing records also have deleted_at
+//   (soft delete): users, media, listings, saved_searches, conversations, messages, reviews.
+// - Timestamps are timestamptz(3).
+// - What Prisma cannot express lives in hand-written migrations:
+//   pg_trgm extension (…_extensions) and CHECK constraints (…_check_constraints).
+// - Models marked "/// Phase 2/3" exist so the schema is stable. No code may use them in Phase 1.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum Locale {
+  so
+  en
+  ar
+}
+
+enum UserRole {
+  user
+  pro
+  moderator
+  admin
+}
+
+enum UserStatus {
+  active
+  limited
+  suspended
+  banned
+  deleted
+}
+
+enum IdentityType {
+  phone
+  email
+  google
+  apple
+}
+
+enum VerificationType {
+  phone
+  id_document
+  pro_business
+}
+
+enum VerificationStatus {
+  pending
+  approved
+  rejected
+}
+
+enum AttributeType {
+  enum
+  multi_enum
+  int
+  decimal
+  bool
+  text
+}
+
+/// Which row an attribute_translations entry labels.
+enum AttributeTranslationEntity {
+  attribute
+  option
+}
+
+enum ListingCondition {
+  new
+  like_new
+  good
+  fair
+  for_parts
+}
+
+enum ListingStatus {
+  draft
+  pending_review
+  active
+  rejected
+  sold
+  expired
+  removed
+}
+
+enum MediaKind {
+  listing
+  avatar
+  chat
+  id_doc
+}
+
+enum MediaStatus {
+  uploading
+  processing
+  ready
+  rejected
+}
+
+enum ContactChannel {
+  call
+  whatsapp
+  chat
+}
+
+/// Phase 2
+enum ConversationStatus {
+  open
+  archived
+  blocked
+}
+
+/// Phase 2
+enum MessageType {
+  text
+  image
+  offer
+  system
+  voice
+}
+
+/// Phase 2
+enum ReviewRole {
+  buyer
+  seller
+}
+
+/// Target of a report or moderation case.
+enum TargetType {
+  listing
+  user
+  message
+}
+
+enum ReportReason {
+  prohibited
+  scam
+  wrong_category
+  duplicate
+  offensive
+  sold
+  other
+}
+
+enum ReportStatus {
+  open
+  actioned
+  dismissed
+}
+
+enum ModerationSource {
+  auto
+  report
+  new_user
+  keyword
+}
+
+enum BannedTermAction {
+  block
+  review
+}
+
+/// Phase 3
+enum ProductType {
+  bump
+  featured
+  top_of_category
+  pro_plan
+}
+
+/// Phase 3
+enum OrderStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+// ───────────────────────────── Identity ─────────────────────────────
+
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  displayName       String?    @map("display_name")
+  avatarMediaId     String?    @map("avatar_media_id") @db.Uuid
+  locale            Locale     @default(so)
+  defaultCityId     String?    @map("default_city_id") @db.Uuid
+  role              UserRole   @default(user)
+  status            UserStatus @default(active)
+  trustScore        Int        @default(50) @map("trust_score") @db.SmallInt
+  lastActiveAt      DateTime?  @map("last_active_at") @db.Timestamptz(3)
+  /// Legal documents the user accepted (blueprint §1.6). NULL only for seeded or pre-consent accounts.
+  termsVersion      String?    @map("terms_version")
+  privacyVersion    String?    @map("privacy_version")
+  consentAcceptedAt DateTime?  @map("consent_accepted_at") @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  avatarMedia Media? @relation("UserAvatar", fields: [avatarMediaId], references: [id], onDelete: SetNull)
+  defaultCity City?  @relation(fields: [defaultCityId], references: [id], onDelete: SetNull)
+
+  identities            UserIdentity[]
+  linkRequests          OtpRequest[]
+  verifications         UserVerification[]     @relation("VerificationSubject")
+  reviewedVerifications UserVerification[]     @relation("VerificationReviewer")
+  sessions              Session[]
+  media                 Media[]                @relation("MediaOwner")
+  listings              Listing[]
+  listingStatusChanges  ListingStatusHistory[]
+  favorites             Favorite[]
+  savedSearches         SavedSearch[]
+  contactEvents         ContactEvent[]
+  reportsFiled          Report[]               @relation("ReportReporter")
+  reportsHandled        Report[]               @relation("ReportHandler")
+  assignedCases         ModerationCase[]
+  moderationActions     ModerationAction[]
+  blocksMade            Block[]                @relation("Blocker")
+  blocksReceived        Block[]                @relation("Blocked")
+  deviceFingerprints    DeviceFingerprint[]
+  notifications         Notification[]
+  pushTokens            PushToken[]
+  auditEntries          AuditLog[]
+  conversationsAsBuyer  Conversation[]         @relation("ConversationBuyer")
+  conversationsAsSeller Conversation[]         @relation("ConversationSeller")
+  messagesSent          Message[]
+  reviewsWritten        Review[]               @relation("ReviewReviewer")
+  reviewsReceived       Review[]               @relation("ReviewReviewee")
+  orders                Order[]
+
+  @@index([status])
+  @@map("users")
+}
+
+model UserIdentity {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  userId          String       @map("user_id") @db.Uuid
+  type            IdentityType
+  /// Phone in E.164 (+252…), email lower-cased; provider subject for google/apple.
+  valueNormalized String       @unique @map("value_normalized")
+  verifiedAt      DateTime?    @map("verified_at") @db.Timestamptz(3)
+  isPrimary       Boolean      @default(false) @map("is_primary")
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_identities")
+}
+
+model UserVerification {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  userId          String             @map("user_id") @db.Uuid
+  type            VerificationType
+  status          VerificationStatus @default(pending)
+  documentMediaId String?            @map("document_media_id") @db.Uuid
+  reviewedBy      String?            @map("reviewed_by") @db.Uuid
+  reviewedAt      DateTime?          @map("reviewed_at") @db.Timestamptz(3)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User   @relation("VerificationSubject", fields: [userId], references: [id], onDelete: Cascade)
+  documentMedia Media? @relation(fields: [documentMediaId], references: [id], onDelete: SetNull)
+  reviewer      User?  @relation("VerificationReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status, type])
+  @@map("user_verifications")
+}
+
+/// One row per issued refresh token. A login on a device starts a family
+/// (family_id); every refresh revokes the current row (revoked_reason "rotated")
+/// and inserts its successor in the same family. Presenting a rotated token again
+/// is reuse: the whole family is revoked (blueprint §3.2).
+model Session {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  /// Device family: constant across rotations of one login on one device.
+  familyId         String    @map("family_id") @db.Uuid
+  deviceId         String    @map("device_id")
+  /// SHA-256 of the opaque refresh token (base64url). The token itself is never stored.
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  platform         String
+  appVersion       String?   @map("app_version")
+  ip               String?   @db.Inet
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// rotated | logout | logout_all | new_login | reuse_detected | device_mismatch |
+  /// account_blocked | user_revoked | account_deleted
+  revokedReason    String?   @map("revoked_reason")
+  /// The row that replaced this one on rotation.
+  replacedById     String?   @map("replaced_by_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, deviceId])
+  @@index([familyId])
+  @@map("sessions")
+}
+
+/// One phone code (channel "sms") or email magic link (channel "email").
+model OtpRequest {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  identityValue     String    @map("identity_value")
+  /// sms | whatsapp | email (see blueprint §2.5)
+  channel           String
+  /// login | link (adds the phone or email to user_id's account)
+  purpose           String    @default("login")
+  /// The signed-in user who asked to link this value; NULL for logins.
+  userId            String?   @map("user_id") @db.Uuid
+  /// hormuud | telesom | aggregator | resend | console; "pending" until a provider accepts it
+  provider          String
+  /// Provider's message ID, matched by delivery reports.
+  providerMessageId String?   @map("provider_message_id")
+  /// accepted | sent | delivered | failed (updated by delivery reports)
+  deliveryStatus    String?   @map("delivery_status")
+  /// Language of the SMS; also the locale of the account if this OTP creates one.
+  locale            Locale    @default(so)
+  /// SMS: HMAC-SHA256(OTP_HMAC_SECRET, phone:code). Email: SHA-256 of the link's secret. Hex;
+  /// the code or token itself is never stored.
+  codeHash          String    @map("code_hash")
+  attempts          Int       @default(0) @db.SmallInt
+  expiresAt         DateTime  @map("expires_at") @db.Timestamptz(3)
+  consumedAt        DateTime? @map("consumed_at") @db.Timestamptz(3)
+  ip                String?   @db.Inet
+  deviceId          String?   @map("device_id")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([identityValue, createdAt(sort: Desc)])
+  @@index([userId])
+  @@index([provider, providerMessageId])
+  @@map("otp_requests")
+}
+
+// ───────────────────────────── Taxonomy ─────────────────────────────
+
+model Category {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  parentId              String?  @map("parent_id") @db.Uuid
+  slug                  String   @unique
+  icon                  String?
+  sortOrder             Int      @default(0) @map("sort_order")
+  isActive              Boolean  @default(true) @map("is_active")
+  /// Listings need review when requires_review is true AND
+  /// (review_above_price_minor IS NULL OR price_minor >= review_above_price_minor).
+  requiresReview        Boolean  @default(false) @map("requires_review")
+  /// Price threshold (USD minor units) above which listings are reviewed. NULL = always.
+  reviewAbovePriceMinor BigInt?  @map("review_above_price_minor")
+  /// Upper sanity bound for prices in this category (blueprint §4.2).
+  maxPriceMinor         BigInt?  @map("max_price_minor")
+  listingTtlDays        Int      @default(30) @map("listing_ttl_days") @db.SmallInt
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  parent       Category?             @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children     Category[]            @relation("CategoryTree")
+  translations CategoryTranslation[]
+  attributes   CategoryAttribute[]
+  listings     Listing[]
+
+  @@index([parentId, sortOrder])
+  @@map("categories")
+}
+
+model CategoryTranslation {
+  categoryId String   @map("category_id") @db.Uuid
+  locale     Locale
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([categoryId, locale])
+  @@map("category_translations")
+}
+
+model CategoryAttribute {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  categoryId   String        @map("category_id") @db.Uuid
+  key          String
+  type         AttributeType
+  isRequired   Boolean       @default(false) @map("is_required")
+  isFilterable Boolean       @default(false) @map("is_filterable")
+  unit         String?
+  sortOrder    Int           @default(0) @map("sort_order")
+  /// e.g. {"min":0,"max":100} for int, {"maxLength":80} for text, {"mustBe":true} for bool
+  validation   Json?
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category                  @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  options  CategoryAttributeOption[]
+
+  @@unique([categoryId, key])
+  @@map("category_attributes")
+}
+
+model CategoryAttributeOption {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  attributeId String   @map("attribute_id") @db.Uuid
+  valueKey    String   @map("value_key")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  attribute CategoryAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  @@unique([attributeId, valueKey])
+  @@map("category_attribute_options")
+}
+
+/// Labels for category_attributes and category_attribute_options. Polymorphic per §3.3,
+/// so there is no foreign key: the app (and seed) keep entity_id valid.
+model AttributeTranslation {
+  entityType AttributeTranslationEntity @map("entity_type")
+  entityId   String                     @map("entity_id") @db.Uuid
+  locale     Locale
+  label      String
+  createdAt  DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@id([entityType, entityId, locale])
+  @@map("attribute_translations")
+}
+
+// ───────────────────────────── Location (§1.5) ─────────────────────────────
+// Country → Region → City → District. No street addresses, no exact GPS.
+
+model Region {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  countryCode String   @default("SO") @map("country_code") @db.Char(2)
+  slug        String   @unique
+  nameSo      String   @map("name_so")
+  nameEn      String   @map("name_en")
+  nameAr      String   @map("name_ar")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  cities City[]
+
+  @@map("regions")
+}
+
+model City {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  regionId     String   @map("region_id") @db.Uuid
+  slug         String   @unique
+  nameSo       String   @map("name_so")
+  nameEn       String   @map("name_en")
+  nameAr       String   @map("name_ar")
+  lat          Float?
+  lng          Float?
+  isLaunchCity Boolean  @default(false) @map("is_launch_city")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  region    Region     @relation(fields: [regionId], references: [id], onDelete: Restrict)
+  districts District[]
+  listings  Listing[]
+  users     User[]
+
+  @@index([regionId])
+  @@map("cities")
+}
+
+model District {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  cityId      String   @map("city_id") @db.Uuid
+  slug        String
+  nameSo      String   @map("name_so")
+  nameEn      String   @map("name_en")
+  nameAr      String   @map("name_ar")
+  /// Device locations are snapped to this centroid (never stored raw).
+  centroidLat Float?   @map("centroid_lat")
+  centroidLng Float?   @map("centroid_lng")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  city     City      @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  listings Listing[]
+
+  @@unique([cityId, slug])
+  @@map("districts")
+}
+
+// ───────────────────────────── Listings ─────────────────────────────
+
+model Listing {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  sellerId      String           @map("seller_id") @db.Uuid
+  categoryId    String           @map("category_id") @db.Uuid
+  title         String
+  description   String
+  /// CHECK (price_minor >= 0)
+  priceMinor    BigInt           @map("price_minor")
+  currency      String           @default("USD") @db.Char(3)
+  isNegotiable  Boolean          @default(false) @map("is_negotiable")
+  condition     ListingCondition
+  cityId        String           @map("city_id") @db.Uuid
+  districtId    String?          @map("district_id") @db.Uuid
+  landmarkText  String?          @map("landmark_text")
+  /// Validated against category_attributes by the API.
+  attributes    Json             @default("{}")
+  status        ListingStatus    @default(draft)
+  /// {"call":true,"whatsapp":true,"chat":false}. Chat stays off until Phase 2.
+  contactPrefs  Json             @default("{\"call\": true, \"whatsapp\": true, \"chat\": false}") @map("contact_prefs")
+  contentHash   String?          @map("content_hash")
+  /// Perceptual hashes (hex) of the listing's images, for duplicate detection (§4.3).
+  imagePhashSet String[]         @default([]) @map("image_phash_set")
+  viewCount     Int              @default(0) @map("view_count")
+  favoriteCount Int              @default(0) @map("favorite_count")
+  publishedAt   DateTime?        @map("published_at") @db.Timestamptz(3)
+  expiresAt     DateTime?        @map("expires_at") @db.Timestamptz(3)
+  bumpedAt      DateTime?        @map("bumped_at") @db.Timestamptz(3)
+  soldAt        DateTime?        @map("sold_at") @db.Timestamptz(3)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?        @map("deleted_at") @db.Timestamptz(3)
+
+  seller        User                   @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  category      Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  city          City                   @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  district      District?              @relation(fields: [districtId], references: [id], onDelete: SetNull)
+  media         ListingMedia[]
+  statusHistory ListingStatusHistory[]
+  views         ListingView[]
+  favorites     Favorite[]
+  contactEvents ContactEvent[]
+  conversations Conversation[]
+  orders        Order[]
+  promotions    ListingPromotion[]
+
+  @@index([status, categoryId, cityId, publishedAt(sort: Desc)])
+  @@index([sellerId, status])
+  @@index([sellerId, contentHash])
+  @@index([attributes(ops: JsonbPathOps)], type: Gin)
+  /// Needs the pg_trgm extension (created in the …_extensions migration).
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "listings_title_trgm_idx")
+  @@map("listings")
+}
+
+model ListingMedia {
+  listingId String   @map("listing_id") @db.Uuid
+  mediaId   String   @map("media_id") @db.Uuid
+  position  Int      @db.SmallInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, mediaId])
+  @@index([mediaId])
+  @@map("listing_media")
+}
+
+model ListingStatusHistory {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  listingId  String         @map("listing_id") @db.Uuid
+  fromStatus ListingStatus? @map("from_status")
+  toStatus   ListingStatus  @map("to_status")
+  actorId    String?        @map("actor_id") @db.Uuid
+  reason     String?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([listingId, createdAt])
+  @@map("listing_status_history")
+}
+
+/// Aggregated daily view counts (not one row per hit).
+model ListingView {
+  listingId String   @map("listing_id") @db.Uuid
+  day       DateTime @db.Date
+  count     Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([listingId, day])
+  @@map("listing_views")
+}
+
+// ───────────────────────────── Media ─────────────────────────────
+
+model Media {
+  id                 String      @id @default(uuid(7)) @db.Uuid
+  ownerId            String      @map("owner_id") @db.Uuid
+  kind               MediaKind
+  storageKeyOriginal String      @unique @map("storage_key_original")
+  status             MediaStatus @default(uploading)
+  width              Int?
+  height             Int?
+  bytes              Int?
+  mime               String?
+  blurhash           String?
+  phash              String?
+  /// {"thumb":{"key","w","h","bytes"},"card":{…},"full":{…}}
+  variants           Json?
+  nsfwScore          Float?      @map("nsfw_score") @db.Real
+  moderationLabels   Json?       @map("moderation_labels")
+  createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  owner            User               @relation("MediaOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  avatarOf         User[]             @relation("UserAvatar")
+  listingLinks     ListingMedia[]
+  verificationDocs UserVerification[]
+  messages         Message[]
+
+  @@index([ownerId, createdAt])
+  @@index([status, createdAt])
+  @@map("media")
+}
+
+// ───────────────────────────── Engagement ─────────────────────────────
+
+model Favorite {
+  userId    String   @map("user_id") @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([userId, listingId])
+  @@index([listingId])
+  @@map("favorites")
+}
+
+model SavedSearch {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  query          Json
+  notify         Boolean   @default(true)
+  lastNotifiedAt DateTime? @map("last_notified_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("saved_searches")
+}
+
+model ContactEvent {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  listingId String         @map("listing_id") @db.Uuid
+  buyerId   String         @map("buyer_id") @db.Uuid
+  channel   ContactChannel
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer   User    @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+
+  @@index([listingId, createdAt])
+  @@index([buyerId, createdAt])
+  @@map("contact_events")
+}
+
+// ───────────────────────────── Chat (Phase 2) ─────────────────────────────
+
+/// Phase 2: in-app chat. Do not build code against this model in Phase 1.
+model Conversation {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  listingId     String             @map("listing_id") @db.Uuid
+  buyerId       String             @map("buyer_id") @db.Uuid
+  sellerId      String             @map("seller_id") @db.Uuid
+  lastMessageAt DateTime?          @map("last_message_at") @db.Timestamptz(3)
+  buyerUnread   Int                @default(0) @map("buyer_unread")
+  sellerUnread  Int                @default(0) @map("seller_unread")
+  status        ConversationStatus @default(open)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  listing  Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   User      @relation("ConversationSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages Message[]
+  reviews  Review[]
+
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt(sort: Desc)])
+  @@index([sellerId, lastMessageAt(sort: Desc)])
+  @@map("conversations")
+}
+
+/// Phase 2: in-app chat. Do not build code against this model in Phase 1.
+model Message {
+  id               String      @id @default(uuid(7)) @db.Uuid
+  conversationId   String      @map("conversation_id") @db.Uuid
+  senderId         String      @map("sender_id") @db.Uuid
+  type             MessageType
+  body             String?
+  mediaId          String?     @map("media_id") @db.Uuid
+  /// CHECK (offer_amount_minor >= 0)
+  offerAmountMinor BigInt?     @map("offer_amount_minor")
+  clientMsgId      String      @unique @map("client_msg_id")
+  deliveredAt      DateTime?   @map("delivered_at") @db.Timestamptz(3)
+  readAt           DateTime?   @map("read_at") @db.Timestamptz(3)
+  flagged          Boolean     @default(false)
+  createdAt        DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  media        Media?       @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+// ───────────────────────────── Trust & safety ─────────────────────────────
+
+/// Phase 2: reviews. Do not build code against this model in Phase 1.
+model Review {
+  id             String     @id @default(uuid(7)) @db.Uuid
+  conversationId String     @map("conversation_id") @db.Uuid
+  reviewerId     String     @map("reviewer_id") @db.Uuid
+  revieweeId     String     @map("reviewee_id") @db.Uuid
+  role           ReviewRole
+  /// CHECK (rating BETWEEN 1 AND 5)
+  rating         Int        @db.SmallInt
+  comment        String?
+  status         String     @default("pending")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?  @map("deleted_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reviewer     User         @relation("ReviewReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewee     User         @relation("ReviewReviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, reviewerId])
+  @@index([revieweeId, createdAt])
+  @@map("reviews")
+}
+
+model Block {
+  blockerId String   @map("blocker_id") @db.Uuid
+  blockedId String   @map("blocked_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+model Report {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  reporterId String       @map("reporter_id") @db.Uuid
+  targetType TargetType   @map("target_type")
+  targetId   String       @map("target_id") @db.Uuid
+  reason     ReportReason
+  details    String?
+  status     ReportStatus @default(open)
+  handledBy  String?      @map("handled_by") @db.Uuid
+  handledAt  DateTime?    @map("handled_at") @db.Timestamptz(3)
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  reporter User  @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  handler  User? @relation("ReportHandler", fields: [handledBy], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+model ModerationCase {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  targetType         TargetType       @map("target_type")
+  targetId           String           @map("target_id") @db.Uuid
+  source             ModerationSource
+  priority           Int              @default(0) @db.SmallInt
+  assignedTo         String?          @map("assigned_to") @db.Uuid
+  /// Decision vocabulary and reason codes are defined in Prompt 11.
+  decision           String?
+  decisionReasonCode String?          @map("decision_reason_code")
+  decidedAt          DateTime?        @map("decided_at") @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  assignee User?              @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+  actions  ModerationAction[]
+
+  @@index([decidedAt, priority(sort: Desc), createdAt])
+  @@index([targetType, targetId])
+  @@index([assignedTo])
+  @@map("moderation_cases")
+}
+
+/// Append-only log of moderator actions on a case.
+model ModerationAction {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  case  ModerationCase @relation(fields: [caseId], references: [id], onDelete: Restrict)
+  actor User?          @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([caseId, createdAt])
+  @@map("moderation_actions")
+}
+
+/// Policy keyword list (§4.1). `pattern` is a case-insensitive whole-word term, not a regex.
+model BannedTerm {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  locale    Locale
+  pattern   String
+  action    BannedTermAction
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([locale, pattern])
+  @@map("banned_terms")
+}
+
+model DeviceFingerprint {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  deviceId  String   @map("device_id")
+  userId    String?  @map("user_id") @db.Uuid
+  firstSeen DateTime @default(now()) @map("first_seen") @db.Timestamptz(3)
+  lastSeen  DateTime @default(now()) @map("last_seen") @db.Timestamptz(3)
+  riskFlags Json     @default("[]") @map("risk_flags")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId])
+  @@index([userId])
+  @@map("device_fingerprints")
+}
+
+// ───────────────────────────── Platform ─────────────────────────────
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  payload   Json
+  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
+  /// push | sms | email | in_app
+  channel   String
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model PushToken {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  deviceId  String   @map("device_id")
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_tokens")
+}
+
+/// Transactional outbox: events written in the same transaction as the change,
+/// then published (e.g. to the Meilisearch indexer) by a worker.
+model Outbox {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  aggregate   String
+  aggregateId String    @map("aggregate_id") @db.Uuid
+  event       String
+  payload     Json
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([processedAt, createdAt])
+  @@map("outbox")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  diff      Json?
+  ip        String?  @db.Inet
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@map("audit_log")
+}
+
+// ───────────────────────────── Monetization (Phase 3) ─────────────────────────────
+
+/// Phase 3: paid boosts / Pro plans. Do not build code against this model in Phase 1.
+model Product {
+  id           String      @id @default(uuid(7)) @db.Uuid
+  code         String      @unique
+  type         ProductType
+  durationDays Int         @map("duration_days") @db.SmallInt
+  /// CHECK (price_minor >= 0)
+  priceMinor   BigInt      @map("price_minor")
+  currency     String      @default("USD") @db.Char(3)
+  isActive     Boolean     @default(true) @map("is_active")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  orders     Order[]
+  promotions ListingPromotion[]
+
+  @@map("products")
+}
+
+/// Phase 3: payments. Do not build code against this model in Phase 1.
+model Order {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  productId   String      @map("product_id") @db.Uuid
+  listingId   String?     @map("listing_id") @db.Uuid
+  /// CHECK (amount_minor >= 0)
+  amountMinor BigInt      @map("amount_minor")
+  currency    String      @default("USD") @db.Char(3)
+  status      OrderStatus @default(pending)
+  provider    String
+  providerRef String?     @unique @map("provider_ref")
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  listing       Listing?       @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  paymentEvents PaymentEvent[]
+
+  @@index([userId, createdAt])
+  @@map("orders")
+}
+
+/// Phase 3: payment webhook log. Do not build code against this model in Phase 1.
+model PaymentEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  orderId    String?  @map("order_id") @db.Uuid
+  provider   String
+  raw        Json
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("payment_events")
+}
+
+/// Phase 3: boost placements. Do not build code against this model in Phase 1.
+model ListingPromotion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  listingId String   @map("listing_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([listingId, endsAt])
+  @@map("listing_promotions")
+}

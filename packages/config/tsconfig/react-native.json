@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Celis React Native / Expo (mobile)",
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "customConditions": ["react-native"],
+    "lib": ["DOM", "ES2023"],
+    "jsx": "react-native",
+    "allowJs": true,
+    "noEmit": true
+  }
+}

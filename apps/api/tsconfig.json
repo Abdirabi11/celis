@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@celis/config/tsconfig/node.json",
+  "compilerOptions": {
+    // NestJS uses legacy decorators and constructor-parameter metadata for DI.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src", "test", "scripts/**/*.ts", "*.mts", "prisma.config.ts"]
+}

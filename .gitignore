@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.next/
+.expo/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment (only the .env.example templates are committed)
+.env*
+!.env.example
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Generated Prisma Client (pnpm --filter @celis/api db:generate)
+apps/api/src/generated/
+
+docs/

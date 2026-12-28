@@ -1,0 +1,6 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "@celis/config/tsconfig/node.json",
+  "compilerOptions": {},
+  "include": ["src", "*.mts"]
+}

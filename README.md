@@ -66,7 +66,7 @@ Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those fi
 | `openapi:export` | Writes `apps/api/openapi.json` without contacting any service. Commit it; an e2e test checks drift     |
 | `test:e2e`       | HTTP + database e2e tests against the docker services (`pnpm infra:up` first)                          |
 
-The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md).
+The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md).
 
 Run a task in one workspace with a filter, for example `pnpm turbo run test --filter=@celis/i18n`.
 

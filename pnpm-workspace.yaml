@@ -41,7 +41,8 @@ catalog:
 # - prisma: preinstall checks the Node version (approved by owner, Prompt 2)
 # - @prisma/engines: postinstall downloads the schema engine used by
 #   migrate/db commands (approved by owner, Prompt 2)
-# Expected next: sharp (Prompt 7).
+# sharp needs no entry: since 0.35 it has no install script, only prebuilt @img/* packages
+# (Prompt 7).
 onlyBuiltDependencies:
   - '@prisma/engines'
   - prisma

@@ -2,6 +2,7 @@
 // (enforced by the celis/module-boundaries ESLint rule).
 export { CategoriesModule } from './categories.module.js';
 export { CategoriesService } from './categories.service.js';
+export type { ListingCategory } from './categories.service.js';
 export {
   categoryRules,
   isLeaf,

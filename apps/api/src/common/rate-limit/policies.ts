@@ -44,6 +44,12 @@ export const RATE_LIMIT_POLICIES = {
     windowSec: DAY,
     limit: { new: 3, established: 10, pro: 50 },
   },
+  /** Not in §4.4: a ceiling for scripts, far above what a person needs. */
+  createListing: {
+    bucket: 'listing-create',
+    windowSec: HOUR,
+    limit: { new: 30, established: 60, pro: 200 },
+  },
   photoUpload: {
     bucket: 'photo-upload',
     windowSec: DAY,
@@ -109,6 +115,6 @@ export const REFRESH_LIMITS = {
 
 /**
  * Maximum active listings per seller (§4.4). A cap, not a rate: enforced by the
- * listings module (Prompt 6), kept here next to the rest of the table.
+ * listings module, kept here next to the rest of the table.
  */
 export const ACTIVE_LISTING_CAPS: TierLimits = { new: 10, established: 50, pro: 500 };

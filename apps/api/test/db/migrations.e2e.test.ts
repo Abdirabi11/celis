@@ -120,6 +120,10 @@ describe('migrations', () => {
       'products_price_minor_nonneg_check',
       'messages_offer_amount_nonneg_check',
       'listing_media_position_range_check',
+      'media_purged_after_deleted_check',
+      'listings_free_price_check',
+      'listings_renewal_count_check',
+      'media_rejection_reason_check',
       'blocks_not_self_check',
       'otp_requests_purpose_user_check',
       'users_consent_complete_check',
@@ -239,7 +243,11 @@ describe('constraints', () => {
 
   it('accepts a valid listing and defaults it to a USD draft', async () => {
     const base = await listingFixture();
-    const listing = await db.listing.create({ data: { ...base, priceMinor: 0n } });
+    // Price 0 only for giveaways (§4.2).
+    await expect(db.listing.create({ data: { ...base, priceMinor: 0n } })).rejects.toThrow(
+      /listings_free_price_check/,
+    );
+    const listing = await db.listing.create({ data: { ...base, priceMinor: 0n, isFree: true } });
     expect(listing).toMatchObject({ status: 'draft', currency: 'USD', priceMinor: 0n });
     expect(listing.id).toMatch(UUID_V7);
     await db.listing.delete({ where: { id: listing.id } });

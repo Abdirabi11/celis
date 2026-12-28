@@ -1,27 +1,14 @@
-import { S3Client } from '@aws-sdk/client-s3';
-import { Global, Inject, Injectable, Module } from '@nestjs/common';
+import { Global, Injectable, Module } from '@nestjs/common';
 
 import { APP_CONFIG } from '../../config/config.module.js';
 
-import type { AppConfig } from '../../config/env.js';
+import { ObjectStorage } from './object-storage.js';
+import { createS3Client, InjectS3, S3 } from './s3.client.js';
+
+import type { S3Client } from '@aws-sdk/client-s3';
 import type { OnApplicationShutdown } from '@nestjs/common';
 
-/** Injection token for the S3 client (Cloudflare R2 in production, MinIO locally). */
-export const S3 = Symbol('S3');
-
-export const InjectS3 = (): ParameterDecorator => Inject(S3);
-
-export function createS3Client(config: Pick<AppConfig, 's3'>): S3Client {
-  return new S3Client({
-    endpoint: config.s3.endpoint,
-    region: config.s3.region,
-    forcePathStyle: config.s3.forcePathStyle,
-    credentials: {
-      accessKeyId: config.s3.accessKeyId,
-      secretAccessKey: config.s3.secretAccessKey,
-    },
-  });
-}
+export { createS3Client, InjectS3, S3 };
 
 @Injectable()
 class S3Lifecycle implements OnApplicationShutdown {
@@ -34,7 +21,11 @@ class S3Lifecycle implements OnApplicationShutdown {
 
 @Global()
 @Module({
-  providers: [{ provide: S3, inject: [APP_CONFIG], useFactory: createS3Client }, S3Lifecycle],
-  exports: [S3],
+  providers: [
+    { provide: S3, inject: [APP_CONFIG], useFactory: createS3Client },
+    S3Lifecycle,
+    ObjectStorage,
+  ],
+  exports: [S3, ObjectStorage],
 })
 export class StorageModule {}

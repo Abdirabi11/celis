@@ -369,6 +369,7 @@ describe('OpenAPI', () => {
         RESEND_API_KEY: 'unused',
         EMAIL_FROM: 'Celis <login@celis.invalid>',
         MAGIC_LINK_URL: 'https://celis.invalid/auth/email',
+        MEDIA_PUBLIC_BASE_URL: 'https://cdn.celis.invalid',
       }),
     );
     try {

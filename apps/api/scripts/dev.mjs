@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// `pnpm --filter @celis/api dev`: compile once, then run `tsc --watch` and
+// `pnpm --filter @celis/api dev` (API) and `worker:dev` (background worker): compile once, then run `tsc --watch` and
 // `node --watch` side by side. Uses only the TypeScript compiler and Node's
 // built-in watcher (no SWC/esbuild, so no extra build-script approvals).
 import { spawn, spawnSync } from 'node:child_process';
 
+const entry = process.argv[2] ?? 'dist/main.js';
 const tsc = ['exec', 'tsc', '-p', 'tsconfig.build.json'];
 
 const initial = spawnSync('pnpm', tsc, { stdio: 'inherit' });
@@ -13,7 +14,7 @@ const children = [
   spawn('pnpm', [...tsc, '--watch', '--preserveWatchOutput'], { stdio: 'inherit' }),
   spawn(
     process.execPath,
-    ['--enable-source-maps', '--watch-path=dist', '--env-file-if-exists=.env', 'dist/main.js'],
+    ['--enable-source-maps', '--watch-path=dist', '--env-file-if-exists=.env', entry],
     { stdio: 'inherit' },
   ),
 ];

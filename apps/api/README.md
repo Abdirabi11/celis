@@ -5,7 +5,9 @@ Decisions are recorded in [ADR-0002](../../docs/decisions/ADR-0002-database-sche
 (database), [ADR-0003](../../docs/decisions/ADR-0003-api-skeleton.md) (application skeleton) and
 [ADR-0004](../../docs/decisions/ADR-0004-phone-otp-auth.md) (phone OTP, tokens, sessions) and
 [ADR-0005](../../docs/decisions/ADR-0005-email-login-and-account.md) (email login, linking, consent, deletion) and
-[ADR-0006](../../docs/decisions/ADR-0006-categories-and-locations.md) (categories, locations, reference cache).
+[ADR-0006](../../docs/decisions/ADR-0006-categories-and-locations.md) (categories, locations, reference cache) and
+[ADR-0007](../../docs/decisions/ADR-0007-media-pipeline.md) (uploads, image worker, cleanup),
+[ADR-0008](../../docs/decisions/ADR-0008-listings-core.md) (listings, checks, expiry).
 
 ## Run it
 
@@ -17,6 +19,12 @@ pnpm --filter @celis/api auth:keygen >> apps/api/.env   # JWT key + OTP secret (
 pnpm --filter @celis/api dev                   # http://localhost:3000
 curl http://localhost:3000/health/ready        # every dependency should be "up"
 open http://localhost:3000/docs                # Swagger UI (not served in production)
+```
+
+Photos are processed by a second process, which also deletes old files:
+
+```sh
+pnpm --filter @celis/api worker:dev            # background worker; `start:worker` runs the built one
 ```
 
 ### Sign in locally
@@ -45,6 +53,7 @@ them as `[email:console] to …`.
 ```
 src/
 ├── main.ts               Boot: validate env (fail fast), create app, listen
+├── worker.ts             Entry of the background worker (worker.module.ts: its modules, no HTTP)
 ├── app.factory.ts        Fastify adapter (100 KB body limit, request IDs), helmet, CORS, /v1 prefix, /docs
 ├── app.module.ts         Wires config, logger, infra, rate limits, health and the feature modules
 ├── config/               Zod env schema → typed AppConfig (APP_CONFIG token)

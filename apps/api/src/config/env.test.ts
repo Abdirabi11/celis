@@ -28,6 +28,7 @@ const EMAIL_PRODUCTION = {
   RESEND_API_KEY: 're_test',
   EMAIL_FROM: 'Celis <login@celis.so>',
   MAGIC_LINK_URL: 'https://celis.so/auth/email',
+  MEDIA_PUBLIC_BASE_URL: 'https://cdn.celis.so',
 };
 
 const valid = {
@@ -142,8 +143,9 @@ describe('loadConfig', () => {
     );
   });
 
-  it('disables /docs in production and requires CORS, SMS and email settings there', () => {
+  it('disables /docs in production and requires CORS, SMS, email and CDN settings there', () => {
     expect(problemsOf({ ...valid, NODE_ENV: 'production' })).toEqual([
+      'MEDIA_PUBLIC_BASE_URL: must be an https URL in production',
       'CORS_ORIGINS: must list at least one origin in production',
       expect.stringMatching(/^SMS providers: configure at least one/),
       'Email provider: set RESEND_API_KEY and EMAIL_FROM in production',
@@ -299,5 +301,25 @@ describe('.env.example', () => {
     );
     const missing = Object.keys(EnvSchema.shape).filter((key) => !documented.has(key));
     expect(missing).toEqual([]);
+  });
+});
+
+describe('media configuration', () => {
+  it('serves variants from the bucket and presigns against S3_ENDPOINT by default', () => {
+    const config = loadConfig(valid);
+    expect(config.media.publicBaseUrl).toBe('http://localhost:9000/celis-media-public');
+    expect(config.s3.presignEndpoint).toBe('http://localhost:9000');
+    expect(config.media.safety.http).toBeNull();
+  });
+
+  it('drops trailing slashes of the CDN address', () => {
+    const config = loadConfig({ ...valid, MEDIA_PUBLIC_BASE_URL: 'https://cdn.celis.so/' });
+    expect(config.media.publicBaseUrl).toBe('https://cdn.celis.so');
+  });
+
+  it('refuses the http safety provider without its URL and key', () => {
+    expect(problemsOf({ ...valid, IMAGE_SAFETY_PROVIDER: 'http' })).toEqual([
+      expect.stringContaining('IMAGE_SAFETY_PROVIDER'),
+    ]);
   });
 });

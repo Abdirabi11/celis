@@ -57,6 +57,28 @@ export const ERROR_CODES = {
   IDENTITY_ALREADY_LINKED: 'IDENTITY_ALREADY_LINKED',
   /** The display name contains a prohibited term. */
   DISPLAY_NAME_NOT_ALLOWED: 'DISPLAY_NAME_NOT_ALLOWED',
+  /** Complete was called, but the file is not in storage. PUT it first. */
+  MEDIA_NOT_UPLOADED: 'MEDIA_NOT_UPLOADED',
+  /** The stored file has a different size than announced. Ask for a new upload URL. */
+  MEDIA_SIZE_MISMATCH: 'MEDIA_SIZE_MISMATCH',
+  /** POST needs an Idempotency-Key header (8–128 letters, digits, - or _). */
+  IDEMPOTENCY_KEY_REQUIRED: 'IDEMPOTENCY_KEY_REQUIRED',
+  /** This Idempotency-Key was already used for a different request. */
+  IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  /** The listing's status does not allow this action. `details.status` has the status. */
+  LISTING_STATE_INVALID: 'LISTING_STATE_INVALID',
+  /** The seller already has this listing (or these photos) online: `details.existingListingId`. */
+  DUPLICATE_LISTING: 'DUPLICATE_LISTING',
+  /** Too many listings online at the same time: `details.limit`. */
+  LISTING_LIMIT_REACHED: 'LISTING_LIMIT_REACHED',
+  /** Renewed 3 times already (or expired too long ago): create a new listing. */
+  RENEWAL_LIMIT_REACHED: 'RENEWAL_LIMIT_REACHED',
+  /** One free bump per 7 days: `details.nextBumpAt`. */
+  BUMP_TOO_SOON: 'BUMP_TOO_SOON',
+  /** Buyers call or WhatsApp the seller, so publishing needs a verified phone number. */
+  PHONE_REQUIRED: 'PHONE_REQUIRED',
+  /** The account may not put listings online at the moment. */
+  POSTING_RESTRICTED: 'POSTING_RESTRICTED',
   /** Access token expired: call POST /v1/auth/refresh, then retry. */
   ACCESS_TOKEN_EXPIRED: 'ACCESS_TOKEN_EXPIRED',
   /** Refresh token unknown, expired, revoked or reused. Sign in again. */

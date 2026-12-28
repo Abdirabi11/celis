@@ -144,6 +144,7 @@ enum TargetType {
   listing
   user
   message
+  media
 }
 
 enum ReportReason {
@@ -240,6 +241,7 @@ model User {
   reviewsWritten        Review[]               @relation("ReviewReviewer")
   reviewsReceived       Review[]               @relation("ReviewReviewee")
   orders                Order[]
+  idempotencyKeys       IdempotencyKey[]
 
   @@index([status])
   @@map("users")
@@ -310,6 +312,8 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, deviceId])
+  /// Finds accounts used on the same device (§4.3).
+  @@index([deviceId])
   @@index([familyId])
   @@map("sessions")
 }
@@ -506,36 +510,50 @@ model District {
 // ───────────────────────────── Listings ─────────────────────────────
 
 model Listing {
-  id            String           @id @default(uuid(7)) @db.Uuid
-  sellerId      String           @map("seller_id") @db.Uuid
-  categoryId    String           @map("category_id") @db.Uuid
-  title         String
-  description   String
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  sellerId           String           @map("seller_id") @db.Uuid
+  categoryId         String           @map("category_id") @db.Uuid
+  title              String
+  description        String
   /// CHECK (price_minor >= 0)
-  priceMinor    BigInt           @map("price_minor")
-  currency      String           @default("USD") @db.Char(3)
-  isNegotiable  Boolean          @default(false) @map("is_negotiable")
-  condition     ListingCondition
-  cityId        String           @map("city_id") @db.Uuid
-  districtId    String?          @map("district_id") @db.Uuid
-  landmarkText  String?          @map("landmark_text")
+  priceMinor         BigInt           @map("price_minor")
+  currency           String           @default("USD") @db.Char(3)
+  isNegotiable       Boolean          @default(false) @map("is_negotiable")
+  /// Giveaway. CHECK: true exactly when price_minor is 0.
+  isFree             Boolean          @default(false) @map("is_free")
+  condition          ListingCondition
+  cityId             String           @map("city_id") @db.Uuid
+  districtId         String?          @map("district_id") @db.Uuid
+  landmarkText       String?          @map("landmark_text")
   /// Validated against category_attributes by the API.
-  attributes    Json             @default("{}")
-  status        ListingStatus    @default(draft)
+  attributes         Json             @default("{}")
+  status             ListingStatus    @default(draft)
   /// {"call":true,"whatsapp":true,"chat":false}. Chat stays off until Phase 2.
-  contactPrefs  Json             @default("{\"call\": true, \"whatsapp\": true, \"chat\": false}") @map("contact_prefs")
-  contentHash   String?          @map("content_hash")
+  contactPrefs       Json             @default("{\"call\": true, \"whatsapp\": true, \"chat\": false}") @map("contact_prefs")
+  contentHash        String?          @map("content_hash")
   /// Perceptual hashes (hex) of the listing's images, for duplicate detection (§4.3).
-  imagePhashSet String[]         @default([]) @map("image_phash_set")
-  viewCount     Int              @default(0) @map("view_count")
-  favoriteCount Int              @default(0) @map("favorite_count")
-  publishedAt   DateTime?        @map("published_at") @db.Timestamptz(3)
-  expiresAt     DateTime?        @map("expires_at") @db.Timestamptz(3)
-  bumpedAt      DateTime?        @map("bumped_at") @db.Timestamptz(3)
-  soldAt        DateTime?        @map("sold_at") @db.Timestamptz(3)
-  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  deletedAt     DateTime?        @map("deleted_at") @db.Timestamptz(3)
+  imagePhashSet      String[]         @default([]) @map("image_phash_set")
+  /// Search index for image_phash_set: four 16-bit pieces per hash (modules/media/image-hash.ts).
+  /// A partial GIN index on it is in the listings_core migration.
+  imagePhashBands    Int[]            @default([]) @map("image_phash_bands")
+  /// Phone numbers, links or emails were removed from the text. Cleared when a moderator approves.
+  contactInfoRemoved Boolean          @default(false) @map("contact_info_removed")
+  /// Reason code of the current status (e.g. why it was rejected).
+  statusReason       String?          @map("status_reason")
+  renewalCount       Int              @default(0) @map("renewal_count") @db.SmallInt
+  /// The "expires soon" reminder of this period was queued. NULL again after a renewal.
+  expiryRemindedAt   DateTime?        @map("expiry_reminded_at") @db.Timestamptz(3)
+  /// Sold for 7 days or expired for 60: no longer shown.
+  archivedAt         DateTime?        @map("archived_at") @db.Timestamptz(3)
+  viewCount          Int              @default(0) @map("view_count")
+  favoriteCount      Int              @default(0) @map("favorite_count")
+  publishedAt        DateTime?        @map("published_at") @db.Timestamptz(3)
+  expiresAt          DateTime?        @map("expires_at") @db.Timestamptz(3)
+  bumpedAt           DateTime?        @map("bumped_at") @db.Timestamptz(3)
+  soldAt             DateTime?        @map("sold_at") @db.Timestamptz(3)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime?        @map("deleted_at") @db.Timestamptz(3)
 
   seller        User                   @relation(fields: [sellerId], references: [id], onDelete: Restrict)
   category      Category               @relation(fields: [categoryId], references: [id], onDelete: Restrict)
@@ -553,6 +571,8 @@ model Listing {
   @@index([status, categoryId, cityId, publishedAt(sort: Desc)])
   @@index([sellerId, status])
   @@index([sellerId, contentHash])
+  /// Hourly expiry sweep.
+  @@index([status, expiresAt])
   @@index([attributes(ops: JsonbPathOps)], type: Gin)
   /// Needs the pg_trgm extension (created in the …_extensions migration).
   @@index([title(ops: raw("gin_trgm_ops"))], type: Gin, map: "listings_title_trgm_idx")
@@ -615,14 +635,23 @@ model Media {
   status             MediaStatus @default(uploading)
   width              Int?
   height             Int?
+  /// Size and type of the original: as announced by the client, then as verified by the worker.
   bytes              Int?
   mime               String?
+  /// SHA-256 (hex) of the original. Announced by the client, verified by the worker.
+  sha256             String?     @db.Char(64)
   blurhash           String?
   phash              String?
-  /// {"thumb":{"key","w","h","bytes"},"card":{…},"full":{…}}
+  /// {"thumb":{"key","w","h","bytes"},"card":{…},"full":{…},"fullAvif":{…}}
   variants           Json?
   nsfwScore          Float?      @map("nsfw_score") @db.Real
   moderationLabels   Json?       @map("moderation_labels")
+  /// MEDIA_REJECTION_REASONS in @celis/contracts. Set only when status is rejected.
+  rejectionReason    String?     @map("rejection_reason")
+  /// The original file was deleted (90 days after its listing ended); variants stay.
+  originalPurgedAt   DateTime?   @map("original_purged_at") @db.Timestamptz(3)
+  /// All files were deleted. Only after deleted_at.
+  purgedAt           DateTime?   @map("purged_at") @db.Timestamptz(3)
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt          DateTime?   @map("deleted_at") @db.Timestamptz(3)
@@ -633,6 +662,7 @@ model Media {
   verificationDocs UserVerification[]
   messages         Message[]
 
+  /// A partial unique index on (owner_id, kind, sha256) for live uploads is in the media_pipeline migration.
   @@index([ownerId, createdAt])
   @@index([status, createdAt])
   @@map("media")
@@ -808,7 +838,9 @@ model ModerationCase {
   source             ModerationSource
   priority           Int              @default(0) @db.SmallInt
   assignedTo         String?          @map("assigned_to") @db.Uuid
-  /// Decision vocabulary and reason codes are defined in Prompt 11.
+  /// What the automatic checks found, for the moderator: {"reasons":[…],"terms":[…],…}.
+  details            Json?
+  /// Decision vocabulary and reason codes are defined in Prompt 11. "withdrawn": the seller removed it.
   decision           String?
   decisionReasonCode String?          @map("decision_reason_code")
   decidedAt          DateTime?        @map("decided_at") @db.Timestamptz(3)
@@ -1015,4 +1047,34 @@ model ListingPromotion {
 
   @@index([listingId, endsAt])
   @@map("listing_promotions")
+}
+
+/// Results of POST requests with an Idempotency-Key, kept for two days.
+model IdempotencyKey {
+  userId      String   @map("user_id") @db.Uuid
+  key         String
+  /// The action, e.g. "listing.create".
+  scope       String
+  /// SHA-256 of the request body: the same key with another body is an error.
+  requestHash String   @map("request_hash")
+  resourceId  String   @map("resource_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, scope, key])
+  @@index([createdAt])
+  @@map("idempotency_keys")
+}
+
+/// Perceptual hashes of known stock photos. A listing needs at least one photo that is none of them (§4.2).
+model StockImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  phash     String   @unique
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("stock_images")
 }

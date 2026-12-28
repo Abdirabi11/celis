@@ -19,6 +19,14 @@ export class BannedTermsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async find(text: string): Promise<Term[]> {
+    return (await this.matcher())(text);
+  }
+
+  /**
+   * The check itself, without further database access. Get it before opening a
+   * transaction: loading the list inside one would need a second connection.
+   */
+  async matcher(): Promise<TermMatcher> {
     const now = Date.now();
     if (!this.cache || this.cache.expiresAt <= now) {
       const terms = await this.prisma.bannedTerm.findMany({
@@ -26,6 +34,6 @@ export class BannedTermsService {
       });
       this.cache = { matcher: createTermMatcher(terms), expiresAt: now + CACHE_MS };
     }
-    return this.cache.matcher(text);
+    return this.cache.matcher;
   }
 }

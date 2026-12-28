@@ -64,6 +64,8 @@ export const MeSchema = z
       })
       .nullable(),
     avatarMediaId: z.uuid().nullable(),
+    /** The avatar as a WebP up to 400 px wide. */
+    avatarUrl: z.url().nullable(),
     consent: z.object({
       termsVersion: z.string().nullable(),
       privacyVersion: z.string().nullable(),
@@ -82,7 +84,7 @@ export const UpdateMeBodySchema = z
     locale: LocaleSchema.optional(),
     /** null clears it. */
     defaultCityId: z.uuid().nullable().optional(),
-    /** A processed avatar upload of this user (uploads arrive with Prompt 7); null clears it. */
+    /** A processed avatar upload of this user (POST /v1/media/upload-url); null clears it. */
     avatarMediaId: z.uuid().nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {

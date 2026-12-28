@@ -68,6 +68,21 @@ export const EnvSchema = z.object({
   S3_BUCKET_PUBLIC: z.string().min(3),
   /** Path-style URLs (http://host/bucket/key). Required by MinIO; supported by R2. */
   S3_FORCE_PATH_STYLE: booleanString.default(true),
+  /** Storage address that phones and browsers can reach, for upload URLs. Default: S3_ENDPOINT. */
+  S3_PRESIGN_ENDPOINT: url(['http:', 'https:']).optional(),
+
+  // --- Media pipeline (Prompt 7) ---
+  /** CDN address of the public bucket. Default (not in production): the bucket itself. */
+  MEDIA_PUBLIC_BASE_URL: url(['http:', 'https:']).optional(),
+  /** Images one worker process handles at the same time. */
+  MEDIA_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
+  /** `noop` checks nothing; `http` sends each image to IMAGE_SAFETY_URL. */
+  IMAGE_SAFETY_PROVIDER: z.enum(['noop', 'http']).default('noop'),
+  IMAGE_SAFETY_URL: url(['http:', 'https:']).optional(),
+  IMAGE_SAFETY_API_KEY: z.string().min(1).optional(),
+  /** Images scoring this or higher (0–1) are rejected and get a moderation case. */
+  IMAGE_SAFETY_THRESHOLD: z.coerce.number().min(0.01).max(1).default(0.8),
+  IMAGE_SAFETY_TIMEOUT_MS: z.coerce.number().int().min(500).max(60_000).default(10_000),
 
   // --- Auth (Prompt 4) ---
   /** PKCS#8 PEM (base64 or with \n escapes), Ed25519 or P-256. `pnpm --filter @celis/api auth:keygen`. */
@@ -146,6 +161,20 @@ export interface AppConfig {
     secretAccessKey: string;
     forcePathStyle: boolean;
     buckets: { originals: string; public: string };
+    /** Host used in presigned upload URLs. */
+    presignEndpoint: string;
+  };
+  media: MediaConfig;
+}
+
+export interface MediaConfig {
+  /** Prefix of every variant URL, without a trailing slash. */
+  publicBaseUrl: string;
+  workerConcurrency: number;
+  safety: {
+    /** null: images are not checked. */
+    http: { url: string; apiKey: string; timeoutMs: number } | null;
+    threshold: number;
   };
 }
 
@@ -321,7 +350,21 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
         : null,
     magicLinkUrl: env.MAGIC_LINK_URL,
   };
+  const safetyHttp =
+    env.IMAGE_SAFETY_PROVIDER === 'http' && env.IMAGE_SAFETY_URL && env.IMAGE_SAFETY_API_KEY
+      ? {
+          url: env.IMAGE_SAFETY_URL,
+          apiKey: env.IMAGE_SAFETY_API_KEY,
+          timeoutMs: env.IMAGE_SAFETY_TIMEOUT_MS,
+        }
+      : null;
+  if (env.IMAGE_SAFETY_PROVIDER === 'http' && !safetyHttp) {
+    problems.push('IMAGE_SAFETY_PROVIDER: "http" needs IMAGE_SAFETY_URL and IMAGE_SAFETY_API_KEY');
+  }
   if (isProduction) {
+    if (!env.MEDIA_PUBLIC_BASE_URL?.startsWith('https://')) {
+      problems.push('MEDIA_PUBLIC_BASE_URL: must be an https URL in production');
+    }
     if (env.CORS_ORIGINS.length === 0) {
       problems.push('CORS_ORIGINS: must list at least one origin in production');
     }
@@ -367,6 +410,15 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       secretAccessKey: env.S3_SECRET_KEY,
       forcePathStyle: env.S3_FORCE_PATH_STYLE,
       buckets: { originals: env.S3_BUCKET_ORIGINALS, public: env.S3_BUCKET_PUBLIC },
+      presignEndpoint: env.S3_PRESIGN_ENDPOINT ?? env.S3_ENDPOINT,
+    },
+    media: {
+      publicBaseUrl: (
+        env.MEDIA_PUBLIC_BASE_URL ??
+        `${env.S3_ENDPOINT.replace(/\/+$/, '')}/${env.S3_BUCKET_PUBLIC}`
+      ).replace(/\/+$/, ''),
+      workerConcurrency: env.MEDIA_WORKER_CONCURRENCY,
+      safety: { http: safetyHttp, threshold: env.IMAGE_SAFETY_THRESHOLD },
     },
     auth: {
       jwt: {

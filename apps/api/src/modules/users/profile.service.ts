@@ -6,10 +6,11 @@ import type { Badge, Me, UpdateMeBody, ValidationIssue } from '@celis/contracts'
 import { AppError } from '../../common/errors/app-error.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { IdentityService } from '../auth/index.js';
+import { MediaService } from '../media/index.js';
 import { BannedTermsService } from '../moderation/index.js';
 
 import type { AuthenticatedUser } from '../../common/request-context/request-context.js';
-import type { UserRole, VerificationType } from '../../generated/prisma/client.js';
+import type { Prisma, UserRole, VerificationType } from '../../generated/prisma/client.js';
 
 /** Public badges (blueprint §4.5). */
 export function badgesFor(input: {
@@ -30,6 +31,7 @@ export class ProfileService {
     private readonly prisma: PrismaService,
     private readonly identities: IdentityService,
     private readonly bannedTerms: BannedTermsService,
+    private readonly media: MediaService,
   ) {}
 
   async get(current: AuthenticatedUser): Promise<Me> {
@@ -38,6 +40,7 @@ export class ProfileService {
         where: { id: current.id },
         include: {
           defaultCity: true,
+          avatarMedia: { select: { variants: true } },
           verifications: { where: { status: 'approved' }, select: { type: true } },
         },
       }),
@@ -63,6 +66,7 @@ export class ProfileService {
         name: { so: city.nameSo, en: city.nameEn, ar: city.nameAr },
       },
       avatarMediaId: user.avatarMediaId,
+      avatarUrl: (user.avatarMedia && this.media.variantsOf(user.avatarMedia)?.card.url) ?? null,
       consent: {
         termsVersion: user.termsVersion,
         privacyVersion: user.privacyVersion,
@@ -74,21 +78,26 @@ export class ProfileService {
   }
 
   async update(current: AuthenticatedUser, body: UpdateMeBody): Promise<Me> {
-    await this.assertReferencesExist(current.id, body);
+    await this.assertReferencesExist(body);
     if (body.displayName !== undefined) await this.assertNameAllowed(body.displayName);
-    // `not deleted`: an update racing an account deletion must not write personal data back.
-    const updated = await this.prisma.user.updateMany({
-      where: { id: current.id, status: { not: 'deleted' } },
-      data: {
-        ...(body.displayName === undefined ? {} : { displayName: body.displayName }),
-        ...(body.locale === undefined ? {} : { locale: body.locale }),
-        ...(body.defaultCityId === undefined ? {} : { defaultCityId: body.defaultCityId }),
-        ...(body.avatarMediaId === undefined ? {} : { avatarMediaId: body.avatarMediaId }),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // User first, then media: account deletion locks them in this order too.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${current.id}::uuid FOR NO KEY UPDATE`;
+      if (body.avatarMediaId) await this.assertAvatarUsable(tx, current.id, body.avatarMediaId);
+      // `not deleted`: an update racing an account deletion must not write personal data back.
+      const updated = await tx.user.updateMany({
+        where: { id: current.id, status: { not: 'deleted' } },
+        data: {
+          ...(body.displayName === undefined ? {} : { displayName: body.displayName }),
+          ...(body.locale === undefined ? {} : { locale: body.locale }),
+          ...(body.defaultCityId === undefined ? {} : { defaultCityId: body.defaultCityId }),
+          ...(body.avatarMediaId === undefined ? {} : { avatarMediaId: body.avatarMediaId }),
+        },
+      });
+      if (updated.count === 0) {
+        throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'This account no longer exists');
+      }
     });
-    if (updated.count === 0) {
-      throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'This account no longer exists');
-    }
     return this.get(current);
   }
 
@@ -100,37 +109,27 @@ export class ProfileService {
     }
   }
 
-  private async assertReferencesExist(userId: string, body: UpdateMeBody): Promise<void> {
-    const issues: ValidationIssue[] = [];
-    if (body.defaultCityId) {
-      const cities = await this.prisma.city.count({ where: { id: body.defaultCityId } });
-      if (cities === 0) {
-        issues.push({ path: 'defaultCityId', message: 'Unknown city', code: 'custom' });
-      }
-    }
-    if (body.avatarMediaId) {
-      // No upload can be "ready" until the media pipeline exists (Prompt 7).
-      const avatars = await this.prisma.media.count({
-        where: {
-          id: body.avatarMediaId,
-          ownerId: userId,
-          kind: 'avatar',
-          status: 'ready',
-          deletedAt: null,
-        },
-      });
-      if (avatars === 0) {
-        issues.push({
-          path: 'avatarMediaId',
-          message: 'Not a processed avatar upload of yours',
-          code: 'custom',
-        });
-      }
-    }
-    if (issues.length > 0) {
-      throw new AppError(ERROR_CODES.VALIDATION_FAILED, 'Request validation failed', {
-        details: issues,
-      });
+  private async assertReferencesExist(body: UpdateMeBody): Promise<void> {
+    if (!body.defaultCityId) return;
+    const cities = await this.prisma.city.count({ where: { id: body.defaultCityId } });
+    if (cities === 0) throw invalidField('defaultCityId', 'Unknown city');
+  }
+
+  private async assertAvatarUsable(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    mediaId: string,
+  ): Promise<void> {
+    const usable = await this.media.lockAttachable(tx, userId, 'avatar', [mediaId]);
+    if (!usable.has(mediaId)) {
+      throw invalidField('avatarMediaId', 'Not a processed avatar upload of yours');
     }
   }
+}
+
+function invalidField(path: string, message: string): AppError {
+  const issue: ValidationIssue = { path, message, code: 'custom' };
+  return new AppError(ERROR_CODES.VALIDATION_FAILED, 'Request validation failed', {
+    details: [issue],
+  });
 }

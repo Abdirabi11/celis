@@ -45,9 +45,10 @@ import {
   tinyImage,
   transparentPng,
 } from './support/media-fixtures.js';
-import { API_ROOT, createTestApp, loadTestConfig } from './support/test-app.js';
+import { API_ROOT, createTestApp, dropSearchIndex, loadTestConfig } from './support/test-app.js';
 import { createThrowawayDatabase } from './support/throwaway-db.js';
 
+import type { AppConfig } from '../src/config/env.js';
 import type { ListingStatus, PrismaClient } from '../src/generated/prisma/client.js';
 import type { ConsoleSmsProvider } from '../src/modules/auth/index.js';
 import type { ThrowawayDatabase } from './support/throwaway-db.js';
@@ -66,6 +67,7 @@ const BUDGET = { thumb: 10_000, card: 25_000, full: 120_000, fullAvif: 120_000 }
 
 let app: NestFastifyApplication;
 let worker: INestApplicationContext;
+let config: AppConfig;
 let db: ThrowawayDatabase;
 let prisma: PrismaClient;
 let redis: Redis;
@@ -248,7 +250,7 @@ beforeAll(async () => {
   redis = new Redis(redisUrl.toString(), { maxRetriesPerRequest: 1 });
   await redis.flushdb();
 
-  const config = loadTestConfig({
+  config = loadTestConfig({
     DATABASE_URL: db.url,
     REDIS_URL: redisUrl.toString(),
     SMS_CONSOLE_ENABLED: 'true',
@@ -295,6 +297,7 @@ beforeEach(async () => {
 
 afterAll(async () => {
   await worker.close();
+  await dropSearchIndex(config);
   await app.close();
   for (const Bucket of Object.values(BUCKETS)) {
     for (const Key of await objectsIn(Bucket))

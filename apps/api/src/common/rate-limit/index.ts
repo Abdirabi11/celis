@@ -9,7 +9,6 @@ export {
   OTP_VERIFY_LIMITS,
   REFRESH_LIMITS,
   RATE_LIMIT_POLICIES,
-  resolveTrustTier,
 } from './policies.js';
 export type {
   RateLimitCheck,

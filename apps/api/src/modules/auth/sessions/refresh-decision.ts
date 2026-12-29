@@ -9,6 +9,7 @@ export const REVOKE_REASONS = [
   'account_blocked',
   'user_revoked',
   'account_deleted',
+  'two_factor_disabled',
 ] as const;
 export type RevokeReason = (typeof REVOKE_REASONS)[number];
 

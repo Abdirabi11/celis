@@ -16,6 +16,7 @@ import { RedisModule } from './infra/redis/redis.module.js';
 import { ReferenceCacheModule } from './infra/reference-cache/reference-cache.js';
 import { SearchClientModule } from './infra/search/search.module.js';
 import { StorageModule } from './infra/storage/storage.module.js';
+import { MetricsModule } from './metrics/metrics.module.js';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/index.js';
 import { FEATURE_MODULES } from './modules/index.js';
 
@@ -46,6 +47,7 @@ export class AppModule {
         EmailModule,
         RateLimitModule,
         HealthModule,
+        MetricsModule,
         ...FEATURE_MODULES,
       ],
       providers: [

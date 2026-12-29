@@ -28,6 +28,7 @@ const EMAIL_PRODUCTION = {
   RESEND_API_KEY: 're_test',
   EMAIL_FROM: 'Celis <login@celis.so>',
   MAGIC_LINK_URL: 'https://celis.so/auth/email',
+  WEB_BASE_URL: 'https://celis.so/',
   MEDIA_PUBLIC_BASE_URL: 'https://cdn.celis.so',
 };
 
@@ -44,6 +45,7 @@ const valid = {
   JWT_PRIVATE_KEY: Buffer.from(ED25519_PEM).toString('base64'),
   JWT_KEY_ID: 'test-key-1',
   OTP_HMAC_SECRET: 'an-otp-hmac-secret-of-32-characters!',
+  TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
 } satisfies NodeJS.ProcessEnv;
 
 function problemsOf(env: NodeJS.ProcessEnv): string[] {
@@ -145,6 +147,7 @@ describe('loadConfig', () => {
 
   it('disables /docs in production and requires CORS, SMS, email and CDN settings there', () => {
     expect(problemsOf({ ...valid, NODE_ENV: 'production' })).toEqual([
+      'WEB_BASE_URL: must be an https URL in production',
       'MEDIA_PUBLIC_BASE_URL: must be an https URL in production',
       'CORS_ORIGINS: must list at least one origin in production',
       expect.stringMatching(/^SMS providers: configure at least one/),
@@ -196,6 +199,21 @@ describe('auth config', () => {
     const problems = problemsOf({ ...valid, JWT_PRIVATE_KEY: 'bm90IGEga2V5' });
     expect(problems).toEqual([expect.stringMatching(/^JWT_PRIVATE_KEY: must be a PKCS#8 PEM/)]);
     expect(problems.join('\n')).not.toContain('bm90IGEga2V5');
+  });
+});
+
+describe('TOTP_ENCRYPTION_KEY', () => {
+  it('is needed in production only, and must be 32 bytes', () => {
+    expect(loadConfig(valid).auth.totpKey).toEqual(Buffer.alloc(32, 7));
+    const { TOTP_ENCRYPTION_KEY: _, ...without } = valid;
+    expect(loadConfig(without).auth.totpKey).toBeNull();
+    expect(problemsOf({ ...without, NODE_ENV: 'production' })).toContain(
+      'TOTP_ENCRYPTION_KEY: is required in production',
+    );
+    const short = Buffer.alloc(16, 7).toString('base64');
+    const problems = problemsOf({ ...valid, TOTP_ENCRYPTION_KEY: short });
+    expect(problems).toEqual([expect.stringMatching(/^TOTP_ENCRYPTION_KEY: /)]);
+    expect(problems.join()).not.toContain(short);
   });
 });
 

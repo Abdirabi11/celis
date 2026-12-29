@@ -675,7 +675,7 @@ async function populatedUser() {
   });
   await prisma.block.create({ data: { blockerId: userId, blockedId: stranger.id } });
   await prisma.userVerification.create({ data: { userId, type: 'id_document' } });
-  await prisma.deviceFingerprint.create({ data: { userId, deviceId: session.client.deviceId } });
+  // The device was recorded when signing in.
   await prisma.report.create({
     data: { reporterId: userId, targetType: 'listing', targetId: liked.id, reason: 'scam' },
   });
@@ -720,6 +720,7 @@ describe('GET /v1/me/export', () => {
       'auth.login',
       'auth.identity_linked',
     ]);
+    expect([data.appeals, data.strikes]).toEqual([[], []]);
     expect(response.body).not.toMatch(/Stranger|[Hh]ash|push-|trustScore|riskFlags/);
   });
 

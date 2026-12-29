@@ -3,5 +3,8 @@
 export { ListingExpiryModule } from './expiry/listing-expiry.module.js';
 export { ListingExpiryService } from './expiry/listing-expiry.service.js';
 export { ListingEventsService } from './listing-events.service.js';
+export { CARD_SELECT, ListingQueriesService, listingNotFound } from './listing-queries.service.js';
+export { ListingModerationService } from './listing-moderation.service.js';
+export type { LockedListing } from './listing-moderation.service.js';
 export { ListingsModule } from './listings.module.js';
 export { ListingsService } from './listings.service.js';

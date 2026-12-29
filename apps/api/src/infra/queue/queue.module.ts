@@ -12,14 +12,14 @@ import type { AppConfig } from '../../config/env.js';
 export const QUEUES = {
   /** Image variants, EXIF strip, NSFW check (Prompt 7). */
   media: 'media',
-  /** Outbox → Meilisearch indexing (Prompt 9). */
-  searchIndex: 'search-index',
   /** Push / SMS / email notifications. */
   notifications: 'notifications',
   /** Listing expiry and renewal reminders. */
   listingExpiry: 'listing-expiry',
   /** Fraud and trust scoring. */
   fraudScoring: 'fraud-scoring',
+  /** Ends of limits and suspensions. */
+  sanctions: 'sanctions',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

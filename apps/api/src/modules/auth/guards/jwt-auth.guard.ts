@@ -85,6 +85,6 @@ export class JwtAuthGuard implements CanActivate {
     const user = await this.prisma.user.findUnique({ where: { id: claims.sub } });
     if (!user) throw new AppError(ERROR_CODES.UNAUTHENTICATED, 'Sign in required');
     assertUserCanSignIn(user);
-    return toAuthenticatedUser(user, claims.sid);
+    return toAuthenticatedUser(user, claims.sid, new Date(), claims.twoFactorAt);
   }
 }

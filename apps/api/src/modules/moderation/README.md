@@ -1,10 +1,20 @@
 # Moderation module
 
-Pre-review and post-publish queues, banned-term scanning, decisions and the append-only action log.
+Banned terms, and the cases that wait for a moderator. What moderators do with them: `modules/admin`.
+Decisions: [ADR-0011](../../../../../docs/decisions/ADR-0011-moderation-backend.md).
 
 - Blueprint: §4.1, §4.6
-- Endpoints (planned): (used by admin and listings)
+- Endpoints: none (`modules/admin` and `modules/listings` use the services)
 - Tables: moderation_cases, moderation_actions, banned_terms
+
+| File                                   | Job                                                             |
+| -------------------------------------- | --------------------------------------------------------------- |
+| `moderation-cases.service.ts`          | Opens, locks and closes cases; the only writer of actions       |
+| `banned-terms/restricted-regex.ts`     | Which patterns are allowed. Read it before allowing more syntax |
+| `banned-terms/term-matcher.ts`         | Normalizes text and finds terms in it                           |
+| `banned-terms/banned-terms.service.ts` | Editing terms; a version in Redis tells every process to reload |
+
+`moderation_actions` is append-only: a database trigger refuses UPDATE, DELETE and TRUNCATE.
 
 ## Boundaries
 

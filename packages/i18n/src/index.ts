@@ -14,5 +14,7 @@ export function isLocale(value: string): value is Locale {
 export function textDirection(locale: Locale): 'ltr' | 'rtl' {
   return RTL_LOCALES.has(locale) ? 'rtl' : 'ltr';
 }
+export * from './contact.js';
 export * from './email.js';
+export * from './moderation.js';
 export * from './sms.js';

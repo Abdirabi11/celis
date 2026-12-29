@@ -2,6 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { describe, expect, it } from 'vitest';
 
 import { CurrentUser, hasRole, Public, Roles } from '../../../common/auth/auth.decorators.js';
+import { StaffOnly } from '../../../common/auth/staff.js';
 
 import { bearerToken, JwtAuthGuard } from './jwt-auth.guard.js';
 import { RolesGuard } from './roles.guard.js';
@@ -184,6 +185,28 @@ describe('RolesGuard', () => {
     expect(hasRole({ role: 'pro' }, ['pro', 'moderator'])).toBe(true);
     expect(hasRole({ role: 'user' }, ['pro'])).toBe(false);
     expect(hasRole({ role: 'admin' }, [])).toBe(true);
+  });
+
+  it('ranks senior moderators between moderators and admins', () => {
+    expect(hasRole({ role: 'senior_moderator' }, ['moderator'])).toBe(true);
+    expect(hasRole({ role: 'moderator' }, ['senior_moderator'])).toBe(false);
+    expect(hasRole({ role: 'senior_moderator' }, ['admin'])).toBe(false);
+  });
+
+  it('asks staff for the second factor, again after 12 hours', () => {
+    const open = (role: AuthenticatedUser['role'], hoursAgo?: number) => {
+      const request = as(role);
+      if (request.user && hoursAgo !== undefined) {
+        request.user.twoFactorAt = new Date(Date.now() - hoursAgo * 3_600_000);
+      }
+      return () => guard.canActivate(context(request, StaffOnly()));
+    };
+    expect(open('moderator', 11.9)()).toBe(true);
+    const required = expect.objectContaining({ code: 'TWO_FACTOR_REQUIRED' }) as AppError;
+    expect(open('moderator', 12)).toThrow(required);
+    expect(open('admin')).toThrow(required);
+    // Others learn nothing about a second factor.
+    expect(open('user', 1)).toThrow(expect.objectContaining({ code: 'FORBIDDEN' }) as AppError);
   });
 
   it('exports a CurrentUser decorator', () => {

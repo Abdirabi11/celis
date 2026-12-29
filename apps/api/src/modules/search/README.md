@@ -1,14 +1,36 @@
 # Search module
 
-Listing search and feed over Meilisearch (pg_trgm fallback); outbox → index worker.
+`GET /v1/listings`: search and feed over Meilisearch, with Postgres as the fallback, and
+the worker that keeps the index equal to the database.
+Decisions: [ADR-0009](../../../../../docs/decisions/ADR-0009-search.md).
 
-- Blueprint: §3.1, §3.2
-- Endpoints (planned): GET /listings?q=&category=&city=…
-- Tables: outbox (consumer); Meilisearch index
+- Blueprint: §1.4, §2.4, §3.1, §3.2
+- Endpoint: `GET /listings` (public)
+- Tables: outbox (reads and marks rows with aggregate `listing` only)
+
+| Part                                   | Job                                                            |
+| -------------------------------------- | -------------------------------------------------------------- |
+| `listing-document.ts`                  | Listing → index document, and which listings belong in it      |
+| `index-settings/`                      | Index settings and synonyms (**draft, needs a native review**) |
+| `indexer/listing-indexer.service.ts`   | Bring listings up to date; full rebuild and swap               |
+| `indexer/outbox-drainer.service.ts`    | Take changes from the outbox, retry, give up after 8 attempts  |
+| `indexer/outbox.worker.ts`             | Once a second; runs in the worker process only                 |
+| `query/resolve-search.ts`, `cursor.ts` | Check parameters against the catalog; page cursors             |
+| `query/meili-search.ts`                | Search with facets                                             |
+| `query/postgres-search.ts`             | Fallback: same filters and sorts, titles only, no facets       |
+| `search.metrics.ts`                    | Lag, pending, dead, searches and fallbacks for `GET /metrics`  |
+
+## When to run `pnpm --filter @celis/api search:reindex`
+
+Searches keep working during it. Needed after changing `toListingDocument`, category names,
+filterable attributes or `MEDIA_PUBLIC_BASE_URL`, after a database restore, and to repair dead
+outbox rows once their cause is fixed. Changed synonyms or settings only need a worker restart.
 
 ## Boundaries
 
 - Everything other modules may use is exported from `index.ts`. Do not import
   another module's files directly; the `celis/module-boundaries` lint rule fails the build.
+- Other modules never write to the index. They write an outbox row through
+  `ListingEventsService`, in the transaction that makes the change. This includes changes to a
+  seller that hide their listings (ban, deletion).
 - Request/response schemas live in `@celis/contracts` and are reused here.
-- Shared infrastructure (Prisma, Redis, queues, rate limits) comes from `src/infra` and `src/common`.

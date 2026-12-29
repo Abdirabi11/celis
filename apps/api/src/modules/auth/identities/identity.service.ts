@@ -6,6 +6,8 @@ import type { MaskedIdentity } from '@celis/contracts';
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
 import { AppError } from '../../../common/errors/app-error.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
+import { TrustService } from '../../trust/index.js';
+import { DenyListService } from '../deny-list/deny-list.service.js';
 import { lockActiveUser, lockIdentityValue } from '../verification/locks.js';
 
 import type { UserIdentity } from '../../../generated/prisma/client.js';
@@ -37,6 +39,8 @@ export class IdentityService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly trust: TrustService,
+    private readonly denyList: DenyListService,
   ) {}
 
   async list(userId: string): Promise<MaskedIdentity[]> {
@@ -68,6 +72,10 @@ export class IdentityService {
     context: RequestContext,
     now: Date,
   ): Promise<void> {
+    await this.denyList.assertAllowed(
+      { ...(type === 'phone' ? { phone: value } : {}), deviceIds: [context.deviceId] },
+      tx,
+    );
     // OtpService and MagicLinkService hold the identity and user locks at this point.
     const existing = await tx.userIdentity.findUnique({ where: { valueNormalized: value } });
     if (existing && existing.userId !== userId) {
@@ -81,6 +89,7 @@ export class IdentityService {
     if (existing) {
       if (!existing.verifiedAt) {
         await tx.userIdentity.update({ where: { id: existing.id }, data: { verifiedAt: now } });
+        if (type === 'phone') await this.trust.recalculate(tx, userId, 'phone_verified', now);
       }
       return;
     }
@@ -113,6 +122,7 @@ export class IdentityService {
       },
       tx,
     );
+    if (type === 'phone') await this.trust.recalculate(tx, userId, 'phone_verified', now);
   }
 
   /**

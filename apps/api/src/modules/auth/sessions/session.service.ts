@@ -39,6 +39,7 @@ export interface IssuedSession {
 
 export interface RotatedSession extends IssuedSession {
   user: User;
+  twoFactorAt: Date | null;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -126,6 +127,7 @@ export class SessionService {
           ip: context.ip,
         },
         now,
+        session.twoFactorAt,
       );
       await tx.session.update({
         where: { id: session.id },
@@ -135,7 +137,7 @@ export class SessionService {
           replacedById: next.sessionId,
         },
       });
-      return { ...next, user: session.user };
+      return { ...next, user: session.user, twoFactorAt: session.twoFactorAt };
     });
     // Thrown after the commit: throwing inside would roll back a theft revocation.
     if (!result) throw invalidRefreshToken();
@@ -200,16 +202,21 @@ export class SessionService {
     });
   }
 
+  /** The login passed the second factor. Later refreshes keep it. */
+  async markTwoFactor(tx: Tx, familyId: string, now: Date): Promise<void> {
+    await lockFamily(tx, familyId);
+    await tx.session.updateMany({
+      where: { familyId, revokedAt: null },
+      data: { twoFactorAt: now },
+    });
+  }
+
   async isFamilyRevoked(familyId: string): Promise<boolean> {
     return (await this.redis.exists(revokedFamilyKey(familyId))) === 1;
   }
 
-  private async revokeAll(
-    tx: Tx,
-    userId: string,
-    reason: RevokeReason,
-    now: Date,
-  ): Promise<number> {
+  /** Ends every session, as part of a transaction that has locked the user. Returns how many. */
+  async revokeAll(tx: Tx, userId: string, reason: RevokeReason, now: Date): Promise<number> {
     const live = await tx.session.findMany({
       where: { userId, revokedAt: null },
       select: { familyId: true },
@@ -271,6 +278,7 @@ export class SessionService {
     familyId: string,
     context: SessionContext,
     now: Date,
+    twoFactorAt: Date | null = null,
   ): Promise<IssuedSession> {
     const refreshToken = generateRefreshToken();
     const expiresAt = new Date(now.getTime() + this.refreshTtlMs);
@@ -283,6 +291,7 @@ export class SessionService {
         platform: context.platform,
         appVersion: context.appVersion ?? null,
         ip: context.ip ?? null,
+        twoFactorAt,
         expiresAt,
       },
       select: { id: true },

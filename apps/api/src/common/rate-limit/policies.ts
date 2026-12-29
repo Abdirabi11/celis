@@ -1,32 +1,8 @@
-import type { TrustTier } from '@celis/contracts';
-
 import type { TierLimits } from './rate-limit.types.js';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-
-/** Blueprint §4.4: an account is "new" for its first 7 days or while trust < 40. */
-export const NEW_ACCOUNT_DAYS = 7;
-export const NEW_ACCOUNT_TRUST_THRESHOLD = 40;
-
-export interface TrustTierInput {
-  createdAt: Date;
-  /** Internal trust score, 0–100, starts at 50 (§4.5). */
-  trustScore: number;
-  /** Verified business seller (shop). */
-  isProSeller: boolean;
-}
-
-/** Derives the rate-limit tier of a user (blueprint §4.4). Pro seller wins over account age. */
-export function resolveTrustTier(user: TrustTierInput, now: Date = new Date()): TrustTier {
-  if (user.isProSeller) return 'pro';
-  const ageMs = now.getTime() - user.createdAt.getTime();
-  if (ageMs < NEW_ACCOUNT_DAYS * DAY * 1000 || user.trustScore < NEW_ACCOUNT_TRUST_THRESHOLD) {
-    return 'new';
-  }
-  return 'established';
-}
 
 interface Policy {
   bucket: string;
@@ -76,6 +52,12 @@ export const RATE_LIMIT_POLICIES = {
     bucket: 'report',
     windowSec: DAY,
     limit: { new: 10, established: 20, pro: 20 },
+  },
+  /** Not in §4.4. A block lowers the other person's trust score, so not without limit. */
+  block: {
+    bucket: 'block',
+    windowSec: DAY,
+    limit: { new: 10, established: 30, pro: 30 },
   },
 } as const satisfies Record<string, Policy>;
 

@@ -56,6 +56,8 @@ export class AccountDeletionService {
             lastActiveAt: null,
             role: 'user',
             status: 'deleted',
+            statusUntil: null,
+            statusReason: null,
             deletedAt: now,
           },
         });
@@ -86,6 +88,7 @@ export class AccountDeletionService {
     await tx.notification.deleteMany({ where: { userId } });
     await tx.pushToken.deleteMany({ where: { userId } });
     await tx.userVerification.deleteMany({ where: { userId } });
+    await tx.staffTotp.deleteMany({ where: { userId } });
     await tx.block.deleteMany({ where: { blockerId: userId } });
     // Abuse signals stay with the device but no longer point at the person.
     await tx.deviceFingerprint.updateMany({ where: { userId }, data: { userId: null } });

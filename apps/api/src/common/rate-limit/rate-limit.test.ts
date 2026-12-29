@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AppError } from '../errors/app-error.js';
 
-import { RATE_LIMIT_POLICIES, resolveTrustTier } from './policies.js';
+import { RATE_LIMIT_POLICIES } from './policies.js';
 import { RateLimit, RATE_LIMIT_METADATA, validateRule } from './rate-limit.decorator.js';
 import {
   buildChecks,
@@ -157,21 +157,7 @@ describe('MemoryRateLimitStore (mirror of the Lua script)', () => {
   });
 });
 
-describe('trust tiers (§4.4)', () => {
-  const now = new Date('2026-12-15T12:00:00Z');
-  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
-
-  it.each([
-    [{ createdAt: daysAgo(1), trustScore: 90, isProSeller: false }, 'new'],
-    [{ createdAt: daysAgo(6.9), trustScore: 50, isProSeller: false }, 'new'],
-    [{ createdAt: daysAgo(30), trustScore: 39, isProSeller: false }, 'new'],
-    [{ createdAt: daysAgo(7), trustScore: 40, isProSeller: false }, 'established'],
-    [{ createdAt: daysAgo(400), trustScore: 80, isProSeller: false }, 'established'],
-    [{ createdAt: daysAgo(1), trustScore: 10, isProSeller: true }, 'pro'],
-  ] as const)('%j → %s', (user, tier) => {
-    expect(resolveTrustTier(user, now)).toBe(tier);
-  });
-
+describe('limits per tier (§4.4)', () => {
   it('scales limits per tier', () => {
     const rule: RateLimitRule = { ...RATE_LIMIT_POLICIES.publishListing, key: 'user' };
     expect(resolveLimit(rule, 'new')).toBe(3);

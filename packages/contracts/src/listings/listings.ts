@@ -166,9 +166,6 @@ export type UpdateListingBody = z.infer<typeof UpdateListingBodySchema>;
 
 // ── Responses ────────────────────────────────────────────────────────────────
 
-/** Why a listing was refused. Clients translate these; more may be added. */
-export const LISTING_REJECTION_REASONS = ['prohibited_item'] as const;
-
 const PlaceSchema = z.object({ id: z.uuid(), slug: z.string() });
 
 export const ListingSchema = z
@@ -213,7 +210,7 @@ export const ListingSchema = z
     /** Only for the seller and staff; null for everybody else. */
     owner: z
       .object({
-        /** Set when status is `rejected`: one of LISTING_REJECTION_REASONS. */
+        /** Set when we refused or removed it: one of MODERATION_REASON_CODES. */
         rejectionReason: z.string().nullable(),
         /** Contact details were removed from the text. */
         contactInfoRemoved: z.boolean(),

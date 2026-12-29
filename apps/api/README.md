@@ -7,15 +7,18 @@ Decisions are recorded in [ADR-0002](../../docs/decisions/ADR-0002-database-sche
 [ADR-0005](../../docs/decisions/ADR-0005-email-login-and-account.md) (email login, linking, consent, deletion) and
 [ADR-0006](../../docs/decisions/ADR-0006-categories-and-locations.md) (categories, locations, reference cache) and
 [ADR-0007](../../docs/decisions/ADR-0007-media-pipeline.md) (uploads, image worker, cleanup),
-[ADR-0008](../../docs/decisions/ADR-0008-listings-core.md) (listings, checks, expiry).
+[ADR-0008](../../docs/decisions/ADR-0008-listings-core.md) (listings, checks, expiry),
+[ADR-0009](../../docs/decisions/ADR-0009-search.md) (search, outbox worker, metrics),
+[ADR-0010](../../docs/decisions/ADR-0010-engagement-and-safety.md) (favorites, contact, reports, blocks, trust) and
+[ADR-0011](../../docs/decisions/ADR-0011-moderation-backend.md) (moderation, staff 2FA, strikes, appeals).
 
 ## Run it
 
 ```sh
 pnpm infra:up                                  # Postgres, Redis, Meilisearch, MinIO
 cp apps/api/.env.example apps/api/.env         # then fill in the same values as the root .env
-pnpm --filter @celis/api auth:keygen >> apps/api/.env   # JWT key + OTP secret (then delete the
-                                               # JWT_*/OTP_* placeholder lines above them)
+pnpm --filter @celis/api auth:keygen >> apps/api/.env   # JWT key, OTP + TOTP secrets (then delete the
+                                               # JWT_*/OTP_*/TOTP_* placeholder lines above them)
 pnpm --filter @celis/api dev                   # http://localhost:3000
 curl http://localhost:3000/health/ready        # every dependency should be "up"
 open http://localhost:3000/docs                # Swagger UI (not served in production)
@@ -25,6 +28,7 @@ Photos are processed by a second process, which also deletes old files:
 
 ```sh
 pnpm --filter @celis/api worker:dev            # background worker; `start:worker` runs the built one
+pnpm --filter @celis/api search:reindex       # rebuild the search index without downtime
 ```
 
 ### Sign in locally

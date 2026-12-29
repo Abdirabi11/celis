@@ -1,9 +1,11 @@
 import 'reflect-metadata';
 
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
+import { Meilisearch } from 'meilisearch';
 
 import { configureApp, createFastifyAdapter } from '../../src/app.factory.js';
 import { AppModule } from '../../src/app.module.js';
@@ -29,8 +31,18 @@ export function loadTestConfig(overrides: NodeJS.ProcessEnv = {}): AppConfig {
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     CORS_ORIGINS: ALLOWED_ORIGIN,
+    TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+    // Never the developer's own index. Tests that start a worker call dropSearchIndex().
+    MEILI_LISTINGS_INDEX: `test_${randomUUID()}`,
     ...overrides,
   });
+}
+
+/** Deletes the search index of a test, if a worker made one. */
+export async function dropSearchIndex({ meili }: AppConfig): Promise<void> {
+  const client = new Meilisearch({ host: meili.host, apiKey: meili.apiKey });
+  // Deleting an index that does not exist is a failed task, not an exception.
+  await client.deleteIndex(meili.listingsIndex).waitTask();
 }
 
 /** Boots the real AppModule (plus optional test-only controllers) exactly like main.ts. */

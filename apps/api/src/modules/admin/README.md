@@ -1,10 +1,42 @@
 # Admin module
 
-Staff-only API for the admin dashboard: moderation queue, decisions, bans, category management.
+The moderation backend for the staff dashboard. Decisions:
+[ADR-0011](../../../../../docs/decisions/ADR-0011-moderation-backend.md).
 
-- Blueprint: §3.2, §4.6
-- Endpoints (planned): /admin/queue, /admin/listings/{id}/decision, /admin/users/{id}/ban, /admin/categories
-- Tables: audit_log (+ the tables of the modules it drives)
+- Blueprint: §3.2, §4.6. Category management follows with Prompt 16.
+- Tables: users (status), user_strikes, appeals, audit_log (+ the tables of the modules it drives)
+
+| Endpoint (`/v1`)                                   | Lowest role      |
+| -------------------------------------------------- | ---------------- |
+| `GET /admin/queue`                                 | moderator        |
+| `POST /admin/cases/:id/{claim,close}`              | moderator        |
+| `POST /admin/listings/:id/decision`                | moderator        |
+| `GET /admin/reports`, `POST …/:id/resolve`         | moderator        |
+| `POST /admin/appeals/:id/decision`                 | moderator        |
+| `GET /admin/metrics/sla`                           | moderator        |
+| `GET /admin/users/:id`, `POST …/limit`             | moderator        |
+| `POST /admin/users/:id/{suspend,ban,unban,badges}` | senior_moderator |
+| `GET /admin/banned-terms`                          | moderator        |
+| `POST`, `PATCH`, `DELETE /admin/banned-terms`      | senior_moderator |
+| `POST /appeals`                                    | every user       |
+
+| Folder       | Job                                                                  |
+| ------------ | -------------------------------------------------------------------- |
+| `cases/`     | The queue, claiming and closing                                      |
+| `decisions/` | Approve, reject, remove, and everything that follows                 |
+| `sanctions/` | Strikes, status changes, and the worker job that ends limits on time |
+| `appeals/`   | Another moderator than the first one decides                         |
+| `reports/`   | The inbox; other services answer reports through it                  |
+| `users/`     | One user with history; limit, suspend, ban, unban, badge             |
+| `sla/`       | Waiting times during opening hours                                   |
+
+## Adding an endpoint
+
+1. `@StaffOnly()` on the controller or method: checks the role and the second factor.
+2. Do everything in one transaction, with an `AuditService.record(…, tx)` for each change.
+   No notes and no personal data in the audit `diff`.
+3. Lock in this order: user, listing, case.
+4. Add it to the matrix in `test/moderation.e2e.test.ts`; the test fails for unlisted routes.
 
 ## Boundaries
 

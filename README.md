@@ -18,7 +18,7 @@ The plan lives in [`docs/blueprint/`](docs/blueprint/). Recorded decisions live 
 3. `pnpm install`. Build scripts follow `pnpm-workspace.yaml`: `onlyBuiltDependencies` run, `ignoredBuiltDependencies` are skipped on purpose. Approve nothing else.
 4. `cp .env.example .env`
 5. In `.env`, replace every `replace-me`: run `openssl rand -hex 24` for `POSTGRES_PASSWORD` (also put it inside `DATABASE_URL`), `MEILI_MASTER_KEY` and `S3_SECRET_KEY`, and choose any `S3_ACCESS_KEY` (3+ characters).
-6. `cp apps/api/.env.example apps/api/.env` and copy in the same values. Then run `pnpm --filter @celis/api auth:keygen` and replace the `JWT_PRIVATE_KEY`, `JWT_KEY_ID` and `OTP_HMAC_SECRET` placeholders with its output. Leave the SMS and email provider variables empty: in development the console providers print login codes and email links to the API's output.
+6. `cp apps/api/.env.example apps/api/.env` and copy in the same values. Then run `pnpm --filter @celis/api auth:keygen` and replace the `JWT_PRIVATE_KEY`, `JWT_KEY_ID`, `OTP_HMAC_SECRET` and `TOTP_ENCRYPTION_KEY` placeholders with its output. Leave the SMS and email provider variables empty: in development the console providers print login codes and email links to the API's output.
 7. `pnpm infra:up`. This validates `.env`, starts Postgres, Redis, Meilisearch and MinIO, waits until all are healthy, and creates the media buckets.
 8. `pnpm infra:ps`. All four services should show `(healthy)`, and `minio-init` should show `Exited (0)`.
 9. `pnpm --filter @celis/api db:migrate:deploy && pnpm --filter @celis/api db:seed`
@@ -58,15 +58,15 @@ Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those fi
 
 ### API scripts (`pnpm --filter @celis/api <script>`)
 
-| Script           | What it does                                                                                           |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `dev`            | Compiles, then `tsc --watch` + `node --watch` (restarts on change). Reads `apps/api/.env`              |
-| `start`          | Runs the compiled API (`dist/main.js`)                                                                 |
-| `auth:keygen`    | Prints a fresh `JWT_KEY_ID`, `JWT_PRIVATE_KEY` (Ed25519; `-- --es256` for P-256) and `OTP_HMAC_SECRET` |
-| `openapi:export` | Writes `apps/api/openapi.json` without contacting any service. Commit it; an e2e test checks drift     |
-| `test:e2e`       | HTTP + database e2e tests against the docker services (`pnpm infra:up` first)                          |
+| Script           | What it does                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `dev`            | Compiles, then `tsc --watch` + `node --watch` (restarts on change). Reads `apps/api/.env`                                     |
+| `start`          | Runs the compiled API (`dist/main.js`)                                                                                        |
+| `auth:keygen`    | Prints a fresh `JWT_KEY_ID`, `JWT_PRIVATE_KEY` (Ed25519; `-- --es256` for P-256), `OTP_HMAC_SECRET` and `TOTP_ENCRYPTION_KEY` |
+| `openapi:export` | Writes `apps/api/openapi.json` without contacting any service. Commit it; an e2e test checks drift                            |
+| `test:e2e`       | HTTP + database e2e tests against the docker services (`pnpm infra:up` first)                                                 |
 
-The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md).
+The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md). Search, its index worker and `search:reindex`: [ADR-0009](docs/decisions/ADR-0009-search.md). Favorites, contact, reports, blocks and trust: [ADR-0010](docs/decisions/ADR-0010-engagement-and-safety.md). Moderation, staff two-factor login, strikes and appeals: [ADR-0011](docs/decisions/ADR-0011-moderation-backend.md).
 
 Run a task in one workspace with a filter, for example `pnpm turbo run test --filter=@celis/i18n`.
 

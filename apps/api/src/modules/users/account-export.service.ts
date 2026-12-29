@@ -8,6 +8,11 @@ import { AppError } from '../../common/errors/app-error.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 
 /** Dates become ISO strings and BIGINT money becomes decimal strings. */
+/** Not what staff members did to others. */
+const OWN_ACTIONS = Object.values(AUDIT_ACTIONS).filter(
+  (action) => !action.startsWith('moderation.'),
+);
+
 export function toJson(rows: object[]): Record<string, unknown>[] {
   return rows.map(
     (row) =>
@@ -139,6 +144,14 @@ export class AccountExportService {
           },
           orderBy: { createdAt: 'asc' },
         },
+        appeals: {
+          select: { targetType: true, targetId: true, message: true, createdAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
+        strikes: {
+          select: { reasonCode: true, createdAt: true, revokedAt: true },
+          orderBy: { createdAt: 'asc' },
+        },
         blocksMade: {
           select: { blockedId: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
@@ -153,7 +166,7 @@ export class AccountExportService {
         },
         // Only events about the user's own account, not staff actions on others.
         auditEntries: {
-          where: { action: { in: Object.values(AUDIT_ACTIONS) } },
+          where: { action: { in: OWN_ACTIONS } },
           select: { action: true, ip: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
         },
@@ -179,6 +192,8 @@ export class AccountExportService {
       savedSearches,
       contactEvents,
       reportsFiled,
+      appeals,
+      strikes,
       blocksMade,
       notifications,
       pushTokens,
@@ -198,6 +213,8 @@ export class AccountExportService {
       savedSearches: toJson(savedSearches),
       contactEvents: toJson(contactEvents),
       reportsFiled: toJson(reportsFiled),
+      appeals: toJson(appeals),
+      strikes: toJson(strikes),
       blocks: toJson(blocksMade),
       notifications: toJson(notifications),
       pushDevices: toJson(pushTokens),

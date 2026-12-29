@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
 
 import { AuditModule } from '../../common/audit/audit.service.js';
+import { TrustModule } from '../trust/index.js';
 
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { DenyListService } from './deny-list/deny-list.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { IdentityController } from './identities/identity.controller.js';
@@ -14,6 +16,8 @@ import { SessionService } from './sessions/session.service.js';
 import { SmsWebhookController } from './sms/sms-webhook.controller.js';
 import { SmsModule } from './sms/sms.module.js';
 import { TokenService } from './tokens/token.service.js';
+import { TwoFactorController } from './two-factor/two-factor.controller.js';
+import { TwoFactorService } from './two-factor/two-factor.service.js';
 
 /**
  * Phone OTP and email-link sign-in, identity linking, access/refresh tokens and
@@ -21,10 +25,12 @@ import { TokenService } from './tokens/token.service.js';
  * Exports the guards that AppModule registers globally.
  */
 @Module({
-  imports: [AuditModule, SmsModule],
-  controllers: [AuthController, IdentityController, SmsWebhookController],
+  imports: [AuditModule, SmsModule, TrustModule],
+  controllers: [AuthController, IdentityController, SmsWebhookController, TwoFactorController],
   providers: [
     AuthService,
+    DenyListService,
+    TwoFactorService,
     OtpService,
     MagicLinkService,
     IdentityService,
@@ -33,6 +39,14 @@ import { TokenService } from './tokens/token.service.js';
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [IdentityService, JwtAuthGuard, RolesGuard, TokenService, SessionService, SmsModule],
+  exports: [
+    DenyListService,
+    IdentityService,
+    JwtAuthGuard,
+    RolesGuard,
+    TokenService,
+    SessionService,
+    SmsModule,
+  ],
 })
 export class AuthModule {}

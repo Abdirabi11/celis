@@ -1,16 +1,20 @@
 import { Injectable } from '@nestjs/common';
 
-import { ERROR_CODES, LISTING_RULES } from '@celis/contracts';
+import { ERROR_CODES, LISTING_RULES, MODERATION_REASON_CODES } from '@celis/contracts';
 import type {
+  ApiLocale,
+  ContactPrefs,
   Listing as ListingResponse,
+  ListingCard,
   ListingPage,
   ListingStatus,
   MyListingsQuery,
 } from '@celis/contracts';
 
-import { hasRole } from '../../common/auth/auth.decorators.js';
+import { isVerifiedStaff } from '../../common/auth/staff.js';
 import { AppError } from '../../common/errors/app-error.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { BlocksService } from '../blocks/index.js';
 import { MediaService } from '../media/index.js';
 
 import { archiveDate, currentStatus, isPubliclyVisible, nextBumpAt } from './rules/lifecycle.js';
@@ -41,6 +45,37 @@ const INCLUDE = {
 
 type ListingRow = Prisma.ListingGetPayload<{ include: typeof INCLUDE }>;
 
+const PLACE_NAMES = { select: { nameSo: true, nameEn: true, nameAr: true } } as const;
+const NAME = { so: 'nameSo', en: 'nameEn', ar: 'nameAr' } as const;
+
+/** What toCard needs. */
+export const CARD_SELECT = {
+  id: true,
+  title: true,
+  priceMinor: true,
+  currency: true,
+  publishedAt: true,
+  createdAt: true,
+  city: PLACE_NAMES,
+  district: PLACE_NAMES,
+  media: {
+    orderBy: { position: 'asc' },
+    take: 1,
+    select: { media: { select: { blurhash: true, variants: true } } },
+  },
+} as const satisfies Prisma.ListingSelect;
+
+type CardRow = Prisma.ListingGetPayload<{ select: typeof CARD_SELECT }>;
+
+/** The parts of a listing that other modules act on. */
+export interface ListingForBuyer {
+  id: string;
+  sellerId: string;
+  title: string;
+  status: ListingStatus;
+  contactPrefs: ContactPrefs;
+}
+
 export function listingNotFound(): AppError {
   return new AppError(ERROR_CODES.NOT_FOUND, 'Listing not found');
 }
@@ -50,6 +85,7 @@ export class ListingQueriesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
+    private readonly blocks: BlocksService,
   ) {}
 
   /** What a visitor, the seller or staff may see of a listing. */
@@ -57,7 +93,7 @@ export class ListingQueriesService {
     const row = await this.prisma.listing.findUnique({ where: { id }, include: INCLUDE });
     if (!row) throw listingNotFound();
     const now = new Date();
-    const isStaff = viewer !== undefined && hasRole(viewer, ['moderator']);
+    const isStaff = isVerifiedStaff(viewer);
     const isOwner = viewer?.id === row.sellerId;
     const visible =
       isStaff ||
@@ -65,7 +101,73 @@ export class ListingQueriesService {
       (isPubliclyVisible(row, now) &&
         (row.seller.status === 'active' || row.seller.status === 'limited'));
     if (!visible) throw listingNotFound();
+    if (viewer && !isStaff && !isOwner && (await this.blocks.hasBlocked(row.sellerId, viewer.id))) {
+      throw listingNotFound();
+    }
     return this.toResponse(row, isStaff || isOwner, now);
+  }
+
+  /** For buyers' actions: "not found" for everything `get` would not show to a buyer. */
+  async findForBuyer(id: string, buyerId: string): Promise<ListingForBuyer> {
+    const row = await this.prisma.listing.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        sellerId: true,
+        title: true,
+        status: true,
+        expiresAt: true,
+        soldAt: true,
+        contactPrefs: true,
+        seller: { select: { status: true } },
+      },
+    });
+    const now = new Date();
+    if (!row) throw listingNotFound();
+    if (row.sellerId !== buyerId) {
+      const visible =
+        isPubliclyVisible(row, now) &&
+        (row.seller.status === 'active' || row.seller.status === 'limited') &&
+        !(await this.blocks.hasBlocked(row.sellerId, buyerId));
+      if (!visible) throw listingNotFound();
+    }
+    return {
+      id: row.id,
+      sellerId: row.sellerId,
+      title: row.title,
+      status: currentStatus(row, now),
+      contactPrefs: row.contactPrefs as ContactPrefs,
+    };
+  }
+
+  /** Database filter with the rules of `findForBuyer`. */
+  visibleTo(buyerId: string, now: Date): Prisma.ListingWhereInput {
+    const soldAfter = new Date(now.getTime() - LISTING_RULES.soldVisibleDays * 86_400_000);
+    return {
+      seller: {
+        status: { in: ['active', 'limited'] },
+        blocksMade: { none: { blockedId: buyerId } },
+      },
+      OR: [
+        { status: 'active', OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+        { status: 'sold', soldAt: { gt: soldAfter } },
+      ],
+    };
+  }
+
+  toCard(row: CardRow, locale: ApiLocale): ListingCard {
+    const cover = row.media[0]?.media;
+    return {
+      id: row.id,
+      title: row.title,
+      priceMinor: Number(row.priceMinor),
+      currency: row.currency,
+      city: row.city[NAME[locale]],
+      district: row.district?.[NAME[locale]] ?? null,
+      image: (cover && this.media.variantsOf(cover)?.card.url) ?? null,
+      blurhash: cover?.blurhash ?? null,
+      publishedAt: (row.publishedAt ?? row.createdAt).toISOString(),
+    };
   }
 
   /** Newest first. */
@@ -126,7 +228,7 @@ export class ListingQueriesService {
       updatedAt: row.updatedAt.toISOString(),
       owner: withOwnerFields
         ? {
-            rejectionReason: row.status === 'rejected' ? row.statusReason : null,
+            rejectionReason: isModerationReason(row.statusReason) ? row.statusReason : null,
             contactInfoRemoved: row.contactInfoRemoved,
             expiresAt: row.expiresAt?.toISOString() ?? null,
             renewalsLeft: LISTING_RULES.maxRenewals - row.renewalCount,
@@ -136,6 +238,10 @@ export class ListingQueriesService {
     };
   }
 }
+
+/** Set only while the listing is refused or removed by us. */
+const isModerationReason = (reason: string | null): boolean =>
+  (MODERATION_REASON_CODES as readonly (string | null)[]).includes(reason);
 
 /** Expired listings leave the seller's list after 60 days (blueprint §4.2). */
 function isArchivedForOwner(row: ListingRow, now: Date): boolean {

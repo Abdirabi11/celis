@@ -23,7 +23,8 @@ import { SmsRouter } from '../src/modules/auth/index.js';
 import { ListingEventsService, ListingExpiryService } from '../src/modules/listings/index.js';
 import { WorkerModule } from '../src/worker.module.js';
 
-import { API_ROOT, createTestApp, loadTestConfig } from './support/test-app.js';
+import { makeStaff } from './support/staff.js';
+import { API_ROOT, createTestApp, dropSearchIndex, loadTestConfig } from './support/test-app.js';
 import { createThrowawayDatabase } from './support/throwaway-db.js';
 
 import type { AppConfig } from '../src/config/env.js';
@@ -212,7 +213,10 @@ beforeAll(async () => {
     SMS_CONSOLE_ENABLED: 'true',
   });
   app = await createTestApp(config);
-  expiry = new ListingExpiryService(prisma as unknown as PrismaService, new ListingEventsService());
+  expiry = new ListingExpiryService(
+    prisma as unknown as PrismaService,
+    app.get(ListingEventsService),
+  );
 });
 
 afterAll(async () => {
@@ -876,8 +880,11 @@ describe('who sees and changes what', () => {
   });
 
   it('hides everything that is not online from the public, not from owner and staff', async () => {
-    const [owner, stranger, moderator] = [await signUp(), await signUp(), await signUp()];
-    await prisma.user.update({ where: { id: moderator.id }, data: { role: 'moderator' } });
+    const [owner, stranger, colleague] = [await signUp(), await signUp(), await signUp()];
+    const moderator = {
+      ...colleague,
+      ...(await makeStaff(app, prisma, colleague, 'moderator')),
+    };
     const { id } = await active(owner);
     const seen = async (user: User | null) =>
       (await call(user, 'GET', `/listings/${id}`)).statusCode;
@@ -1061,6 +1068,7 @@ describe('worker process', () => {
         .toBe('expired');
     } finally {
       await worker.close();
+      await dropSearchIndex(config);
     }
   });
 });

@@ -20,7 +20,10 @@ export const ROLES_METADATA = 'celis:roles';
 export const Public = (): MethodDecorator & ClassDecorator =>
   SetMetadata(PUBLIC_ROUTE_METADATA, true);
 
-/** Restricts a route to these roles. Admins pass every role check. */
+/**
+ * Restricts a route to these roles. Admins pass every role check, and senior
+ * moderators every check for moderators. Admin routes use @StaffOnly (staff.ts).
+ */
 export const Roles = (...roles: UserRole[]): MethodDecorator & ClassDecorator =>
   SetMetadata(ROLES_METADATA, roles);
 
@@ -38,10 +41,14 @@ export const CurrentUser = createParamDecorator(
   },
 );
 
-/** Role check used by RolesGuard: admins pass everything. */
+/** Role check used by RolesGuard. */
 export function hasRole(
   user: Pick<AuthenticatedUser, 'role'>,
   allowed: readonly UserRole[],
 ): boolean {
-  return user.role === 'admin' || allowed.includes(user.role);
+  return (
+    user.role === 'admin' ||
+    allowed.includes(user.role) ||
+    (user.role === 'senior_moderator' && allowed.includes('moderator'))
+  );
 }

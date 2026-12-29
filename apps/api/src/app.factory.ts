@@ -23,6 +23,7 @@ import type { IncomingMessage } from 'node:http';
 export const UNVERSIONED_ROUTES = [
   { path: 'health/live', method: RequestMethod.GET },
   { path: 'health/ready', method: RequestMethod.GET },
+  { path: 'metrics', method: RequestMethod.GET },
 ];
 
 export function createFastifyAdapter(config: AppConfig): FastifyAdapter {

@@ -17,6 +17,8 @@ export interface AccessTokenClaims {
   /** Session family ID (one login on one device). */
   sid: string;
   role: UserRole;
+  /** Staff: when this login passed the second factor. */
+  twoFactorAt?: Date | undefined;
 }
 
 export interface IssuedAccessToken {
@@ -51,7 +53,11 @@ export class TokenService {
 
   async issueAccessToken(claims: AccessTokenClaims, now = new Date()): Promise<IssuedAccessToken> {
     const iat = Math.floor(now.getTime() / 1000);
-    const token = await new SignJWT({ sid: claims.sid, role: claims.role })
+    const token = await new SignJWT({
+      sid: claims.sid,
+      role: claims.role,
+      ...(claims.twoFactorAt ? { tfa: Math.floor(claims.twoFactorAt.getTime() / 1000) } : {}),
+    })
       .setProtectedHeader({ alg: this.jwt.algorithm, kid: this.jwt.keyId, typ: 'JWT' })
       .setSubject(claims.sub)
       .setIssuer(this.jwt.issuer)
@@ -77,7 +83,7 @@ export class TokenService {
       });
       // TODO(key-rotation): accept a previous key ID during a rotation window.
       if (protectedHeader.kid !== this.jwt.keyId) throw new Error('unknown kid');
-      const { sub, sid, role } = payload;
+      const { sub, sid, role, tfa } = payload;
       if (
         typeof sub !== 'string' ||
         typeof sid !== 'string' ||
@@ -86,7 +92,12 @@ export class TokenService {
       ) {
         throw new Error('malformed claims');
       }
-      return { sub, sid, role: role as UserRole };
+      return {
+        sub,
+        sid,
+        role: role as UserRole,
+        ...(typeof tfa === 'number' ? { twoFactorAt: new Date(tfa * 1000) } : {}),
+      };
     } catch (error) {
       if (error instanceof joseErrors.JWTExpired) {
         throw new AppError(ERROR_CODES.ACCESS_TOKEN_EXPIRED, 'Access token expired', {

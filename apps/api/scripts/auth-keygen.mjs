@@ -18,6 +18,7 @@ process.stdout.write(
     `JWT_KEY_ID=${es256 ? 'es256' : 'ed25519'}-${date}-${randomBytes(3).toString('hex')}`,
     `JWT_PRIVATE_KEY=${Buffer.from(pem).toString('base64')}`,
     `OTP_HMAC_SECRET=${randomBytes(32).toString('base64url')}`,
+    `TOTP_ENCRYPTION_KEY=${randomBytes(32).toString('base64')}`,
     '',
   ].join('\n'),
 );

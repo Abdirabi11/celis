@@ -414,6 +414,23 @@ export class ListingsService {
   }
 
   /**
+   * Takes a listing offline until a moderator has looked at it. The caller has
+   * locked the seller, then the listing, and opens the moderation case.
+   */
+  async holdForReview(tx: Tx, id: string, reason: 'reported'): Promise<boolean> {
+    const listing = await tx.listing.findUniqueOrThrow({ where: { id } });
+    if (currentStatus(listing, new Date()) !== 'active') return false;
+    await tx.listing.update({
+      where: { id },
+      data: { status: 'pending_review', statusReason: reason },
+    });
+    await this.events.statusChanged(tx, [
+      { listingId: id, from: 'active', to: 'pending_review', actorId: null, reason },
+    ]);
+    return true;
+  }
+
+  /**
    * Account deletion, inside its transaction and after it locked the user row.
    * Drafts and sold listings hold the seller's text and photos too, so all go.
    */

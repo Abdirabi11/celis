@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { createTermMatcher } from './term-matcher.js';
 
 const match = createTermMatcher([
-  { pattern: 'gun', action: 'block' },
-  { pattern: 'id card', action: 'block' },
-  { pattern: 'c++ (x)', action: 'review' },
-  { pattern: 'سلاح', action: 'block' },
+  { kind: 'literal', pattern: 'gun', action: 'block' },
+  { kind: 'literal', pattern: 'id card', action: 'block' },
+  { kind: 'literal', pattern: 'c++ (x)', action: 'review' },
+  { kind: 'literal', pattern: 'سلاح', action: 'block' },
 ]);
 const found = (text: string) => match(text).map((term) => term.pattern);
 

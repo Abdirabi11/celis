@@ -10,9 +10,11 @@ import type {
 } from '@celis/contracts';
 
 import { AUDIT_ACTIONS, AuditService } from '../../common/audit/audit.service.js';
+import { effectiveStatus } from '../../common/auth/user-status.js';
 import { AppError } from '../../common/errors/app-error.js';
-import { resolveTrustTier } from '../../common/rate-limit/index.js';
+import { DeviceRegistry, getTier, TrustService } from '../trust/index.js';
 
+import { DenyListService } from './deny-list/deny-list.service.js';
 import { IdentityService } from './identities/identity.service.js';
 import { MagicLinkService } from './magic-link/magic-link.service.js';
 import { OtpService } from './otp/otp.service.js';
@@ -41,10 +43,18 @@ const BLOCKED_STATUS_ERRORS = {
 } as const;
 
 /** Throws the specific error for users who may not sign in or use tokens. */
-export function assertUserCanSignIn(user: Pick<User, 'status'>): void {
-  if (user.status === 'banned' || user.status === 'suspended' || user.status === 'deleted') {
-    const { code, message } = BLOCKED_STATUS_ERRORS[user.status];
-    throw new AppError(code, message);
+export function assertUserCanSignIn(
+  user: Pick<User, 'status' | 'statusUntil'>,
+  now = new Date(),
+): void {
+  const status = effectiveStatus(user, now);
+  if (status === 'banned' || status === 'suspended' || status === 'deleted') {
+    const { code, message } = BLOCKED_STATUS_ERRORS[status];
+    throw new AppError(code, message, {
+      ...(status === 'suspended' && user.statusUntil
+        ? { details: { until: user.statusUntil.toISOString() } }
+        : {}),
+    });
   }
 }
 
@@ -52,16 +62,15 @@ export function toAuthenticatedUser(
   user: User,
   sessionFamilyId: string,
   now = new Date(),
+  twoFactorAt?: Date,
 ): AuthenticatedUser {
   return {
     id: user.id,
     role: user.role,
-    status: user.status,
-    trustTier: resolveTrustTier(
-      { isProSeller: user.role === 'pro', createdAt: user.createdAt, trustScore: user.trustScore },
-      now,
-    ),
+    status: effectiveStatus(user, now),
+    trustTier: getTier(user, now),
     sessionFamilyId,
+    ...(twoFactorAt ? { twoFactorAt } : {}),
   };
 }
 
@@ -75,6 +84,9 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly trust: TrustService,
+    private readonly devices: DeviceRegistry,
+    private readonly denyList: DenyListService,
   ) {}
 
   /** Signs in with a phone code, creating the account on first login. */
@@ -125,7 +137,7 @@ export class AuthService {
       await this.sessions.revokeFamily(rotated.familyId, 'account_blocked', now);
       throw error;
     }
-    return this.tokenPair(rotated.user, rotated, now);
+    return this.tokenPair(rotated.user, rotated, now, rotated.twoFactorAt ?? undefined);
   }
 
   async logout(user: AuthenticatedUser, context: RequestContext): Promise<void> {
@@ -163,6 +175,13 @@ export class AuthService {
     context: RequestContext,
     now: Date,
   ): Promise<SignInResult> {
+    await this.denyList.assertAllowed(
+      {
+        ...(type === 'phone' ? { phone: value } : {}),
+        deviceIds: [details.deviceId, context.deviceId],
+      },
+      tx,
+    );
     const consent = consentColumns(details.consent, now);
     const identity = await tx.userIdentity.findUnique({
       where: { valueNormalized: value },
@@ -230,12 +249,24 @@ export class AuthService {
       },
       tx,
     );
+    if (type === 'phone' && !identity?.verifiedAt) {
+      await this.trust.recalculate(tx, user.id, 'phone_verified', now);
+    }
+    await this.devices.record(tx, details.deviceId, user.id, now);
     return { user, isNewUser, session };
   }
 
-  private async tokenPair(user: User, session: IssuedSession, now: Date): Promise<RefreshResponse> {
+  private async tokenPair(
+    user: User,
+    session: IssuedSession,
+    now: Date,
+    twoFactorAt?: Date,
+  ): Promise<RefreshResponse> {
     const [access, contacts] = await Promise.all([
-      this.tokens.issueAccessToken({ sub: user.id, sid: session.familyId, role: user.role }, now),
+      this.tokens.issueAccessToken(
+        { sub: user.id, sid: session.familyId, role: user.role, twoFactorAt },
+        now,
+      ),
       this.identities.contacts(user.id),
     ]);
     return {
@@ -264,7 +295,7 @@ export function toAuthUser(
     displayName: user.displayName,
     locale: user.locale,
     role: user.role,
-    status: user.status,
+    status: effectiveStatus(user, now),
     trustTier: toAuthenticatedUser(user, '', now).trustTier,
     ...contacts,
     createdAt: user.createdAt.toISOString(),

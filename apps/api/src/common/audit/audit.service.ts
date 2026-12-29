@@ -14,6 +14,21 @@ export const AUDIT_ACTIONS = {
   identityLinked: 'auth.identity_linked',
   accountDeleted: 'account.deleted',
   accountExported: 'account.exported',
+  trustChanged: 'trust.changed',
+  twoFactorSetup: 'staff.two_factor_setup',
+  twoFactorEnabled: 'staff.two_factor_enabled',
+  twoFactorVerified: 'staff.two_factor_verified',
+  twoFactorDisabled: 'staff.two_factor_disabled',
+  caseClaimed: 'moderation.case_claimed',
+  caseClosed: 'moderation.case_closed',
+  listingDecided: 'moderation.listing_decided',
+  userStatusChanged: 'moderation.user_status_changed',
+  badgeChanged: 'moderation.badge_changed',
+  reportResolved: 'moderation.report_resolved',
+  appealDecided: 'moderation.appeal_decided',
+  termCreated: 'moderation.term_created',
+  termUpdated: 'moderation.term_updated',
+  termDeleted: 'moderation.term_deleted',
 } as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];

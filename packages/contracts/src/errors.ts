@@ -79,13 +79,31 @@ export const ERROR_CODES = {
   PHONE_REQUIRED: 'PHONE_REQUIRED',
   /** The account may not put listings online at the moment. */
   POSTING_RESTRICTED: 'POSTING_RESTRICTED',
+  /** Not possible with your own listing or account (contact, report, block). */
+  SELF_ACTION_NOT_ALLOWED: 'SELF_ACTION_NOT_ALLOWED',
+  /** You blocked this user. Unblock them first. */
+  USER_BLOCKED: 'USER_BLOCKED',
+  /** The seller cannot be reached this way: `details.available` lists the ways that work. */
+  CONTACT_UNAVAILABLE: 'CONTACT_UNAVAILABLE',
+  /** Too many saved searches: `details.limit`. */
+  SAVED_SEARCH_LIMIT_REACHED: 'SAVED_SEARCH_LIMIT_REACHED',
+  /** Staff: enter a code of the authenticator app first (POST /v1/admin/2fa/verify). */
+  TWO_FACTOR_REQUIRED: 'TWO_FACTOR_REQUIRED',
+  /** Wrong or already used code. */
+  TWO_FACTOR_INVALID: 'TWO_FACTOR_INVALID',
+  /** Another moderator is working on this case: `details.until`. */
+  CASE_CLAIMED: 'CASE_CLAIMED',
+  /** Appeals are reviewed by somebody else than the first decision. */
+  APPEAL_NEEDS_OTHER_REVIEWER: 'APPEAL_NEEDS_OTHER_REVIEWER',
+  /** There is no decision to appeal, or it was appealed before. */
+  APPEAL_NOT_POSSIBLE: 'APPEAL_NOT_POSSIBLE',
   /** Access token expired: call POST /v1/auth/refresh, then retry. */
   ACCESS_TOKEN_EXPIRED: 'ACCESS_TOKEN_EXPIRED',
   /** Refresh token unknown, expired, revoked or reused. Sign in again. */
   REFRESH_TOKEN_INVALID: 'REFRESH_TOKEN_INVALID',
-  /** The account is suspended (temporary). */
+  /** The account is suspended until `details.until`. */
   ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
-  /** The account is banned. */
+  /** The account, phone number or device is banned. */
   ACCOUNT_BANNED: 'ACCOUNT_BANNED',
   /** Unexpected server error. The requestId identifies it in the logs. */
   INTERNAL_ERROR: 'INTERNAL_ERROR',

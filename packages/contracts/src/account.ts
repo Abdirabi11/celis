@@ -134,6 +134,8 @@ export const AccountExportSchema = z
     savedSearches: ExportRowsSchema,
     contactEvents: ExportRowsSchema,
     reportsFiled: ExportRowsSchema,
+    appeals: ExportRowsSchema,
+    strikes: ExportRowsSchema,
     blocks: ExportRowsSchema,
     notifications: ExportRowsSchema,
     pushDevices: ExportRowsSchema,

@@ -14,6 +14,7 @@ import {
 import { InjectConfig } from '../../../config/config.module.js';
 import { EmailProvider, EmailSendError } from '../../../infra/email/email-provider.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
+import { DenyListService } from '../deny-list/deny-list.service.js';
 import { lockForVerification } from '../verification/locks.js';
 import { identityRateKey, targetColumns } from '../verification/verification.js';
 
@@ -40,6 +41,7 @@ export class MagicLinkService {
     private readonly prisma: PrismaService,
     private readonly email: EmailProvider,
     private readonly rateLimits: RateLimitStore,
+    private readonly denyList: DenyListService,
     @InjectConfig() private readonly config: AppConfig,
   ) {}
 
@@ -59,6 +61,8 @@ export class MagicLinkService {
       })),
       { failClosed: true, buckets: ['email-request-address'], logger: this.logger },
     );
+
+    await this.denyList.assertAllowed({ deviceIds: [context.deviceId] });
 
     const id = uuidv7();
     const { token, secretHash } = createMagicLinkToken(id);

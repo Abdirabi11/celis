@@ -6,7 +6,8 @@ Phone OTP (+252, Hormuud/Telesom routing, aggregator fallback) and email magic-l
 - Endpoints: POST /v1/auth/otp/request, /otp/verify, /refresh, /logout, /logout-all;
   /email/magic-link, /email/verify; POST /v1/me/identities/{phone,email}/{request,verify} (linking);
   POST /v1/webhooks/sms/:provider (delivery reports).
-- Tables: users, user_identities, sessions, otp_requests, audit_log
+  POST /v1/admin/2fa/{setup,verify,disable} (staff).
+- Tables: users, user_identities, sessions, otp_requests, staff_totp, denied_identifiers, audit_log
 
 ## Layout
 
@@ -20,11 +21,13 @@ Phone OTP (+252, Hormuud/Telesom routing, aggregator fallback) and email magic-l
 | `sms/`                                   | `OtpProvider` interface, Hormuud / Telesom / aggregator (Infobip or Twilio shape) / console adapters, `SmsRouter` (operator routing, 3 s timeout, fallback), delivery-report webhook |
 | `tokens/token.service.ts`                | Access JWTs (EdDSA/ES256, `kid`), opaque refresh tokens (SHA-256 stored)                                                                                                             |
 | `sessions/`                              | Refresh-token families per device; rotation, reuse detection (`refresh-decision.ts`)                                                                                                 |
+| `two-factor/`                            | TOTP for staff (RFC 6238); secrets encrypted with `TOTP_ENCRYPTION_KEY`; the `tfa` claim lasts 12 hours                                                                              |
+| `deny-list/`                             | Phones and devices of banned accounts; checked when a code or link is requested and at sign-in                                                                                       |
 | `guards/`                                | `JwtAuthGuard` (global; `@Public()` opts out), `RolesGuard` (`@Roles()`)                                                                                                             |
 | `auth.service.ts` / `auth.controller.ts` | The endpoints                                                                                                                                                                        |
 
 Decorators other modules use (`@Public`, `@Roles`, `@CurrentUser`) live in
-`src/common/auth/auth.decorators.ts`; `@RequireDeviceId` in `src/common/request-context`.
+`src/common/auth/auth.decorators.ts`; `@StaffOnly()` (role and second factor) in `src/common/auth/staff.ts`; `@RequireDeviceId` in `src/common/request-context`.
 
 ## Rules
 

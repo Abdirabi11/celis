@@ -7,7 +7,7 @@ Decisions: [ADR-0008](../../../../../docs/decisions/ADR-0008-listings-core.md).
 - Endpoints: `POST /listings`, `GET|PATCH|DELETE /listings/{id}`,
   `POST /listings/{id}/publish|mark-sold|renew|bump`, `GET /me/listings`
 - Tables: listings, listing_media, listing_status_history, outbox, idempotency_keys, stock_images
-- Later: search (Prompt 9), contact reveal and view counts (Prompt 10)
+- Elsewhere: search (`search`), contact (`contacts`). Later: view counts
 
 | File                         | Job                                                                |
 | ---------------------------- | ------------------------------------------------------------------ |

@@ -362,7 +362,7 @@ describe('POST /v1/auth/otp/verify', () => {
       where: { id: first.user.id },
       include: { identities: true },
     });
-    expect(user).toMatchObject({ status: 'active', role: 'user', trustScore: 50, locale: 'ar' });
+    expect(user).toMatchObject({ status: 'active', role: 'user', trustScore: 55, locale: 'ar' });
     expect(user.identities).toEqual([
       expect.objectContaining({
         type: 'phone',

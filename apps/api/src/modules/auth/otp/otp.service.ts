@@ -12,6 +12,7 @@ import {
 } from '../../../common/rate-limit/index.js';
 import { InjectConfig } from '../../../config/config.module.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
+import { DenyListService } from '../deny-list/deny-list.service.js';
 import { SmsDeliveryError, SmsRouter } from '../sms/sms-router.js';
 import { lockForVerification } from '../verification/locks.js';
 import { identityRateKey, targetColumns } from '../verification/verification.js';
@@ -41,6 +42,7 @@ export class OtpService {
     private readonly prisma: PrismaService,
     private readonly sms: SmsRouter,
     private readonly rateLimits: RateLimitStore,
+    private readonly denyList: DenyListService,
     @InjectConfig() private readonly config: AppConfig,
   ) {}
 
@@ -66,6 +68,9 @@ export class OtpService {
       })),
       { failClosed: true, buckets: ['otp-request-phone'], logger: this.logger },
     );
+
+    // After the limits, so that nobody can look up many numbers here.
+    await this.denyList.assertAllowed({ phone: phone.e164, deviceIds: [context.deviceId] });
 
     const code = generateOtpCode();
     const otp = await this.prisma.otpRequest.create({

@@ -16,6 +16,8 @@ export interface AuthenticatedUser {
   trustTier: TrustTier;
   /** Refresh-token family (one login on one device) the access token belongs to. */
   sessionFamilyId: string;
+  /** Staff: when this login passed the second factor. */
+  twoFactorAt?: Date;
 }
 
 export const REQUIRE_DEVICE_ID_METADATA = 'celis:require-device-id';

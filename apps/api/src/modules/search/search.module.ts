@@ -1,5 +1,25 @@
 import { Module } from '@nestjs/common';
 
-/** Search module (blueprint §3.1, §3.2). Skeleton only: no feature logic yet. */
-@Module({})
+import { BlocksModule } from '../blocks/index.js';
+
+import { MeiliListingSearch } from './query/meili-search.js';
+import { PostgresListingSearch } from './query/postgres-search.js';
+import { SearchCatalog } from './search-catalog.js';
+import { SearchController } from './search.controller.js';
+import { SearchMetrics } from './search.metrics.js';
+import { SearchService } from './search.service.js';
+
+/** Reading: GET /v1/listings (blueprint §3.2). Writing to the index is in indexer/, in the worker. */
+@Module({
+  imports: [BlocksModule],
+  controllers: [SearchController],
+  providers: [
+    SearchCatalog,
+    MeiliListingSearch,
+    PostgresListingSearch,
+    SearchMetrics,
+    SearchService,
+  ],
+  exports: [SearchService],
+})
 export class SearchModule {}

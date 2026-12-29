@@ -58,6 +58,14 @@ export const EnvSchema = z.object({
 
   MEILI_HOST: url(['http:', 'https:']),
   MEILI_MASTER_KEY: z.string().min(16, 'must be at least 16 characters'),
+  /** Name of the listings index. Change it only to share one Meilisearch between environments. */
+  MEILI_LISTINGS_INDEX: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{1,100}$/, 'must be 1–100 of A-Z a-z 0-9 _ -')
+    .default('listings'),
+
+  /** Bearer token for GET /metrics. Unset = the endpoint is off. */
+  METRICS_TOKEN: z.string().min(24, 'must be at least 24 characters').optional(),
 
   S3_ENDPOINT: url(['http:', 'https:']),
   /** "auto" for Cloudflare R2; any region name for MinIO. */
@@ -95,6 +103,11 @@ export const EnvSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   /** HMAC key for OTP code hashes. At least 32 characters. */
   OTP_HMAC_SECRET: z.string().min(32, 'must be at least 32 characters'),
+  /** Encrypts the staff's authenticator secrets: 32 bytes, base64. Required in production. */
+  TOTP_ENCRYPTION_KEY: z
+    .string()
+    .refine((value) => Buffer.from(value, 'base64').length === 32, 'must be 32 bytes in base64')
+    .optional(),
   /** Allow OTP to non-Somali numbers (diaspora). Off by default to block SMS pumping (§2.5). */
   ALLOW_INTL_OTP: booleanString.default(false),
 
@@ -129,6 +142,8 @@ export const EnvSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   /** Sender on a domain verified with Resend, e.g. `Celis <login@celis.so>`. */
   EMAIL_FROM: z.string().min(3).max(320).includes('@').optional(),
+  /** Address of the website, for links to listings. */
+  WEB_BASE_URL: url(['https:', 'http:']).default('http://localhost:3001'),
   /** Page that opens magic links. The token is added in the URL fragment. */
   MAGIC_LINK_URL: url(['https:', 'http:']).default('http://localhost:3001/auth/email'),
 });
@@ -153,7 +168,11 @@ export interface AppConfig {
   auth: AuthConfig;
   sms: SmsConfig;
   email: EmailConfig;
-  meili: { host: string; apiKey: string };
+  meili: { host: string; apiKey: string; listingsIndex: string };
+  /** undefined: GET /metrics is off. */
+  metricsToken: string | undefined;
+  /** Without a slash at the end. */
+  webBaseUrl: string;
   s3: {
     endpoint: string;
     region: string;
@@ -187,6 +206,8 @@ export interface AuthConfig {
   };
   refreshTokenTtlDays: number;
   otpHmacSecret: string;
+  /** AES-256 key for authenticator secrets. null: staff cannot use the admin API. */
+  totpKey: Buffer | null;
   allowInternationalOtp: boolean;
 }
 
@@ -362,6 +383,12 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     problems.push('IMAGE_SAFETY_PROVIDER: "http" needs IMAGE_SAFETY_URL and IMAGE_SAFETY_API_KEY');
   }
   if (isProduction) {
+    if (!env.TOTP_ENCRYPTION_KEY) {
+      problems.push('TOTP_ENCRYPTION_KEY: is required in production');
+    }
+    if (!env.WEB_BASE_URL.startsWith('https://')) {
+      problems.push('WEB_BASE_URL: must be an https URL in production');
+    }
     if (!env.MEDIA_PUBLIC_BASE_URL?.startsWith('https://')) {
       problems.push('MEDIA_PUBLIC_BASE_URL: must be an https URL in production');
     }
@@ -402,7 +429,13 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     bodyLimitBytes: JSON_BODY_LIMIT_BYTES,
     databaseUrl: env.DATABASE_URL,
     redisUrl: env.REDIS_URL,
-    meili: { host: env.MEILI_HOST, apiKey: env.MEILI_MASTER_KEY },
+    meili: {
+      host: env.MEILI_HOST,
+      apiKey: env.MEILI_MASTER_KEY,
+      listingsIndex: env.MEILI_LISTINGS_INDEX,
+    },
+    metricsToken: env.METRICS_TOKEN,
+    webBaseUrl: env.WEB_BASE_URL.replace(/\/+$/, ''),
     s3: {
       endpoint: env.S3_ENDPOINT,
       region: env.S3_REGION,
@@ -430,6 +463,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       },
       refreshTokenTtlDays: env.REFRESH_TOKEN_TTL_DAYS,
       otpHmacSecret: env.OTP_HMAC_SECRET,
+      totpKey: env.TOTP_ENCRYPTION_KEY ? Buffer.from(env.TOTP_ENCRYPTION_KEY, 'base64') : null,
       allowInternationalOtp: env.ALLOW_INTL_OTP,
     },
     sms,

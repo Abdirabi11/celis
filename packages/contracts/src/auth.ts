@@ -9,7 +9,7 @@ import { PhoneInputSchema } from './phone/phone.js';
 export const LocaleSchema = z.enum(['so', 'en', 'ar']);
 export type ApiLocale = z.infer<typeof LocaleSchema>;
 
-export const USER_ROLES = ['user', 'pro', 'moderator', 'admin'] as const;
+export const USER_ROLES = ['user', 'pro', 'moderator', 'senior_moderator', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const USER_STATUSES = ['active', 'limited', 'suspended', 'banned', 'deleted'] as const;

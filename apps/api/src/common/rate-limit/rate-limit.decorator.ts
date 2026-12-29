@@ -1,10 +1,12 @@
-import { SetMetadata } from '@nestjs/common';
+import { applyDecorators, SetMetadata } from '@nestjs/common';
+import { ApiResponse } from '@nestjs/swagger';
 
-import { TRUST_TIERS } from '@celis/contracts';
+import { ErrorResponseSchema, TRUST_TIERS } from '@celis/contracts';
 
 import type { RateLimitRule } from './rate-limit.types.js';
 
 export const RATE_LIMIT_METADATA = 'celis:rate-limit';
+export const NO_RATE_LIMIT_METADATA = 'celis:no-rate-limit';
 
 const BUCKET_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -40,4 +42,12 @@ export function validateRule(rule: RateLimitRule): RateLimitRule {
  */
 export const RateLimit = (
   ...rules: [RateLimitRule, ...RateLimitRule[]]
-): MethodDecorator & ClassDecorator => SetMetadata(RATE_LIMIT_METADATA, rules.map(validateRule));
+): MethodDecorator & ClassDecorator =>
+  applyDecorators(
+    SetMetadata(RATE_LIMIT_METADATA, rules.map(validateRule)),
+    ApiResponse({ status: 429, standardSchema: ErrorResponseSchema, description: 'RATE_LIMITED' }),
+  );
+
+/** Not even the general ceiling (GENERAL_LIMITS): for probes that must not depend on Redis. */
+export const NoRateLimit = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(NO_RATE_LIMIT_METADATA, true);

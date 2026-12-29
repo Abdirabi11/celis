@@ -1,0 +1,253 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`messageFor > account.banned, in every language 1`] = `
+{
+  "ar": {
+    "body": "يبدو هذا احتيالًا. لم يعد بإمكانك استخدام Celis.",
+    "title": "تم حظر حسابك",
+  },
+  "en": {
+    "body": "This looks like a scam. You can no longer use Celis.",
+    "title": "Your account is banned",
+  },
+  "so": {
+    "body": "Xayeysiiskan ama akoonkan wuxuu u muuqdaa khiyaano. Ma isticmaali kartid Celis mar dambe.",
+    "title": "Akoonkaaga waa la xiray",
+  },
+  "type": "account_banned",
+}
+`;
+
+exports[`messageFor > account.limited, in every language 1`] = `
+{
+  "ar": {
+    "body": "يحتوي على نصوص أو صور مسيئة. ينتهي ذلك في 07/02/2027.",
+    "title": "لا يمكنك النشر حاليًا",
+  },
+  "en": {
+    "body": "It contains offensive text or photos. This ends on 07/02/2027.",
+    "title": "You cannot post for now",
+  },
+  "so": {
+    "body": "Waxaa ku jira qoraal ama sawirro aflagaado ah. Waxay dhammaanaysaa 07/02/2027.",
+    "title": "Hadda waxba ma dhigi kartid",
+  },
+  "type": "account_restricted",
+}
+`;
+
+exports[`messageFor > account.restored, in every language 1`] = `
+{
+  "ar": {
+    "body": "يمكنك استخدام Celis كما في السابق.",
+    "title": "حسابك يعمل من جديد",
+  },
+  "en": {
+    "body": "You can use Celis as before.",
+    "title": "Your account works again",
+  },
+  "so": {
+    "body": "Celis sidii hore ayaad u isticmaali kartaa.",
+    "title": "Akoonkaagu mar kale wuu shaqaynayaa",
+  },
+  "type": "account_restored",
+}
+`;
+
+exports[`messageFor > account.suspended, in every language 1`] = `
+{
+  "ar": {
+    "body": "يحتوي على نصوص أو صور مسيئة. يستمر ذلك حتى نرفعه.",
+    "title": "حسابك موقوف مؤقتًا",
+  },
+  "en": {
+    "body": "It contains offensive text or photos. This lasts until we lift it.",
+    "title": "Your account is suspended",
+  },
+  "so": {
+    "body": "Waxaa ku jira qoraal ama sawirro aflagaado ah. Waxay socotaa ilaa aan ka qaadno.",
+    "title": "Akoonkaaga waa la hakiyay",
+  },
+  "type": "account_restricted",
+}
+`;
+
+exports[`messageFor > account.welcome, in every language 1`] = `
+{
+  "ar": {
+    "body": "اشترِ وبِع بالقرب منك. شاهد السلعة قبل أن تدفع. لن تطلب منك Celis رمز الدخول أبدًا.",
+    "title": "مرحبًا بك في Celis",
+  },
+  "en": {
+    "body": "Buy and sell near you. See the item before you pay. Celis never asks for your login code.",
+    "title": "Welcome to Celis",
+  },
+  "so": {
+    "body": "Wax ku iibso oo ku iibi agagaarkaaga. Alaabta arag ka hor intaadan lacag bixin. Celis marna koodhkaaga kuma weydiin doonto.",
+    "title": "Ku soo dhowow Celis",
+  },
+  "type": "welcome",
+}
+`;
+
+exports[`messageFor > appeal.accepted, in every language 1`] = `
+{
+  "ar": {
+    "body": "لقد غيّرنا قرارنا.",
+    "title": "قبلنا اعتراضك",
+  },
+  "en": {
+    "body": "We changed our decision.",
+    "title": "We accepted your appeal",
+  },
+  "so": {
+    "body": "Waan beddelnay go’aankeennii.",
+    "title": "Racfaankaaga waa la aqbalay",
+  },
+  "type": "appeal_decided",
+}
+`;
+
+exports[`messageFor > appeal.rejected, in every language 1`] = `
+{
+  "ar": {
+    "body": "راجعه شخص آخر. القرار لم يتغير وهو نهائي.",
+    "title": "لم نقبل اعتراضك",
+  },
+  "en": {
+    "body": "A second person looked at it. The decision stays the same and is final.",
+    "title": "We did not accept your appeal",
+  },
+  "so": {
+    "body": "Qof kale ayaa mar labaad eegay. Go’aanku isma beddelin, waana kama dambays.",
+    "title": "Racfaankaaga lama aqbalin",
+  },
+  "type": "appeal_decided",
+}
+`;
+
+exports[`messageFor > listing.approved, in every language 1`] = `
+{
+  "ar": {
+    "body": "يمكن الآن رؤية «⁨Samsung A15⁩» على Celis.",
+    "title": "إعلانك منشور الآن",
+  },
+  "en": {
+    "body": "“⁨Samsung A15⁩” can now be seen on Celis.",
+    "title": "Your listing is online",
+  },
+  "so": {
+    "body": "“⁨Samsung A15⁩” hadda waa laga arki karaa Celis.",
+    "title": "Xayeysiiskaagu waa online",
+  },
+  "type": "listing_approved",
+}
+`;
+
+exports[`messageFor > listing.auto_hidden, in every language 1`] = `
+{
+  "ar": {
+    "body": "«⁨Samsung A15⁩» غير ظاهر أثناء المراجعة. سنخبرك بالنتيجة.",
+    "title": "نراجع إعلانك",
+  },
+  "en": {
+    "body": "“⁨Samsung A15⁩” is offline while we check it. We will tell you the result.",
+    "title": "We are checking your listing",
+  },
+  "so": {
+    "body": "“⁨Samsung A15⁩” lama arki karo inta aan hubinayno. Waan ku soo ogeysiin doonnaa.",
+    "title": "Waxaan hubinaynaa xayeysiiskaaga",
+  },
+  "type": "listing_auto_hidden",
+}
+`;
+
+exports[`messageFor > listing.expired, in every language 1`] = `
+{
+  "ar": {
+    "body": "لم يعد المشترون يرون «⁨Samsung A15⁩». جدّده مجانًا.",
+    "title": "انتهى إعلانك",
+  },
+  "en": {
+    "body": "Buyers no longer see “⁨Samsung A15⁩”. Renew it for free.",
+    "title": "Your listing has expired",
+  },
+  "so": {
+    "body": "Iibsadayaashu ma arki karaan “⁨Samsung A15⁩”. Bilaash ku cusboonaysii.",
+    "title": "Xayeysiiskaagu wuu dhacay",
+  },
+  "type": "listing_expired",
+}
+`;
+
+exports[`messageFor > listing.expires_soon, in every language 1`] = `
+{
+  "ar": {
+    "body": "ينتهي «⁨Samsung A15⁩» في 07/02/2027. جدّده مجانًا ليبقى منشورًا.",
+    "title": "ينتهي إعلانك قريبًا",
+  },
+  "en": {
+    "body": "“⁨Samsung A15⁩” expires on 07/02/2027. Renew it for free to keep it online.",
+    "title": "Your listing expires soon",
+  },
+  "so": {
+    "body": "“⁨Samsung A15⁩” wuxuu dhacayaa 07/02/2027. Bilaash ku cusboonaysii si uu online u ahaado.",
+    "title": "Xayeysiiskaagu wuu dhacayaa dhowaan",
+  },
+  "type": "listing_expiring",
+}
+`;
+
+exports[`messageFor > listing.rejected, in every language 1`] = `
+{
+  "ar": {
+    "body": "«⁨Samsung A15⁩»: الصور لا تُظهر السلعة بوضوح. أضف صورًا واضحة التقطتها بنفسك. إذا كنت تعتقد أن هذا خطأ، يمكنك الاعتراض.",
+    "title": "لم يُقبل إعلانك",
+  },
+  "en": {
+    "body": "“⁨Samsung A15⁩”: The photos do not show the item clearly. Add clear photos you took yourself. If you think this is a mistake, you can appeal.",
+    "title": "Your listing was not accepted",
+  },
+  "so": {
+    "body": "“⁨Samsung A15⁩”: Sawirradu si fiican uma muujinayaan alaabta. Ku dar sawirro cad oo adigu aad qaadday. Haddii aad u malaynayso in tani khalad tahay, racfaan ayaad ka qaadan kartaa.",
+    "title": "Xayeysiiskaaga lama aqbalin",
+  },
+  "type": "listing_rejected",
+}
+`;
+
+exports[`messageFor > listing.removed, in every language 1`] = `
+{
+  "ar": {
+    "body": "«⁨Samsung A15⁩»: يبدو أن السلعة مقلدة أو غير أصلية. هذا تحذيرك الأول. بعد التحذير الثاني لا يمكنك النشر لمدة 7 أيام.",
+    "title": "تحذير: أزلنا إعلانك",
+  },
+  "en": {
+    "body": "“⁨Samsung A15⁩”: The item appears to be a counterfeit or a copy. This is your first warning. After a second one you cannot post for 7 days.",
+    "title": "Warning: we removed your listing",
+  },
+  "so": {
+    "body": "“⁨Samsung A15⁩”: Alaabtu waxay u muuqataa mid been abuur ah. Tani waa digniintii koowaad. Mida labaad waxba ma dhigi kartid 7 maalmood.",
+    "title": "Digniin: waan ka saarnay xayeysiiskaaga",
+  },
+  "type": "account_strike",
+}
+`;
+
+exports[`messageFor > report.resolved, in every language 1`] = `
+{
+  "ar": {
+    "body": "شكرًا لك. لقد اتخذنا إجراءً.",
+    "title": "راجعنا بلاغك",
+  },
+  "en": {
+    "body": "Thank you. We took action.",
+    "title": "We checked your report",
+  },
+  "so": {
+    "body": "Mahadsanid. Tallaabo ayaan ka qaadnay.",
+    "title": "Waan eegnay warbixintaada",
+  },
+  "type": "report_resolved",
+}
+`;

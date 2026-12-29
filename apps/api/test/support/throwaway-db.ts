@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import pg from 'pg';
@@ -8,14 +7,10 @@ import pg from 'pg';
 export const API_ROOT = join(import.meta.dirname, '..', '..');
 const PRISMA_BIN = join(API_ROOT, 'node_modules', '.bin', 'prisma');
 
-/** DATABASE_URL from apps/api/.env or the environment (CI). */
+/** The Postgres container of services.ts. */
 export function serverDatabaseUrl(): string {
-  const envFile = join(API_ROOT, '.env');
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
   const url = process.env.DATABASE_URL;
-  if (url === undefined || url === '') {
-    throw new Error('DATABASE_URL is not set. Run `pnpm infra:up` and create apps/api/.env.');
-  }
+  if (url === undefined || url === '') throw new Error('DATABASE_URL is not set');
   return url;
 }
 
@@ -42,9 +37,8 @@ export interface ThrowawayDatabase {
 }
 
 /**
- * Creates an empty database on the DATABASE_URL server (its user needs
- * CREATE DATABASE), optionally applies every migration, and returns a way to
- * drop it. Keeps e2e tests off the developer's own data.
+ * Creates an empty database for one test file, optionally applies every
+ * migration, and returns a way to drop it.
  */
 export async function createThrowawayDatabase(
   options: { migrate?: boolean; prefix?: string } = {},

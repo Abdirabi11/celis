@@ -17,6 +17,7 @@
     "clean": "rm -rf dist .turbo coverage *.tsbuildinfo src/generated",
     "openapi:export": "tsc -p tsconfig.build.json && node dist/openapi/export.js",
     "search:reindex": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env dist/cli/search-reindex.js",
+    "load:env": "node scripts/load-env.mjs",
     "auth:keygen": "node scripts/auth-keygen.mjs",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
@@ -32,8 +33,10 @@
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "eslint": "catalog:",
+    "fast-check": "catalog:",
     "pino-pretty": "^13.2.0",
     "prisma": "catalog:",
+    "testcontainers": "^12.2.4",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

@@ -1,7 +1,5 @@
 // Applies every migration to a throwaway database, seeds it twice, and checks
 // counts, idempotency and the constraints Prisma cannot express.
-// Needs a Postgres server where DATABASE_URL's user may CREATE DATABASE
-// (the local docker Postgres from `pnpm infra:up`, or the CI service container).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';

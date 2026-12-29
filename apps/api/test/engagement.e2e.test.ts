@@ -480,6 +480,8 @@ describe('contact', () => {
   ] as const)('stops a buyer (%s) after %d a day', async (_tier, limit, data) => {
     await prisma.user.update({ where: { id: buyer.id }, data });
     for (let done = 0; done < limit; done += 20) {
+      // The general ceiling per minute, which no person reaches.
+      await redis.del(...(await redis.keys('rl:api-write:*')), 'none');
       const batch = Array.from({ length: Math.min(20, limit - done) }, () => contact(buyer, id));
       for (const response of await Promise.all(batch)) expect(response.statusCode).toBe(200);
     }

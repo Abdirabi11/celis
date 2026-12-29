@@ -79,7 +79,7 @@ export const MeSchema = z
 export type Me = z.infer<typeof MeSchema>;
 
 export const UpdateMeBodySchema = z
-  .object({
+  .strictObject({
     displayName: DisplayNameSchema.optional(),
     locale: LocaleSchema.optional(),
     /** null clears it. */
@@ -138,6 +138,7 @@ export const AccountExportSchema = z
     strikes: ExportRowsSchema,
     blocks: ExportRowsSchema,
     notifications: ExportRowsSchema,
+    notificationPreferences: ExportRowsSchema,
     pushDevices: ExportRowsSchema,
     securityLog: ExportRowsSchema,
   })

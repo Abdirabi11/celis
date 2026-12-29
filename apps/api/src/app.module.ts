@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 
 import { GlobalExceptionFilter } from './common/errors/global-exception.filter.js';
+import { IdempotencyGuard } from './common/idempotency/idempotency.guard.js';
+import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor.js';
+import { IdempotencyModule } from './common/idempotency/idempotency.module.js';
 import { buildLoggerParams } from './common/logging/logger.config.js';
 import { RateLimitGuard, RateLimitModule } from './common/rate-limit/index.js';
 import { DeviceIdGuard } from './common/request-context/device-id.guard.js';
@@ -46,6 +49,7 @@ export class AppModule {
         StorageModule,
         EmailModule,
         RateLimitModule,
+        IdempotencyModule,
         HealthModule,
         MetricsModule,
         ...FEATURE_MODULES,
@@ -53,12 +57,14 @@ export class AppModule {
       providers: [
         { provide: APP_FILTER, useClass: GlobalExceptionFilter },
         { provide: APP_PIPE, useClass: ZodValidationPipe },
-        // Order matters: device ID → authentication → roles → rate limits
+        // Order matters: device ID → authentication → roles → repeated requests → rate limits
         // (rate limits key on the user, then the device, then the IP).
         { provide: APP_GUARD, useClass: DeviceIdGuard },
         { provide: APP_GUARD, useExisting: JwtAuthGuard },
         { provide: APP_GUARD, useExisting: RolesGuard },
+        { provide: APP_GUARD, useExisting: IdempotencyGuard },
         { provide: APP_GUARD, useExisting: RateLimitGuard },
+        { provide: APP_INTERCEPTOR, useExisting: IdempotencyInterceptor },
       ],
     };
   }

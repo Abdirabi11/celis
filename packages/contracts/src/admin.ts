@@ -38,7 +38,7 @@ export const TwoFactorSetupSchema = z
 export type TwoFactorSetup = z.infer<typeof TwoFactorSetupSchema>;
 
 export const TwoFactorCodeBodySchema = z
-  .object({ code: z.string().regex(/^\d{6}$/, 'must be 6 digits') })
+  .strictObject({ code: z.string().regex(/^\d{6}$/, 'must be 6 digits') })
   .meta({ id: 'TwoFactorCodeBody' });
 export type TwoFactorCodeBody = z.infer<typeof TwoFactorCodeBodySchema>;
 
@@ -132,7 +132,7 @@ export const CaseClaimSchema = z
   .meta({ id: 'CaseClaim' });
 export type CaseClaim = z.infer<typeof CaseClaimSchema>;
 
-export const CloseCaseBodySchema = z.object({ note }).meta({ id: 'CloseCaseBody' });
+export const CloseCaseBodySchema = z.strictObject({ note }).meta({ id: 'CloseCaseBody' });
 export type CloseCaseBody = z.infer<typeof CloseCaseBodySchema>;
 
 // ── POST /v1/admin/listings/:id/decision ─────────────────────────────────────
@@ -142,7 +142,7 @@ export type ListingDecision = (typeof LISTING_DECISIONS)[number];
 
 /** `remove` also gives the seller a strike. */
 export const ListingDecisionBodySchema = z
-  .object({
+  .strictObject({
     decision: z.enum(LISTING_DECISIONS),
     reasonCode: reasonCode.optional(),
     note: note.optional(),
@@ -178,27 +178,27 @@ const days = z.number().int().min(1).max(365);
 
 /** Cannot post. Without `days`: until somebody lifts it. */
 export const LimitUserBodySchema = z
-  .object({ reasonCode, note: note.optional(), days: days.optional() })
+  .strictObject({ reasonCode, note: note.optional(), days: days.optional() })
   .meta({ id: 'LimitUserBody' });
 export type LimitUserBody = z.infer<typeof LimitUserBodySchema>;
 
 /** Cannot sign in, and the listings are hidden. Always for a limited time. */
 export const SuspendUserBodySchema = z
-  .object({ reasonCode, note: note.optional(), days })
+  .strictObject({ reasonCode, note: note.optional(), days })
   .meta({ id: 'SuspendUserBody' });
 export type SuspendUserBody = z.infer<typeof SuspendUserBodySchema>;
 
 /** For good; also refuses the phone number and the devices. */
-export const BanUserBodySchema = z.object({ reasonCode, note }).meta({ id: 'BanUserBody' });
+export const BanUserBodySchema = z.strictObject({ reasonCode, note }).meta({ id: 'BanUserBody' });
 export type BanUserBody = z.infer<typeof BanUserBodySchema>;
 
 /** Lifts a ban, a suspension or a limit. */
-export const UnbanUserBodySchema = z.object({ note }).meta({ id: 'UnbanUserBody' });
+export const UnbanUserBodySchema = z.strictObject({ note }).meta({ id: 'UnbanUserBody' });
 export type UnbanUserBody = z.infer<typeof UnbanUserBodySchema>;
 
 /** `id_document` follows with the ID review in Phase 2. */
 export const UserBadgeBodySchema = z
-  .object({ badge: z.enum(['pro_business']), granted: z.boolean(), note: note.optional() })
+  .strictObject({ badge: z.enum(['pro_business']), granted: z.boolean(), note: note.optional() })
   .meta({ id: 'UserBadgeBody' });
 export type UserBadgeBody = z.infer<typeof UserBadgeBodySchema>;
 
@@ -289,7 +289,7 @@ export const AdminReportPageSchema = z
 export type AdminReportPage = z.infer<typeof AdminReportPageSchema>;
 
 export const ResolveReportBodySchema = z
-  .object({ resolution: z.enum(['actioned', 'dismissed']), note: note.optional() })
+  .strictObject({ resolution: z.enum(['actioned', 'dismissed']), note: note.optional() })
   .meta({ id: 'ResolveReportBody' });
 export type ResolveReportBody = z.infer<typeof ResolveReportBodySchema>;
 
@@ -297,7 +297,7 @@ export type ResolveReportBody = z.infer<typeof ResolveReportBodySchema>;
 
 /** `accept` undoes the decision, including its strike. */
 export const AppealDecisionBodySchema = z
-  .object({ decision: z.enum(['accept', 'reject']), note })
+  .strictObject({ decision: z.enum(['accept', 'reject']), note })
   .meta({ id: 'AppealDecisionBody' });
 export type AppealDecisionBody = z.infer<typeof AppealDecisionBodySchema>;
 
@@ -308,7 +308,7 @@ export const BANNED_TERM_ACTIONS = ['block', 'review'] as const;
 
 /** The API also checks that a `regex` uses only the safe subset. */
 export const CreateBannedTermBodySchema = z
-  .object({
+  .strictObject({
     locale: LocaleSchema,
     kind: z.enum(BANNED_TERM_KINDS).default('literal'),
     /** Matched as whole words, ignoring case. */
@@ -320,7 +320,7 @@ export const CreateBannedTermBodySchema = z
 export type CreateBannedTermBody = z.infer<typeof CreateBannedTermBodySchema>;
 
 export const UpdateBannedTermBodySchema = z
-  .object({
+  .strictObject({
     locale: LocaleSchema,
     kind: z.enum(BANNED_TERM_KINDS),
     pattern: CreateBannedTermBodySchema.shape.pattern,

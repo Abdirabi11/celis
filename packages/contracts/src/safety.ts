@@ -18,7 +18,7 @@ export const REPORT_TARGETS = ['listing', 'user'] as const;
 export const REPORT_STATUSES = ['open', 'actioned', 'dismissed'] as const;
 
 export const CreateReportBodySchema = z
-  .object({
+  .strictObject({
     targetType: z.enum(REPORT_TARGETS),
     targetId: z.uuid(),
     reason: z.enum(REPORT_REASONS),

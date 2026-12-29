@@ -6,7 +6,8 @@ import type { TrustTier } from '@celis/contracts';
 
 import { AppError } from '../errors/app-error.js';
 
-import { RATE_LIMIT_METADATA } from './rate-limit.decorator.js';
+import { GENERAL_LIMITS } from './policies.js';
+import { NO_RATE_LIMIT_METADATA, RATE_LIMIT_METADATA } from './rate-limit.decorator.js';
 import { RateLimitStore } from './rate-limit.store.js';
 
 import type { RateLimitCheck, RateLimitOutcome, RateLimitRule } from './rate-limit.types.js';
@@ -105,7 +106,14 @@ export async function consumeRateLimits(
   return headers;
 }
 
-/** Global guard enforcing @RateLimit rules. Routes without the decorator are not limited. */
+/** The ceiling for a route without rules. */
+export function generalRule(request: Pick<FastifyRequest, 'method' | 'user'>): RateLimitRule {
+  if (!request.user) return { ...GENERAL_LIMITS.anonymous, key: 'ip' };
+  const isRead = request.method === 'GET' || request.method === 'HEAD';
+  return { ...(isRead ? GENERAL_LIMITS.read : GENERAL_LIMITS.write), key: 'user' };
+}
+
+/** Global guard enforcing @RateLimit rules, and GENERAL_LIMITS on every other route. */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private readonly logger = new Logger('RateLimit');
@@ -117,21 +125,27 @@ export class RateLimitGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType() !== 'http') return true;
-    const rules = this.reflector.getAllAndOverride<RateLimitRule[] | undefined>(
+    const targets = [context.getHandler(), context.getClass()];
+    if (this.reflector.getAllAndOverride<boolean | undefined>(NO_RATE_LIMIT_METADATA, targets)) {
+      return true;
+    }
+    const own = this.reflector.getAllAndOverride<RateLimitRule[] | undefined>(
       RATE_LIMIT_METADATA,
-      [context.getHandler(), context.getClass()],
+      targets,
     );
-    if (!rules || rules.length === 0) return true;
-
     const http = context.switchToHttp();
     const request = http.getRequest<FastifyRequest>();
+    // Gets the first response again.
+    if (request.idempotency?.isRepeat) return true;
+    const rules = own ?? [generalRule(request)];
     const reply = http.getResponse<FastifyReply>();
     const headers = await consumeRateLimits(this.store, buildChecks(rules, request), {
       failClosed: rules.some((rule) => rule.failClosed === true),
       buckets: rules.map((rule) => rule.bucket),
       logger: this.logger,
     });
-    void reply.headers(headers);
+    // The general ceiling is not worth a header on every (cacheable) response.
+    if (own) void reply.headers(headers);
     return true;
   }
 }

@@ -23,4 +23,5 @@ export * from './listings/search.js';
 export * from './engagement.js';
 export * from './safety.js';
 export * from './moderation.js';
+export * from './notifications.js';
 export * from './admin.js';

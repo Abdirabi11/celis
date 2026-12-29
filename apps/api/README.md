@@ -9,8 +9,11 @@ Decisions are recorded in [ADR-0002](../../docs/decisions/ADR-0002-database-sche
 [ADR-0007](../../docs/decisions/ADR-0007-media-pipeline.md) (uploads, image worker, cleanup),
 [ADR-0008](../../docs/decisions/ADR-0008-listings-core.md) (listings, checks, expiry),
 [ADR-0009](../../docs/decisions/ADR-0009-search.md) (search, outbox worker, metrics),
-[ADR-0010](../../docs/decisions/ADR-0010-engagement-and-safety.md) (favorites, contact, reports, blocks, trust) and
-[ADR-0011](../../docs/decisions/ADR-0011-moderation-backend.md) (moderation, staff 2FA, strikes, appeals).
+[ADR-0010](../../docs/decisions/ADR-0010-engagement-and-safety.md) (favorites, contact, reports, blocks, trust),
+[ADR-0011](../../docs/decisions/ADR-0011-moderation-backend.md) (moderation, staff 2FA, strikes, appeals),
+[ADR-0012](../../docs/decisions/ADR-0012-notifications.md) (notifications) and
+[ADR-0013](../../docs/decisions/ADR-0013-api-hardening.md) (hardening, idempotency, tests).
+Guide for client developers: [docs/api](../../docs/api/README.md).
 
 ## Run it
 
@@ -24,7 +27,7 @@ curl http://localhost:3000/health/ready        # every dependency should be "up"
 open http://localhost:3000/docs                # Swagger UI (not served in production)
 ```
 
-Photos are processed by a second process, which also deletes old files:
+Photos are processed by a second process, which also deletes old files and sends notifications:
 
 ```sh
 pnpm --filter @celis/api worker:dev            # background worker; `start:worker` runs the built one

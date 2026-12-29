@@ -20,6 +20,7 @@ catalog:
   eslint-config-prettier: ^10.2.0
   eslint-plugin-import-x: ^4.20.0
   eslint-plugin-react-hooks: ^7.1.1
+  fast-check: ^5.0.1
   globals: ^17.15.0
   pg: ^8.23.1
   prettier: ^3.10.2
@@ -55,3 +56,15 @@ onlyBuiltDependencies:
 ignoredBuiltDependencies:
   - '@scarf/scarf'
   - msgpackr-extract
+
+# openapi-typescript names TypeScript 5 as its peer, but works with 6: the client it
+# generates is type-checked and tested (Prompt 13).
+peerDependencyRules:
+  allowedVersions:
+    'openapi-typescript>typescript': '6'
+
+# Security fixes for packages that the Prisma CLI pins to older versions (Prompt 13). The API
+# itself loads neither. Remove an entry once Prisma has caught up.
+overrides:
+  'effect@<3.22.1': ^3.22.1
+  'mysql2@<3.25.0': ^3.25.0

@@ -7,12 +7,14 @@ import { Logger } from 'nestjs-pino';
 import {
   API_VERSION,
   DEVICE_ID_HEADER,
+  IDEMPOTENCY_REPLAYED_HEADER,
   RATE_LIMIT_HEADERS,
   REQUEST_ID_HEADER,
 } from '@celis/contracts';
 
 import { AppModule } from './app.module.js';
 import { resolveRequestId } from './common/logging/request-id.js';
+import { assertSafeInput } from './common/validation/safe-input.js';
 import { setupOpenApi } from './openapi/document.js';
 
 import type { AppConfig } from './config/env.js';
@@ -61,6 +63,11 @@ export async function configureApp(app: NestFastifyApplication, config: AppConfi
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();
   });
+  fastify.addHook('preValidation', (request, _reply, done) => {
+    assertSafeInput(request.query);
+    assertSafeInput(request.body);
+    done();
+  });
 
   await app.register(helmet, {
     // The API returns JSON only. Swagger UI (non-production) needs inline scripts and styles.
@@ -86,6 +93,7 @@ export async function configureApp(app: NestFastifyApplication, config: AppConfi
       RATE_LIMIT_HEADERS.limit,
       RATE_LIMIT_HEADERS.remaining,
       RATE_LIMIT_HEADERS.retryAfter,
+      IDEMPOTENCY_REPLAYED_HEADER,
     ],
     maxAge: 600,
   });

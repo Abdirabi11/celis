@@ -28,7 +28,7 @@ export const OTP_RESEND_AFTER_SEC = 60;
 // ── POST /v1/auth/otp/request ────────────────────────────────────────────────
 
 export const OtpRequestBodySchema = z
-  .object({
+  .strictObject({
     phone: PhoneInputSchema,
     /** Language of the SMS (and of the account, if this login creates one). */
     locale: LocaleSchema.default('so'),
@@ -60,7 +60,7 @@ const SignInFields = {
 const OtpCodeSchema = z.string().regex(/^\d{6}$/, 'must be 6 digits');
 
 export const OtpVerifyBodySchema = z
-  .object({ phone: PhoneInputSchema, code: OtpCodeSchema, ...SignInFields })
+  .strictObject({ phone: PhoneInputSchema, code: OtpCodeSchema, ...SignInFields })
   .meta({ id: 'OtpVerifyBody' });
 export type OtpVerifyBody = z.infer<typeof OtpVerifyBodySchema>;
 
@@ -105,43 +105,43 @@ export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>;
 export const MAGIC_LINK_TTL_SEC = 15 * 60;
 
 export const MagicLinkRequestBodySchema = z
-  .object({ email: EmailInputSchema, locale: LocaleSchema.default('so') })
+  .strictObject({ email: EmailInputSchema, locale: LocaleSchema.default('so') })
   .meta({ id: 'MagicLinkRequestBody' });
 export type MagicLinkRequestBody = z.infer<typeof MagicLinkRequestBodySchema>;
 
 const MagicLinkTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{64}$/, 'is not a valid link token');
 
 export const EmailVerifyBodySchema = z
-  .object({ token: MagicLinkTokenSchema, ...SignInFields })
+  .strictObject({ token: MagicLinkTokenSchema, ...SignInFields })
   .meta({ id: 'EmailVerifyBody' });
 export type EmailVerifyBody = z.infer<typeof EmailVerifyBodySchema>;
 
 // ── /v1/me/identities (linking a phone or email to the signed-in account) ────
 
 export const LinkPhoneRequestBodySchema = z
-  .object({ phone: PhoneInputSchema })
+  .strictObject({ phone: PhoneInputSchema })
   .meta({ id: 'LinkPhoneRequestBody' });
 export type LinkPhoneRequestBody = z.infer<typeof LinkPhoneRequestBodySchema>;
 
 export const LinkPhoneVerifyBodySchema = z
-  .object({ phone: PhoneInputSchema, code: OtpCodeSchema })
+  .strictObject({ phone: PhoneInputSchema, code: OtpCodeSchema })
   .meta({ id: 'LinkPhoneVerifyBody' });
 export type LinkPhoneVerifyBody = z.infer<typeof LinkPhoneVerifyBodySchema>;
 
 export const LinkEmailRequestBodySchema = z
-  .object({ email: EmailInputSchema })
+  .strictObject({ email: EmailInputSchema })
   .meta({ id: 'LinkEmailRequestBody' });
 export type LinkEmailRequestBody = z.infer<typeof LinkEmailRequestBodySchema>;
 
 export const LinkEmailVerifyBodySchema = z
-  .object({ token: MagicLinkTokenSchema })
+  .strictObject({ token: MagicLinkTokenSchema })
   .meta({ id: 'LinkEmailVerifyBody' });
 export type LinkEmailVerifyBody = z.infer<typeof LinkEmailVerifyBodySchema>;
 
 // ── POST /v1/auth/refresh ────────────────────────────────────────────────────
 
 export const RefreshBodySchema = z
-  .object({
+  .strictObject({
     refreshToken: z.string().min(20).max(256),
     deviceId: DeviceIdSchema,
   })

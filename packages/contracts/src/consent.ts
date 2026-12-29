@@ -16,7 +16,7 @@ const VersionSchema = z.string().trim().min(1).max(32);
 
 /** The document versions the user accepted on screen. */
 export const ConsentSchema = z
-  .object({ termsVersion: VersionSchema, privacyVersion: VersionSchema })
+  .strictObject({ termsVersion: VersionSchema, privacyVersion: VersionSchema })
   .meta({ id: 'Consent' });
 export type Consent = z.infer<typeof ConsentSchema>;
 

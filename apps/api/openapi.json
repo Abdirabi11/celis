@@ -151,7 +151,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -241,6 +241,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "Exchange the code for tokens; creates the account on first login",
@@ -305,7 +315,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -395,6 +405,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "summary": "Exchange an email link for tokens; creates the account on first login",
@@ -461,6 +481,16 @@
           },
           "403": {
             "description": "ACCOUNT_BANNED, ACCOUNT_SUSPENDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -622,7 +652,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -697,6 +727,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -757,7 +797,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -836,6 +876,16 @@
           },
           "409": {
             "description": "IDENTITY_IN_USE (another account has it), IDENTITY_ALREADY_LINKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -970,7 +1020,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -1051,6 +1101,16 @@
           },
           "403": {
             "description": "FORBIDDEN, TWO_FACTOR_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -1193,6 +1253,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1292,6 +1362,16 @@
           },
           "401": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -1563,6 +1643,15 @@
         "operationId": "MediaController_createUpload",
         "parameters": [
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-device-id",
             "in": "header",
             "required": false,
@@ -1599,6 +1688,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UploadUrlResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1777,7 +1876,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "New for each listing, the same for retries. A UUID is a good choice.",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1835,7 +1934,7 @@
             }
           },
           "409": {
-            "description": "IDEMPOTENCY_KEY_REUSED",
+            "description": "IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
             "content": {
               "application/json": {
                 "schema": {
@@ -1845,7 +1944,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -2999,6 +3098,15 @@
         "operationId": "SavedSearchesController_create",
         "parameters": [
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-device-id",
             "in": "header",
             "required": false,
@@ -3050,7 +3158,7 @@
             }
           },
           "409": {
-            "description": "SAVED_SEARCH_LIMIT_REACHED",
+            "description": "SAVED_SEARCH_LIMIT_REACHED\n\nIDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
             "content": {
               "application/json": {
                 "schema": {
@@ -3354,7 +3462,7 @@
             }
           },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -3430,6 +3538,15 @@
         "operationId": "ReportsController_create",
         "parameters": [
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-device-id",
             "in": "header",
             "required": false,
@@ -3500,8 +3617,18 @@
               }
             }
           },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "",
+            "description": "RATE_LIMITED",
             "content": {
               "application/json": {
                 "schema": {
@@ -3587,6 +3714,434 @@
         "summary": "Your reports and what became of them, newest first",
         "tags": [
           "safety"
+        ]
+      }
+    },
+    "/v1/me/notifications": {
+      "get": {
+        "operationId": "NotificationsController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Notifications in the app, newest first, in the account’s language",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/notifications/read": {
+      "post": {
+        "description": "Either `ids`, or `upTo`: that one and everything older.",
+        "operationId": "NotificationsController_read",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadNotificationsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark notifications as read",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/push-tokens": {
+      "post": {
+        "description": "Send the FCM registration token after each sign-in and whenever it changes. It replaces the earlier token of this device. Signing out stops push.",
+        "operationId": "NotificationsController_register",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPushTokenBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn on push for this device",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "delete": {
+        "operationId": "NotificationsController_unregister",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn off push for this device",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/v1/me/notification-preferences": {
+      "get": {
+        "operationId": "NotificationsController_preferences",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Which notifications arrive where",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "patch": {
+        "description": "Notices about warnings, limits and bans (`locked`) cannot be turned off.",
+        "operationId": "NotificationsController_updatePreferences",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNotificationPreferencesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change some of them",
+        "tags": [
+          "notifications"
         ]
       }
     },
@@ -5199,6 +5754,15 @@
         "operationId": "BannedTermsController_create",
         "parameters": [
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-device-id",
             "in": "header",
             "required": false,
@@ -5270,7 +5834,7 @@
             }
           },
           "409": {
-            "description": "CONFLICT",
+            "description": "CONFLICT\n\nIDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
             "content": {
               "application/json": {
                 "schema": {
@@ -5492,6 +6056,15 @@
         "operationId": "AppealsController_create",
         "parameters": [
           {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "New for each action, the same for retries: 8 to 128 letters, digits, - or _. A UUID is a good choice.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "x-device-id",
             "in": "header",
             "required": false,
@@ -5553,7 +6126,7 @@
             }
           },
           "409": {
-            "description": "APPEAL_NOT_POSSIBLE",
+            "description": "APPEAL_NOT_POSSIBLE\n\nIDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS",
             "content": {
               "application/json": {
                 "schema": {
@@ -5763,7 +6336,8 @@
         },
         "required": [
           "phone"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OtpRequestAccepted": {
         "type": "object",
@@ -5823,6 +6397,7 @@
                   "MEDIA_SIZE_MISMATCH",
                   "IDEMPOTENCY_KEY_REQUIRED",
                   "IDEMPOTENCY_KEY_REUSED",
+                  "IDEMPOTENCY_IN_PROGRESS",
                   "LISTING_STATE_INVALID",
                   "DUPLICATE_LISTING",
                   "LISTING_LIMIT_REACHED",
@@ -5911,7 +6486,8 @@
           "code",
           "deviceId",
           "platform"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Consent": {
         "type": "object",
@@ -5930,7 +6506,8 @@
         "required": [
           "termsVersion",
           "privacyVersion"
-        ]
+        ],
+        "additionalProperties": false
       },
       "OtpVerifyResponse": {
         "type": "object",
@@ -6063,7 +6640,8 @@
         },
         "required": [
           "email"
-        ]
+        ],
+        "additionalProperties": false
       },
       "EmailVerifyBody": {
         "type": "object",
@@ -6102,7 +6680,8 @@
           "token",
           "deviceId",
           "platform"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RefreshBody": {
         "type": "object",
@@ -6121,7 +6700,8 @@
         "required": [
           "refreshToken",
           "deviceId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "RefreshResponse": {
         "type": "object",
@@ -6167,7 +6747,8 @@
         },
         "required": [
           "phone"
-        ]
+        ],
+        "additionalProperties": false
       },
       "LinkPhoneVerifyBody": {
         "type": "object",
@@ -6185,7 +6766,8 @@
         "required": [
           "phone",
           "code"
-        ]
+        ],
+        "additionalProperties": false
       },
       "IdentityList": {
         "type": "object",
@@ -6251,7 +6833,8 @@
         },
         "required": [
           "email"
-        ]
+        ],
+        "additionalProperties": false
       },
       "LinkEmailVerifyBody": {
         "type": "object",
@@ -6263,7 +6846,8 @@
         },
         "required": [
           "token"
-        ]
+        ],
+        "additionalProperties": false
       },
       "TwoFactorSetup": {
         "type": "object",
@@ -6291,7 +6875,8 @@
         },
         "required": [
           "code"
-        ]
+        ],
+        "additionalProperties": false
       },
       "TwoFactorSession": {
         "type": "object",
@@ -6524,7 +7109,8 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "AccountExport": {
         "type": "object",
@@ -6635,6 +7221,13 @@
               "additionalProperties": {}
             }
           },
+          "notificationPreferences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            }
+          },
           "pushDevices": {
             "type": "array",
             "items": {
@@ -6667,6 +7260,7 @@
           "strikes",
           "blocks",
           "notifications",
+          "notificationPreferences",
           "pushDevices",
           "securityLog"
         ],
@@ -7356,7 +7950,8 @@
           "contentType",
           "bytes",
           "sha256"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UploadUrlResponse": {
         "type": "object",
@@ -7626,7 +8221,8 @@
             "required": [
               "call",
               "whatsapp"
-            ]
+            ],
+            "additionalProperties": false
           },
           "mediaIds": {
             "default": [],
@@ -7653,7 +8249,8 @@
           "priceMinor",
           "condition",
           "cityId"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Listing": {
         "type": "object",
@@ -8030,7 +8627,8 @@
             "required": [
               "call",
               "whatsapp"
-            ]
+            ],
+            "additionalProperties": false
           },
           "mediaIds": {
             "maxItems": 10,
@@ -8041,7 +8639,8 @@
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "ListingPage": {
         "type": "object",
@@ -8487,7 +9086,8 @@
         },
         "required": [
           "query"
-        ]
+        ],
+        "additionalProperties": false
       },
       "SavedSearch": {
         "type": "object",
@@ -8619,7 +9219,8 @@
         },
         "required": [
           "channel"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Contact": {
         "type": "object",
@@ -8709,7 +9310,8 @@
           "targetType",
           "targetId",
           "reason"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Report": {
         "type": "object",
@@ -8798,6 +9400,282 @@
         "required": [
           "reports",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationPage": {
+        "type": "object",
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            }
+          },
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "notifications",
+          "unreadCount",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "listing_approved",
+              "listing_rejected",
+              "listing_expiring",
+              "listing_expired",
+              "listing_auto_hidden",
+              "report_resolved",
+              "account_strike",
+              "account_restricted",
+              "account_banned",
+              "account_restored",
+              "appeal_decided",
+              "welcome"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "link": {
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "app": {
+                "type": "string"
+              },
+              "web": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "app",
+              "web"
+            ],
+            "additionalProperties": false
+          },
+          "readAt": {
+            "nullable": true,
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "title",
+          "body",
+          "link",
+          "readAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ReadNotificationsBody": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ids": {
+                "minItems": 1,
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              }
+            },
+            "required": [
+              "ids"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "upTo": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            },
+            "required": [
+              "upTo"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "UnreadCount": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "unreadCount"
+        ],
+        "additionalProperties": false
+      },
+      "RegisterPushTokenBody": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 20,
+            "maxLength": 4096,
+            "pattern": "^[\\w:.-]+$"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "listing_approved",
+                    "listing_rejected",
+                    "listing_expiring",
+                    "listing_expired",
+                    "listing_auto_hidden",
+                    "report_resolved",
+                    "account_strike",
+                    "account_restricted",
+                    "account_banned",
+                    "account_restored",
+                    "appeal_decided",
+                    "welcome"
+                  ]
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "in_app",
+                    "push",
+                    "sms",
+                    "email"
+                  ]
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "channel",
+                "enabled",
+                "locked"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "preferences"
+        ],
+        "additionalProperties": false
+      },
+      "UpdateNotificationPreferencesBody": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "listing_approved",
+                    "listing_rejected",
+                    "listing_expiring",
+                    "listing_expired",
+                    "listing_auto_hidden",
+                    "report_resolved",
+                    "account_strike",
+                    "account_restricted",
+                    "account_banned",
+                    "account_restored",
+                    "appeal_decided",
+                    "welcome"
+                  ]
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "in_app",
+                    "push",
+                    "sms",
+                    "email"
+                  ]
+                },
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "channel",
+                "enabled"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "preferences"
         ],
         "additionalProperties": false
       },
@@ -9064,7 +9942,8 @@
         },
         "required": [
           "note"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ListingDecisionBody": {
         "type": "object",
@@ -9100,7 +9979,8 @@
         },
         "required": [
           "decision"
-        ]
+        ],
+        "additionalProperties": false
       },
       "ListingDecisionResult": {
         "type": "object",
@@ -9282,7 +10162,8 @@
         },
         "required": [
           "resolution"
-        ]
+        ],
+        "additionalProperties": false
       },
       "AppealDecisionBody": {
         "type": "object",
@@ -9303,7 +10184,8 @@
         "required": [
           "decision",
           "note"
-        ]
+        ],
+        "additionalProperties": false
       },
       "Appeal": {
         "type": "object",
@@ -9859,7 +10741,8 @@
         },
         "required": [
           "reasonCode"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UserRestriction": {
         "type": "object",
@@ -9925,7 +10808,8 @@
         "required": [
           "reasonCode",
           "days"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BanUserBody": {
         "type": "object",
@@ -9954,7 +10838,8 @@
         "required": [
           "reasonCode",
           "note"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UnbanUserBody": {
         "type": "object",
@@ -9967,7 +10852,8 @@
         },
         "required": [
           "note"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UserBadgeBody": {
         "type": "object",
@@ -9990,7 +10876,8 @@
         "required": [
           "badge",
           "granted"
-        ]
+        ],
+        "additionalProperties": false
       },
       "BannedTermPage": {
         "type": "object",
@@ -10099,7 +10986,8 @@
           "locale",
           "pattern",
           "action"
-        ]
+        ],
+        "additionalProperties": false
       },
       "UpdateBannedTermBody": {
         "type": "object",
@@ -10131,7 +11019,8 @@
               "review"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "CreateAppealBody": {
         "oneOf": [
@@ -10159,7 +11048,8 @@
               "targetType",
               "targetId",
               "message"
-            ]
+            ],
+            "additionalProperties": false
           },
           {
             "type": "object",
@@ -10179,7 +11069,8 @@
             "required": [
               "targetType",
               "message"
-            ]
+            ],
+            "additionalProperties": false
           }
         ]
       }

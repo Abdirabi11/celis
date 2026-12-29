@@ -53,6 +53,8 @@
         "SMS_WEBHOOK_SECRET",
         "EMAIL_*",
         "RESEND_API_KEY",
+        "FCM_SERVICE_ACCOUNT",
+        "PUSH_TIMEOUT_MS",
         "MAGIC_LINK_URL",
         "WEB_BASE_URL"
       ]
@@ -68,43 +70,7 @@
     },
     "test:e2e": {
       "dependsOn": ["^build", "db:generate"],
-      "passThroughEnv": [
-        "DATABASE_URL",
-        "REDIS_URL",
-        "MEILI_HOST",
-        "MEILI_MASTER_KEY",
-        "MEILI_LISTINGS_INDEX",
-        "METRICS_TOKEN",
-        "S3_ENDPOINT",
-        "S3_REGION",
-        "S3_ACCESS_KEY",
-        "S3_SECRET_KEY",
-        "S3_BUCKET_ORIGINALS",
-        "S3_BUCKET_PUBLIC",
-        "S3_FORCE_PATH_STYLE",
-        "S3_PRESIGN_ENDPOINT",
-        "MEDIA_*",
-        "IMAGE_SAFETY_*",
-        "JWT_PRIVATE_KEY",
-        "JWT_KEY_ID",
-        "JWT_ISSUER",
-        "JWT_AUDIENCE",
-        "ACCESS_TOKEN_TTL_SEC",
-        "REFRESH_TOKEN_TTL_DAYS",
-        "OTP_HMAC_SECRET",
-        "TOTP_ENCRYPTION_KEY",
-        "ALLOW_INTL_OTP",
-        "SMS_CONSOLE_ENABLED",
-        "SMS_TIMEOUT_MS",
-        "HORMUUD_SMS_*",
-        "TELESOM_SMS_*",
-        "SMS_AGGREGATOR_*",
-        "SMS_WEBHOOK_SECRET",
-        "EMAIL_*",
-        "RESEND_API_KEY",
-        "MAGIC_LINK_URL",
-        "WEB_BASE_URL"
-      ]
+      "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*", "E2E_COVERAGE_WRITE"]
     },
     "openapi:export": {
       "dependsOn": ["^build", "db:generate"],

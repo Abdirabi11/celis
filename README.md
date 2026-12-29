@@ -54,7 +54,7 @@ The plan lives in [`docs/blueprint/`](docs/blueprint/). Recorded decisions live 
 | `db:studio`         | Opens Prisma Studio to browse the data                                                                                                   |
 | `db:reset`          | ⚠️ Drops every table in `DATABASE_URL`, re-applies migrations and re-seeds. Asks you to type `reset` first                               |
 
-Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those files. Schema decisions are in [ADR-0002](docs/decisions/ADR-0002-database-schema-and-seed.md). `pnpm test:e2e` needs the local services running (`pnpm infra:up`): the database tests create and drop their own throwaway database.
+Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those files. Schema decisions are in [ADR-0002](docs/decisions/ADR-0002-database-schema-and-seed.md). `pnpm test:e2e` needs Docker only: it starts its own services in throwaway containers and never touches your data.
 
 ### API scripts (`pnpm --filter @celis/api <script>`)
 
@@ -64,9 +64,12 @@ Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those fi
 | `start`          | Runs the compiled API (`dist/main.js`)                                                                                        |
 | `auth:keygen`    | Prints a fresh `JWT_KEY_ID`, `JWT_PRIVATE_KEY` (Ed25519; `-- --es256` for P-256), `OTP_HMAC_SECRET` and `TOTP_ENCRYPTION_KEY` |
 | `openapi:export` | Writes `apps/api/openapi.json` without contacting any service. Commit it; an e2e test checks drift                            |
-| `test:e2e`       | HTTP + database e2e tests against the docker services (`pnpm infra:up` first)                                                 |
+| `test:e2e`       | HTTP + database e2e tests in throwaway containers (needs Docker only)                                                         |
+| `load:env`       | Starts the API with 20,000 listings in a throwaway database, for [tools/load](tools/load/README.md)                           |
 
-The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md). Search, its index worker and `search:reindex`: [ADR-0009](docs/decisions/ADR-0009-search.md). Favorites, contact, reports, blocks and trust: [ADR-0010](docs/decisions/ADR-0010-engagement-and-safety.md). Moderation, staff two-factor login, strikes and appeals: [ADR-0011](docs/decisions/ADR-0011-moderation-backend.md).
+The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md). Search, its index worker and `search:reindex`: [ADR-0009](docs/decisions/ADR-0009-search.md). Favorites, contact, reports, blocks and trust: [ADR-0010](docs/decisions/ADR-0010-engagement-and-safety.md). Moderation, staff two-factor login, strikes and appeals: [ADR-0011](docs/decisions/ADR-0011-moderation-backend.md). Notifications (in the app, push, SMS, email), quiet hours and preferences: [ADR-0012](docs/decisions/ADR-0012-notifications.md). Hardening, idempotency and tests: [ADR-0013](docs/decisions/ADR-0013-api-hardening.md).
+
+For client developers: [API guide](docs/api/README.md) and [`@celis/api-client`](packages/api-client/README.md). Security: [checklist](docs/security/api-checklist.md). Speed: [baseline](docs/perf/api-baseline.md), measured with [tools/load](tools/load/README.md).
 
 Run a task in one workspace with a filter, for example `pnpm turbo run test --filter=@celis/i18n`.
 
@@ -98,16 +101,21 @@ The official MinIO images are no longer published. Compose uses the `pgsty/minio
 │   ├── admin/        @celis/admin    Next.js + shadcn/ui staff admin (placeholder until Prompt 14)
 │   └── mobile/       @celis/mobile   Expo React Native app (placeholder until Prompt 22)
 ├── packages/
+│   ├── api-client/   @celis/api-client Typed API client, generated from openapi.json
 │   ├── config/       @celis/config     tsconfig, ESLint, Prettier and Vitest presets
 │   ├── contracts/    @celis/contracts  Zod schemas + shared API types
 │   ├── i18n/         @celis/i18n       so / en / ar messages and locale helpers (RTL)
 │   └── ui-tokens/    @celis/ui-tokens  Design tokens for web, admin and mobile
 ├── infra/            docker-compose.yml for local Postgres, Redis, Meilisearch, MinIO
 ├── scripts/          infra.mjs (env validation + docker compose wrapper)
+├── tools/load/       k6 load tests
 ├── docs/
+│   ├── api/          API guide and e2e coverage report
+│   ├── perf/         Measurements
+│   ├── security/     API security checklist
 │   ├── blueprint/    Project blueprint and index
 │   └── decisions/    Architecture decision records
-└── .github/workflows CI: lint, typecheck, test, build; e2e against the compose stack
+└── .github/workflows CI: lint, typecheck, test, build; e2e with Testcontainers
 ```
 
 ## Conventions

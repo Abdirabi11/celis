@@ -10,6 +10,7 @@ import type {
 
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
 import { AppError } from '../../../common/errors/app-error.js';
+import { queueNotifications } from '../../../common/events/notification-events.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { ListingModerationService } from '../../listings/index.js';
 import { ModerationCasesService } from '../../moderation/index.js';
@@ -82,6 +83,7 @@ export class ReportResolutionService {
         data: { status: resolution, handledBy: actor.id, handledAt: now },
       });
       if (count === 0) throw new AppError(ERROR_CODES.CONFLICT, 'This report was answered already');
+      await tellReporters(tx, [found], resolution);
 
       // Reports from before cases were recorded have none.
       const caseId = found.caseId ?? (await this.cases.openByStaff(tx, { targetType, targetId }));
@@ -121,14 +123,16 @@ export class ReportResolutionService {
     resolution: Resolution,
     { actorId, now }: { actorId: string; now: Date },
   ): Promise<number> {
-    const { count } = await tx.report.updateMany({
+    const answered = await tx.report.updateManyAndReturn({
       where: { targetType: target.targetType, targetId: target.targetId, status: 'open' },
       data: { status: resolution, handledBy: actorId, handledAt: now },
+      select: { id: true, reporterId: true },
     });
-    if (count > 0 && resolution === 'actioned') {
+    await tellReporters(tx, answered, resolution);
+    if (answered.length > 0 && resolution === 'actioned') {
       await this.trust.recalculate(tx, ownerId, 'report_upheld');
     }
-    return count;
+    return answered.length;
   }
 
   /** An appeal was accepted: the reports of that case were wrong after all. */
@@ -144,6 +148,19 @@ export class ReportResolutionService {
     });
     if (count > 0) await this.trust.recalculate(tx, ownerId, 'report_dismissed');
   }
+}
+
+/** Only whether something was done, not what or to whom. */
+function tellReporters(
+  tx: Tx,
+  reports: Pick<Report, 'id' | 'reporterId'>[],
+  outcome: Resolution,
+): Promise<void> {
+  return queueNotifications(
+    tx,
+    'report.resolved',
+    reports.map(({ id, reporterId }) => ({ userId: reporterId, reportId: id, outcome })),
+  );
 }
 
 export function toAdminReport(row: Report): AdminReport {

@@ -63,7 +63,12 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # Throwaway secrets generated per run (never stored): the same compose
+      # Starts its own Postgres, Redis, Meilisearch and MinIO (Testcontainers). A full
+      # run also fails when an endpoint has no test for one of its error cases.
+      - name: E2E tests
+        run: pnpm test:e2e
+
+      # The development setup of the README. Throwaway secrets generated per run (never stored): the same compose
       # stack as local development, started through the validated infra script.
       - name: Create CI environment
         run: |
@@ -81,12 +86,6 @@ jobs:
 
       - name: Start services
         run: pnpm infra:up
-
-      # Database: throwaway database, migrations, drift check, seed twice.
-      # HTTP: health/ready against every service, errors, validation, body
-      # limits, rate limiting (429 + Retry-After), CORS, OpenAPI drift.
-      - name: E2E tests
-        run: pnpm test:e2e
 
       - name: Seed (twice) against the service database
         run: |

@@ -19,6 +19,16 @@ export const RATE_LIMIT_HEADERS = {
   retryAfter: 'Retry-After',
 } as const;
 
+/**
+ * Request header of POST routes that create something: a retry with the same key
+ * and body returns the first response instead of creating a second thing.
+ */
+export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
+export const IdempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
+export const IDEMPOTENCY_TTL_SEC = 24 * 60 * 60;
+/** Response header, `true` when the response is a repeated one. */
+export const IDEMPOTENCY_REPLAYED_HEADER = 'idempotency-replayed';
+
 /** Trust tiers that scale per-user limits (blueprint §4.4). */
 export const TRUST_TIERS = ['new', 'established', 'pro'] as const;
 export type TrustTier = (typeof TRUST_TIERS)[number];

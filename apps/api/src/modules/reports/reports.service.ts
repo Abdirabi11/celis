@@ -9,6 +9,7 @@ import type {
 } from '@celis/contracts';
 
 import { AppError } from '../../common/errors/app-error.js';
+import { queueNotifications } from '../../common/events/notification-events.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { listingNotFound, ListingsService } from '../listings/index.js';
 import { ModerationCasesService } from '../moderation/index.js';
@@ -78,7 +79,12 @@ export class ReportsService {
         },
       });
       await tx.report.update({ where: { id: report.id }, data: { caseId } });
-      if (hidden) this.logger.warn({ listingId: targetId }, 'Listing hidden after user reports');
+      if (hidden) {
+        await queueNotifications(tx, 'listing.auto_hidden', [
+          { userId: ownerId, listingId: targetId },
+        ]);
+        this.logger.warn({ listingId: targetId }, 'Listing hidden after user reports');
+      }
       return toResponse(report);
     });
   }

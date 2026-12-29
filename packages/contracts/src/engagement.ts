@@ -67,7 +67,7 @@ export const SavedSearchQuerySchema = z
 export type SavedSearchQuery = z.infer<typeof SavedSearchQuerySchema>;
 
 export const CreateSavedSearchBodySchema = z
-  .object({
+  .strictObject({
     query: SavedSearchQuerySchema,
     /** Tell me about new matches. Messages start in Phase 2. */
     notify: z.boolean().default(true),
@@ -96,7 +96,7 @@ export const CONTACT_CHANNELS = ['call', 'whatsapp'] as const;
 export type RevealChannel = (typeof CONTACT_CHANNELS)[number];
 
 export const RevealContactBodySchema = z
-  .object({
+  .strictObject({
     channel: z.enum(CONTACT_CHANNELS),
     /** Language of the WhatsApp message and the safety tips. Default: the user's own. */
     locale: LocaleSchema.optional(),

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { LISTING_RULES } from '@celis/contracts';
 
+import { queueNotifications } from '../../../common/events/notification-events.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { ListingEventsService } from '../listing-events.service.js';
 
@@ -47,7 +48,15 @@ export class ListingExpiryService {
         ORDER BY id LIMIT ${BATCH} FOR NO KEY UPDATE SKIP LOCKED`,
       async (tx, rows, ids) => {
         await tx.listing.updateMany({ where: ids, data: { expiryRemindedAt: now } });
-        await this.events.remindSellers(tx, 'listing.expires_soon', rows);
+        await queueNotifications(
+          tx,
+          'listing.expires_soon',
+          rows.map(({ id, sellerId, expiresAt }) => ({
+            userId: sellerId,
+            listingId: id,
+            expiresAt: (expiresAt ?? now).toISOString(),
+          })),
+        );
       },
     );
 
@@ -68,7 +77,11 @@ export class ListingExpiryService {
             reason: 'ttl_reached',
           })),
         );
-        await this.events.remindSellers(tx, 'listing.expired', rows);
+        await queueNotifications(
+          tx,
+          'listing.expired',
+          rows.map(({ id, sellerId }) => ({ userId: sellerId, listingId: id })),
+        );
       },
     );
 

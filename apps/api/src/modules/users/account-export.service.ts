@@ -160,6 +160,10 @@ export class AccountExportService {
           select: { type: true, channel: true, payload: true, readAt: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
         },
+        notificationPrefs: {
+          select: { type: true, channel: true, enabled: true },
+          orderBy: { createdAt: 'asc' },
+        },
         pushTokens: {
           select: { deviceId: true, platform: true, createdAt: true },
           orderBy: { createdAt: 'asc' },
@@ -196,6 +200,7 @@ export class AccountExportService {
       strikes,
       blocksMade,
       notifications,
+      notificationPrefs,
       pushTokens,
       auditEntries,
       ...profile
@@ -217,6 +222,7 @@ export class AccountExportService {
       strikes: toJson(strikes),
       blocks: toJson(blocksMade),
       notifications: toJson(notifications),
+      notificationPreferences: toJson(notificationPrefs),
       pushDevices: toJson(pushTokens),
       securityLog: toJson(auditEntries),
     };

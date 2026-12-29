@@ -301,6 +301,17 @@ describe('email magic link', () => {
     expect(errorOf(await verifyLink('nope')).code).toBe('VALIDATION_FAILED');
   });
 
+  it('does not let a banned account in with a link', async () => {
+    const email = newEmail();
+    const { user } = await emailSignIn(email);
+    await redis.flushdb(); // One link per minute.
+    const { token } = await requestLink(email);
+    await prisma.user.update({ where: { id: user.id }, data: { status: 'banned' } });
+    const response = await verifyLink(token);
+    expect(response.statusCode).toBe(403);
+    expect(errorOf(response).code).toBe('ACCOUNT_BANNED');
+  });
+
   it('answers the same way whether or not the address has an account', async () => {
     const email = newEmail();
     await emailSignIn(email);
@@ -519,12 +530,11 @@ describe('/v1/me', () => {
   it('updates name, language and city, and clears the city with null', async () => {
     const session = await phoneSignIn();
     const city = await prisma.city.findUniqueOrThrow({ where: { slug: 'mogadishu' } });
-    const response = await as(session, 'PATCH', '/me', {
-      displayName: '  Hodan   Cali ',
-      locale: 'ar',
-      defaultCityId: city.id,
-      role: 'admin',
-    });
+    const changes = { displayName: '  Hodan   Cali ', locale: 'ar', defaultCityId: city.id };
+    const sneaky = await as(session, 'PATCH', '/me', { ...changes, role: 'admin' });
+    expect(sneaky.statusCode).toBe(400);
+    expect(await getMe(session)).toMatchObject({ displayName: null, role: 'user' });
+    const response = await as(session, 'PATCH', '/me', changes);
     expect(response.statusCode, response.body).toBe(200);
     expect(MeSchema.parse(response.json())).toMatchObject({
       displayName: 'Hodan Cali',
@@ -671,7 +681,10 @@ async function populatedUser() {
     data: { userId, deviceId: 'd', token: `push-${randomUUID()}`, platform: 'android' },
   });
   await prisma.notification.create({
-    data: { userId, type: 'test', payload: { a: 1 }, channel: 'in_app' },
+    data: { userId, eventId: randomUUID(), type: 'test', payload: { a: 1 }, channel: 'in_app' },
+  });
+  await prisma.notificationPreference.create({
+    data: { userId, type: 'listing_expired', channel: 'push', enabled: false },
   });
   await prisma.block.create({ data: { blockerId: userId, blockedId: stranger.id } });
   await prisma.userVerification.create({ data: { userId, type: 'id_document' } });
@@ -712,6 +725,7 @@ describe('GET /v1/me/export', () => {
       'reportsFiled',
       'blocks',
       'notifications',
+      'notificationPreferences',
       'pushDevices',
     ] as const) {
       expect(data[section], section).toHaveLength(1);
@@ -812,6 +826,7 @@ describe('DELETE /v1/me', () => {
     expect(await prisma.savedSearch.count(where)).toBe(0);
     expect(await prisma.pushToken.count(where)).toBe(0);
     expect(await prisma.notification.count(where)).toBe(0);
+    expect(await prisma.notificationPreference.count(where)).toBe(0);
     expect(await prisma.userVerification.count(where)).toBe(0);
     expect(await prisma.deviceFingerprint.count(where)).toBe(0);
     expect(await prisma.block.count({ where: { blockerId: userId } })).toBe(0);

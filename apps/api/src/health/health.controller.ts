@@ -5,6 +5,7 @@ import { LivenessResponseSchema, ReadinessResponseSchema } from '@celis/contract
 import type { LivenessResponse, ReadinessResponse } from '@celis/contracts';
 
 import { Public } from '../common/auth/auth.decorators.js';
+import { NoRateLimit } from '../common/rate-limit/index.js';
 
 import { HealthService } from './health.service.js';
 
@@ -12,6 +13,7 @@ import type { FastifyReply } from 'fastify';
 
 /** Health probes. Served outside the /v1 prefix: /health/live and /health/ready. */
 @ApiTags('health')
+@NoRateLimit()
 @Public()
 @Controller('health')
 export class HealthController {

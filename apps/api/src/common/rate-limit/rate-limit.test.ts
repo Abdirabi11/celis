@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '../errors/app-error.js';
 
 import { RATE_LIMIT_POLICIES } from './policies.js';
-import { RateLimit, RATE_LIMIT_METADATA, validateRule } from './rate-limit.decorator.js';
+import {
+  NO_RATE_LIMIT_METADATA,
+  RateLimit,
+  RATE_LIMIT_METADATA,
+  validateRule,
+} from './rate-limit.decorator.js';
 import {
   buildChecks,
   rateLimitHeaders,
@@ -252,12 +257,18 @@ describe('identity and keys', () => {
 });
 
 describe('RateLimitGuard', () => {
-  function setup(rules: RateLimitRule[] | undefined, store: RateLimitStore) {
+  function setup(
+    rules: RateLimitRule[] | undefined,
+    store: RateLimitStore,
+    over: { user?: { id: string }; method?: string; isRepeat?: boolean; exempt?: boolean } = {},
+  ) {
     const headers: Record<string, string> = {};
     const request = {
       ip: '198.51.100.1',
       deviceId: undefined,
-      user: undefined,
+      user: over.user,
+      method: over.method ?? 'GET',
+      idempotency: over.isRepeat ? { isRepeat: true } : undefined,
     } as unknown as FastifyRequest;
     const reply = {
       headers: (values: Record<string, string>) => Object.assign(headers, values),
@@ -268,16 +279,31 @@ describe('RateLimitGuard', () => {
       getClass: () => Object,
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => reply }),
     } as unknown as ExecutionContext;
-    const reflector = { getAllAndOverride: () => rules } as unknown as Reflector;
+    const reflector = {
+      getAllAndOverride: (key: string) => (key === NO_RATE_LIMIT_METADATA ? over.exempt : rules),
+    } as unknown as Reflector;
     return { guard: new RateLimitGuard(reflector, store), context, headers };
   }
 
   const rule: RateLimitRule = { key: 'ip', bucket: 'test', limit: 2, windowSec: 60 };
 
-  it('lets undecorated routes through without touching the store', async () => {
+  it.each([
+    ['visitors, per address', {}, 'rl:api-anonymous:ip:198.51.100.1:60'],
+    ['reading, per account', { user: { id: 'u1' } }, 'rl:api-read:user:u1:60'],
+    ['writing', { user: { id: 'u1' }, method: 'POST' }, 'rl:api-write:user:u1:60'],
+  ])('has a ceiling for undecorated routes: %s', async (_name, over, key) => {
     const store = new MemoryRateLimitStore();
     const hit = vi.spyOn(store, 'hit');
-    const { guard, context } = setup(undefined, store);
+    const { guard, context, headers } = setup(undefined, store, over);
+    await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(hit.mock.calls[0]?.[0]).toMatchObject([{ key }]);
+    expect(headers).toEqual({});
+  });
+
+  it.each([{ exempt: true }, { isRepeat: true }])('does not count %j', async (over) => {
+    const store = new MemoryRateLimitStore();
+    const hit = vi.spyOn(store, 'hit');
+    const { guard, context } = setup([rule], store, over);
     await expect(guard.canActivate(context)).resolves.toBe(true);
     expect(hit).not.toHaveBeenCalled();
   });

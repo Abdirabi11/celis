@@ -87,12 +87,23 @@ describe('loadConfig', () => {
     const config = loadConfig({
       ...valid,
       PORT: '8080',
-      TRUST_PROXY: 'true',
       S3_FORCE_PATH_STYLE: '0',
     });
     expect(config.port).toBe(8080);
-    expect(config.trustProxy).toBe(true);
     expect(config.s3.forcePathStyle).toBe(false);
+  });
+
+  it('trusts the addresses of proxies, never everybody', () => {
+    const trust = (TRUST_PROXY: string) => loadConfig({ ...valid, TRUST_PROXY }).trustProxy;
+    expect(trust('0')).toBe(false);
+    expect(trust('10.0.0.0/8, 2400:cb00::/32,192.0.2.1')).toEqual([
+      '10.0.0.0/8',
+      '2400:cb00::/32',
+      '192.0.2.1',
+    ]);
+    for (const value of ['true', '2', 'yes', '10.0.0.0/33', '10.0.0.0/8/8', '*', 'loopback']) {
+      expect(() => trust(value), value).toThrow('TRUST_PROXY');
+    }
   });
 
   it('treats empty strings as unset', () => {
@@ -214,6 +225,16 @@ describe('TOTP_ENCRYPTION_KEY', () => {
     const problems = problemsOf({ ...valid, TOTP_ENCRYPTION_KEY: short });
     expect(problems).toEqual([expect.stringMatching(/^TOTP_ENCRYPTION_KEY: /)]);
     expect(problems.join()).not.toContain(short);
+  });
+});
+
+describe('FCM_SERVICE_ACCOUNT', () => {
+  it('is optional, also in production, and never echoed', () => {
+    expect(loadConfig(valid).push.fcm).toBeNull();
+    expect(problemsOf({ ...valid, NODE_ENV: 'production' }).join()).not.toContain('FCM');
+    const problems = problemsOf({ ...valid, FCM_SERVICE_ACCOUNT: 'c2VjcmV0LXZhbHVl' });
+    expect(problems).toEqual([expect.stringMatching(/^FCM_SERVICE_ACCOUNT: must be the JSON/)]);
+    expect(problems.join()).not.toMatch(/c2VjcmV0|secret-value/);
   });
 });
 

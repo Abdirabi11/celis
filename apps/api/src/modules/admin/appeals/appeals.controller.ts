@@ -5,6 +5,7 @@ import { AppealSchema, CreateAppealBodySchema, ErrorResponseSchema } from '@celi
 import type { Appeal, CreateAppealBody } from '@celis/contracts';
 
 import { CurrentUser } from '../../../common/auth/auth.decorators.js';
+import { Idempotent } from '../../../common/idempotency/idempotent.decorator.js';
 
 import { AppealsService } from './appeals.service.js';
 
@@ -18,6 +19,7 @@ export class AppealsController {
   constructor(private readonly appeals: AppealsService) {}
 
   @Post()
+  @Idempotent('appeal.create')
   @ApiOperation({
     summary: 'Ask for a second look at a refused or removed listing, or a limit on your account',
     description: 'Another moderator reviews it. Each decision can be appealed once.',

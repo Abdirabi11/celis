@@ -1,0 +1,295 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`notification texts > ar: every text 1`] = `
+[
+  [
+    "listing_approved",
+    "إعلانك منشور الآن",
+    "يمكن الآن رؤية «⁨Samsung A15⁩» على Celis.",
+  ],
+  [
+    "listing_rejected",
+    "لم يُقبل إعلانك",
+    "«⁨Samsung A15⁩»: الصور لا تُظهر السلعة بوضوح. أضف صورًا واضحة التقطتها بنفسك. إذا كنت تعتقد أن هذا خطأ، يمكنك الاعتراض.",
+  ],
+  [
+    "listing_expiring",
+    "ينتهي إعلانك قريبًا",
+    "ينتهي «⁨Samsung A15⁩» في 31/01/2027. جدّده مجانًا ليبقى منشورًا.",
+    "Celis: ينتهي إعلانك في 31/01/2027. جدّده مجانًا: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expiring",
+    "ينتهي إعلانك قريبًا",
+    "ينتهي «⁨Samsung A15⁩» في 31/01/2027. يمكنك نشره من جديد بعد ذلك.",
+    "Celis: ينتهي إعلانك في 31/01/2027. شاهده: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expired",
+    "انتهى إعلانك",
+    "لم يعد المشترون يرون «⁨Samsung A15⁩». جدّده مجانًا.",
+  ],
+  [
+    "listing_expired",
+    "انتهى إعلانك",
+    "لم يعد المشترون يرون «⁨Samsung A15⁩». انشره من جديد إذا كنت ما زلت تبيعه.",
+  ],
+  [
+    "listing_auto_hidden",
+    "نراجع إعلانك",
+    "«⁨Samsung A15⁩» غير ظاهر أثناء المراجعة. سنخبرك بالنتيجة.",
+  ],
+  [
+    "report_resolved",
+    "راجعنا بلاغك",
+    "شكرًا لك. لقد اتخذنا إجراءً.",
+  ],
+  [
+    "report_resolved",
+    "راجعنا بلاغك",
+    "شكرًا لك. لم نجد ما يخالف قواعد Celis.",
+  ],
+  [
+    "account_strike",
+    "تحذير: أزلنا إعلانك",
+    "«⁨Samsung A15⁩»: يبدو أن السلعة مقلدة أو غير أصلية. هذا تحذيرك الأول. بعد التحذير الثاني لا يمكنك النشر لمدة 7 أيام.",
+  ],
+  [
+    "account_strike",
+    "تحذير: أزلنا إعلانك",
+    "«⁨Samsung A15⁩»: يبدو أن السلعة مقلدة أو غير أصلية. هذا تحذيرك الثاني: لا يمكنك النشر لمدة 7 أيام. التحذير الثالث يحظر حسابك.",
+  ],
+  [
+    "account_restricted",
+    "لا يمكنك النشر حاليًا",
+    "يحتوي على نصوص أو صور مسيئة. يستمر ذلك حتى نرفعه.",
+  ],
+  [
+    "account_restricted",
+    "حسابك موقوف مؤقتًا",
+    "يحتوي على نصوص أو صور مسيئة. ينتهي ذلك في 31/01/2027.",
+  ],
+  [
+    "account_banned",
+    "تم حظر حسابك",
+    "يبدو هذا احتيالًا. لم يعد بإمكانك استخدام Celis.",
+    "Celis: تم حظر حسابك. يبدو هذا احتيالًا.",
+  ],
+  [
+    "account_restored",
+    "حسابك يعمل من جديد",
+    "يمكنك استخدام Celis كما في السابق.",
+  ],
+  [
+    "appeal_decided",
+    "قبلنا اعتراضك",
+    "لقد غيّرنا قرارنا.",
+  ],
+  [
+    "appeal_decided",
+    "لم نقبل اعتراضك",
+    "راجعه شخص آخر. القرار لم يتغير وهو نهائي.",
+  ],
+  [
+    "welcome",
+    "مرحبًا بك في Celis",
+    "اشترِ وبِع بالقرب منك. شاهد السلعة قبل أن تدفع. لن تطلب منك Celis رمز الدخول أبدًا.",
+  ],
+]
+`;
+
+exports[`notification texts > en: every text 1`] = `
+[
+  [
+    "listing_approved",
+    "Your listing is online",
+    "“⁨Samsung A15⁩” can now be seen on Celis.",
+  ],
+  [
+    "listing_rejected",
+    "Your listing was not accepted",
+    "“⁨Samsung A15⁩”: The photos do not show the item clearly. Add clear photos you took yourself. If you think this is a mistake, you can appeal.",
+  ],
+  [
+    "listing_expiring",
+    "Your listing expires soon",
+    "“⁨Samsung A15⁩” expires on 31/01/2027. Renew it for free to keep it online.",
+    "Celis: your listing expires on 31/01/2027. Renew it for free: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expiring",
+    "Your listing expires soon",
+    "“⁨Samsung A15⁩” expires on 31/01/2027. You can post it again after that.",
+    "Celis: your listing expires on 31/01/2027. See it here: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expired",
+    "Your listing has expired",
+    "Buyers no longer see “⁨Samsung A15⁩”. Renew it for free.",
+  ],
+  [
+    "listing_expired",
+    "Your listing has expired",
+    "Buyers no longer see “⁨Samsung A15⁩”. Post it again if you are still selling it.",
+  ],
+  [
+    "listing_auto_hidden",
+    "We are checking your listing",
+    "“⁨Samsung A15⁩” is offline while we check it. We will tell you the result.",
+  ],
+  [
+    "report_resolved",
+    "We checked your report",
+    "Thank you. We took action.",
+  ],
+  [
+    "report_resolved",
+    "We checked your report",
+    "Thank you. We found nothing that breaks the Celis rules.",
+  ],
+  [
+    "account_strike",
+    "Warning: we removed your listing",
+    "“⁨Samsung A15⁩”: The item appears to be a counterfeit or a copy. This is your first warning. After a second one you cannot post for 7 days.",
+  ],
+  [
+    "account_strike",
+    "Warning: we removed your listing",
+    "“⁨Samsung A15⁩”: The item appears to be a counterfeit or a copy. This is your second warning: you cannot post for 7 days. A third one bans your account.",
+  ],
+  [
+    "account_restricted",
+    "You cannot post for now",
+    "It contains offensive text or photos. This lasts until we lift it.",
+  ],
+  [
+    "account_restricted",
+    "Your account is suspended",
+    "It contains offensive text or photos. This ends on 31/01/2027.",
+  ],
+  [
+    "account_banned",
+    "Your account is banned",
+    "This looks like a scam. You can no longer use Celis.",
+    "Celis: your account is banned. This looks like a scam.",
+  ],
+  [
+    "account_restored",
+    "Your account works again",
+    "You can use Celis as before.",
+  ],
+  [
+    "appeal_decided",
+    "We accepted your appeal",
+    "We changed our decision.",
+  ],
+  [
+    "appeal_decided",
+    "We did not accept your appeal",
+    "A second person looked at it. The decision stays the same and is final.",
+  ],
+  [
+    "welcome",
+    "Welcome to Celis",
+    "Buy and sell near you. See the item before you pay. Celis never asks for your login code.",
+  ],
+]
+`;
+
+exports[`notification texts > so: every text 1`] = `
+[
+  [
+    "listing_approved",
+    "Xayeysiiskaagu waa online",
+    "“⁨Samsung A15⁩” hadda waa laga arki karaa Celis.",
+  ],
+  [
+    "listing_rejected",
+    "Xayeysiiskaaga lama aqbalin",
+    "“⁨Samsung A15⁩”: Sawirradu si fiican uma muujinayaan alaabta. Ku dar sawirro cad oo adigu aad qaadday. Haddii aad u malaynayso in tani khalad tahay, racfaan ayaad ka qaadan kartaa.",
+  ],
+  [
+    "listing_expiring",
+    "Xayeysiiskaagu wuu dhacayaa dhowaan",
+    "“⁨Samsung A15⁩” wuxuu dhacayaa 31/01/2027. Bilaash ku cusboonaysii si uu online u ahaado.",
+    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Bilaash ku cusboonaysii: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expiring",
+    "Xayeysiiskaagu wuu dhacayaa dhowaan",
+    "“⁨Samsung A15⁩” wuxuu dhacayaa 31/01/2027. Ka dib mar kale ayaad dhigi kartaa.",
+    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Eeg: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+  ],
+  [
+    "listing_expired",
+    "Xayeysiiskaagu wuu dhacay",
+    "Iibsadayaashu ma arki karaan “⁨Samsung A15⁩”. Bilaash ku cusboonaysii.",
+  ],
+  [
+    "listing_expired",
+    "Xayeysiiskaagu wuu dhacay",
+    "Iibsadayaashu ma arki karaan “⁨Samsung A15⁩”. Mar kale dhig haddii aad weli iibinayso.",
+  ],
+  [
+    "listing_auto_hidden",
+    "Waxaan hubinaynaa xayeysiiskaaga",
+    "“⁨Samsung A15⁩” lama arki karo inta aan hubinayno. Waan ku soo ogeysiin doonnaa.",
+  ],
+  [
+    "report_resolved",
+    "Waan eegnay warbixintaada",
+    "Mahadsanid. Tallaabo ayaan ka qaadnay.",
+  ],
+  [
+    "report_resolved",
+    "Waan eegnay warbixintaada",
+    "Mahadsanid. Kama helin wax jebinaya shuruucda Celis.",
+  ],
+  [
+    "account_strike",
+    "Digniin: waan ka saarnay xayeysiiskaaga",
+    "“⁨Samsung A15⁩”: Alaabtu waxay u muuqataa mid been abuur ah. Tani waa digniintii koowaad. Mida labaad waxba ma dhigi kartid 7 maalmood.",
+  ],
+  [
+    "account_strike",
+    "Digniin: waan ka saarnay xayeysiiskaaga",
+    "“⁨Samsung A15⁩”: Alaabtu waxay u muuqataa mid been abuur ah. Tani waa digniintii labaad: waxba ma dhigi kartid 7 maalmood. Mida saddexaad akoonka waa la xirayaa.",
+  ],
+  [
+    "account_restricted",
+    "Hadda waxba ma dhigi kartid",
+    "Waxaa ku jira qoraal ama sawirro aflagaado ah. Waxay socotaa ilaa aan ka qaadno.",
+  ],
+  [
+    "account_restricted",
+    "Akoonkaaga waa la hakiyay",
+    "Waxaa ku jira qoraal ama sawirro aflagaado ah. Waxay dhammaanaysaa 31/01/2027.",
+  ],
+  [
+    "account_banned",
+    "Akoonkaaga waa la xiray",
+    "Xayeysiiskan ama akoonkan wuxuu u muuqdaa khiyaano. Ma isticmaali kartid Celis mar dambe.",
+    "Celis: akoonkaaga waa la xiray. Xayeysiiskan ama akoonkan wuxuu u muuqdaa khiyaano.",
+  ],
+  [
+    "account_restored",
+    "Akoonkaagu mar kale wuu shaqaynayaa",
+    "Celis sidii hore ayaad u isticmaali kartaa.",
+  ],
+  [
+    "appeal_decided",
+    "Racfaankaaga waa la aqbalay",
+    "Waan beddelnay go’aankeennii.",
+  ],
+  [
+    "appeal_decided",
+    "Racfaankaaga lama aqbalin",
+    "Qof kale ayaa mar labaad eegay. Go’aanku isma beddelin, waana kama dambays.",
+  ],
+  [
+    "welcome",
+    "Ku soo dhowow Celis",
+    "Wax ku iibso oo ku iibi agagaarkaaga. Alaabta arag ka hor intaadan lacag bixin. Celis marna koodhkaaga kuma weydiin doonto.",
+  ],
+]
+`;

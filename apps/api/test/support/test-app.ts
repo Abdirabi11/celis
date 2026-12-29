@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { Test } from '@nestjs/testing';
@@ -10,6 +9,8 @@ import { Meilisearch } from 'meilisearch';
 import { configureApp, createFastifyAdapter } from '../../src/app.factory.js';
 import { AppModule } from '../../src/app.module.js';
 import { loadConfig } from '../../src/config/env.js';
+
+import { recordResponses } from './coverage.js';
 
 import type { AppConfig } from '../../src/config/env.js';
 import type { Type } from '@nestjs/common';
@@ -20,19 +21,21 @@ export const API_ROOT = join(import.meta.dirname, '..', '..');
 export const ALLOWED_ORIGIN = 'https://web.celis.test';
 
 /**
- * Config for e2e tests: apps/api/.env (local docker services) or the CI env,
- * with quiet logs and a known CORS allowlist. `overrides` replace env values.
+ * Config for e2e tests: the containers of services.ts, quiet logs and a known
+ * CORS allowlist. `overrides` replace env values. Never reads a developer's .env.
  */
 export function loadTestConfig(overrides: NodeJS.ProcessEnv = {}): AppConfig {
-  const envFile = join(API_ROOT, '.env');
-  if (existsSync(envFile)) process.loadEnvFile(envFile);
   return loadConfig({
     ...process.env,
     NODE_ENV: 'test',
     LOG_LEVEL: 'silent',
     CORS_ORIGINS: ALLOWED_ORIGIN,
+    // Never real messages.
+    SMS_CONSOLE_ENABLED: 'true',
+    EMAIL_CONSOLE_ENABLED: 'true',
+    FCM_SERVICE_ACCOUNT: '',
     TOTP_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
-    // Never the developer's own index. Tests that start a worker call dropSearchIndex().
+    // One per test file. Tests that start a worker call dropSearchIndex().
     MEILI_LISTINGS_INDEX: `test_${randomUUID()}`,
     ...overrides,
   });
@@ -59,6 +62,7 @@ export async function createTestApp(
     // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- Nest types its options bag as a class; a literal is the documented usage
     { bufferLogs: true },
   );
+  recordResponses(app);
   await configureApp(app, config);
   await app.init();
   await app.getHttpAdapter().getInstance().ready();

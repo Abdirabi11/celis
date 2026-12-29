@@ -1,7 +1,11 @@
+import { isIP } from 'node:net';
+
 import { z } from 'zod';
 
+import { parseServiceAccount } from './service-account.js';
 import { parseSigningKey } from './signing-key.js';
 
+import type { ServiceAccount } from './service-account.js';
 import type { SigningKey } from './signing-key.js';
 
 const booleanString = z
@@ -40,6 +44,35 @@ const originList = z
     return origins;
   });
 
+const isAddressRange = (value: string) => {
+  const [address = '', bits, ...rest] = value.split('/');
+  const version = isIP(address);
+  if (version === 0 || rest.length > 0) return false;
+  return (
+    bits === undefined || (/^\d{1,3}$/.test(bits) && Number(bits) <= (version === 4 ? 32 : 128))
+  );
+};
+
+/**
+ * `false`, or the addresses of the proxies in front of the API
+ * (`10.0.0.0/8,2400:cb00::/32`). Never "believe everybody" or a number of hops:
+ * clients can write X-Forwarded-For themselves, and the limits per IP address
+ * would be worth nothing.
+ */
+const trustedProxies = z
+  .string()
+  .default('false')
+  .transform((value, ctx): false | string[] => {
+    if (value === 'false' || value === '0') return false;
+    const ranges = value.split(',').map((part) => part.trim());
+    if (ranges.every(isAddressRange)) return ranges;
+    ctx.addIssue({
+      code: 'custom',
+      message: 'must be false or the IP addresses of the proxies, e.g. 10.0.0.0/8,192.0.2.1',
+    });
+    return z.NEVER;
+  });
+
 /**
  * Every environment variable the API reads. Validated once at boot: the
  * process refuses to start with a readable list of every problem.
@@ -49,8 +82,8 @@ export const EnvSchema = z.object({
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  /** Set to true behind Cloudflare / a load balancer so client IPs come from X-Forwarded-For. */
-  TRUST_PROXY: booleanString.default(false),
+  /** How far to believe X-Forwarded-For: see trustedProxies. */
+  TRUST_PROXY: trustedProxies,
   CORS_ORIGINS: originList,
 
   DATABASE_URL: url(['postgresql:', 'postgres:']),
@@ -142,6 +175,10 @@ export const EnvSchema = z.object({
   RESEND_API_KEY: z.string().min(1).optional(),
   /** Sender on a domain verified with Resend, e.g. `Celis <login@celis.so>`. */
   EMAIL_FROM: z.string().min(3).max(320).includes('@').optional(),
+  // --- Push ---
+  /** Google service account with the "Firebase Cloud Messaging API" role: its JSON key, base64. */
+  FCM_SERVICE_ACCOUNT: z.string().min(1).optional(),
+  PUSH_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5000),
   /** Address of the website, for links to listings. */
   WEB_BASE_URL: url(['https:', 'http:']).default('http://localhost:3001'),
   /** Page that opens magic links. The token is added in the URL fragment. */
@@ -157,7 +194,8 @@ export interface AppConfig {
   host: string;
   port: number;
   logLevel: Env['LOG_LEVEL'];
-  trustProxy: boolean;
+  /** false, or the addresses of the proxies in front of the API. */
+  trustProxy: false | string[];
   corsOrigins: string[];
   /** Serve Swagger UI at /docs. Never in production. */
   docsEnabled: boolean;
@@ -168,6 +206,7 @@ export interface AppConfig {
   auth: AuthConfig;
   sms: SmsConfig;
   email: EmailConfig;
+  push: PushConfig;
   meili: { host: string; apiKey: string; listingsIndex: string };
   /** undefined: GET /metrics is off. */
   metricsToken: string | undefined;
@@ -242,6 +281,12 @@ export interface EmailConfig {
   /** null when RESEND_API_KEY or EMAIL_FROM is missing. */
   resend: { apiKey: string; from: string } | null;
   magicLinkUrl: string;
+}
+
+export interface PushConfig {
+  /** null: push is off. Everything else works, and reminders go by SMS. */
+  fcm: ServiceAccount | null;
+  timeoutMs: number;
 }
 
 export const JSON_BODY_LIMIT_BYTES = 100 * 1024;
@@ -361,6 +406,13 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     problems.push(`JWT_PRIVATE_KEY: ${(error as Error).message}`);
   }
 
+  let fcm: ServiceAccount | null = null;
+  try {
+    if (env.FCM_SERVICE_ACCOUNT) fcm = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  } catch (error) {
+    problems.push(`FCM_SERVICE_ACCOUNT: ${(error as Error).message}`);
+  }
+
   const sms = buildSmsConfig(env, isProduction);
   const email: EmailConfig = {
     consoleEnabled: env.EMAIL_CONSOLE_ENABLED ?? !isProduction,
@@ -468,5 +520,6 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     },
     sms,
     email,
+    push: { fcm, timeoutMs: env.PUSH_TIMEOUT_MS },
   };
 }

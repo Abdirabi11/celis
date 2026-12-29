@@ -8,8 +8,8 @@ export type SmsDeliveryStatus = 'accepted' | 'sent' | 'delivered' | 'failed';
 
 export interface SmsMeta {
   /** Why the SMS is sent; providers may use separate sender IDs or templates per purpose. */
-  purpose: 'otp';
-  /** Our reference (otp_requests.id); sent to providers that echo it in delivery reports. */
+  purpose: 'otp' | 'transactional';
+  /** Our reference (otp_requests.id or notifications.id); sent to providers that echo it in delivery reports. */
   reference: string;
   /** Destination operator, as detected by parsePhone. */
   operator: Operator | 'international';

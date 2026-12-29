@@ -35,8 +35,8 @@ const message = z.string().trim().min(10).max(1000);
 /** `listing`: a listing of yours that was refused or removed. `user`: a limit on your account. */
 export const CreateAppealBodySchema = z
   .discriminatedUnion('targetType', [
-    z.object({ targetType: z.literal('listing'), targetId: z.uuid(), message }),
-    z.object({ targetType: z.literal('user'), message }),
+    z.strictObject({ targetType: z.literal('listing'), targetId: z.uuid(), message }),
+    z.strictObject({ targetType: z.literal('user'), message }),
   ])
   .meta({ id: 'CreateAppealBody' });
 export type CreateAppealBody = z.infer<typeof CreateAppealBodySchema>;

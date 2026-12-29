@@ -3,9 +3,9 @@ import { Injectable } from '@nestjs/common';
 import type { ModerationReasonCode } from '@celis/contracts';
 
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
+import { queueNotifications } from '../../../common/events/notification-events.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { ListingEventsService } from '../../listings/index.js';
-import { notify } from '../notify.js';
 
 import type { StaffActor } from '../../../common/auth/staff.js';
 import type { Prisma, User } from '../../../generated/prisma/client.js';
@@ -22,13 +22,6 @@ export interface StatusChange {
   /** null: a background job. */
   actor: StaffActor | null;
 }
-
-const MESSAGES = {
-  active: 'account.restored',
-  limited: 'account.limited',
-  suspended: 'account.suspended',
-  banned: 'account.banned',
-} as const;
 
 const isVisible = (status: User['status']) => status === 'active' || status === 'limited';
 
@@ -59,10 +52,16 @@ export class UserStatusService {
       // The search index leaves out sellers who are suspended or banned.
       await this.listingEvents.changed(tx, 'updated', online);
     }
-    await notify(tx, user, MESSAGES[status], {
-      until: until?.toISOString() ?? null,
-      reasonCode,
-    });
+    const message = { userId: user.id, reasonCode };
+    if (status === 'limited' || status === 'suspended') {
+      await queueNotifications(tx, `account.${status}`, [
+        { ...message, until: until?.toISOString() ?? null, origin: origin ?? 'staff' },
+      ]);
+    } else if (status === 'banned') {
+      await queueNotifications(tx, 'account.banned', [message]);
+    } else {
+      await queueNotifications(tx, 'account.restored', [message]);
+    }
     await this.audit.record(
       {
         action: AUDIT_ACTIONS.userStatusChanged,

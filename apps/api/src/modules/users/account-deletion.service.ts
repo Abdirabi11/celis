@@ -86,6 +86,7 @@ export class AccountDeletionService {
     await tx.favorite.deleteMany({ where: { userId } });
     await tx.savedSearch.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });
+    await tx.notificationPreference.deleteMany({ where: { userId } });
     await tx.pushToken.deleteMany({ where: { userId } });
     await tx.userVerification.deleteMany({ where: { userId } });
     await tx.staffTotp.deleteMany({ where: { userId } });

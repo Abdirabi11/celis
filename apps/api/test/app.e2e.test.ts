@@ -1,5 +1,4 @@
-// End-to-end tests of the HTTP skeleton against the real docker services
-// (`pnpm infra:up`): health, errors, validation, limits, rate limiting,
+// End-to-end tests of the HTTP skeleton against real services: health, errors, validation, limits, rate limiting,
 // device IDs, security headers, CORS and OpenAPI.
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';

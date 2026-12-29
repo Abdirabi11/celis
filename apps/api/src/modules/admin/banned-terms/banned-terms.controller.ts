@@ -19,6 +19,7 @@ import type {
 } from '@celis/contracts';
 
 import { CurrentStaff, StaffOnly } from '../../../common/auth/staff.js';
+import { Idempotent } from '../../../common/idempotency/idempotent.decorator.js';
 import { BannedTermsService } from '../../moderation/index.js';
 
 import type { StaffActor } from '../../../common/auth/staff.js';
@@ -49,6 +50,7 @@ export class BannedTermsController {
   }
 
   @Post()
+  @Idempotent('banned-term.create')
   @ApiOperation({
     summary: 'Add a term. It applies to the next listing',
     description:

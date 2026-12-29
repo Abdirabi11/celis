@@ -11,6 +11,7 @@ import {
 import type { CreateReportBody, MyReportsQuery, Report, ReportPage } from '@celis/contracts';
 
 import { CurrentUser } from '../../common/auth/auth.decorators.js';
+import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 import { RATE_LIMIT_POLICIES, RateLimit } from '../../common/rate-limit/index.js';
 
 import { ReportsService } from './reports.service.js';
@@ -24,6 +25,7 @@ export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
   @Post('reports')
+  @Idempotent('report.create')
   @RateLimit({ ...RATE_LIMIT_POLICIES.report, key: 'user' })
   @ApiOperation({
     summary: 'Report a listing or a user',

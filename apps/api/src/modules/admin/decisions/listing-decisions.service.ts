@@ -5,10 +5,10 @@ import type { ListingDecisionBody, ListingDecisionResult } from '@celis/contract
 
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
 import { AppError } from '../../../common/errors/app-error.js';
+import { queueNotifications } from '../../../common/events/notification-events.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { ListingModerationService } from '../../listings/index.js';
 import { ModerationCasesService } from '../../moderation/index.js';
-import { notify } from '../notify.js';
 import { ReportResolutionService } from '../reports/report-resolution.service.js';
 import { SanctionsService } from '../sanctions/sanctions.service.js';
 import { assertMayRestrict, assertNotSelf } from '../staff-rules.js';
@@ -77,18 +77,13 @@ export class ListingDecisionsService {
       const givesStrike = decision === 'remove' && seller.status !== 'deleted';
       if (givesStrike) strikes++;
       if (hasChanged && seller.status !== 'deleted') {
-        const event =
-          decision === 'approve'
-            ? 'listing.approved'
-            : decision === 'reject'
-              ? 'listing.rejected'
-              : 'listing.removed';
-        await notify(tx, seller, event, {
-          listingId,
-          title: listing.title,
-          reasonCode,
-          ...(givesStrike ? { strikes } : {}),
-        });
+        const message = { userId: seller.id, listingId };
+        if (decision === 'approve') await queueNotifications(tx, 'listing.approved', [message]);
+        else if (reasonCode && decision === 'reject') {
+          await queueNotifications(tx, 'listing.rejected', [{ ...message, reasonCode }]);
+        } else if (reasonCode) {
+          await queueNotifications(tx, 'listing.removed', [{ ...message, reasonCode, strikes }]);
+        }
       }
       await this.audit.record(
         {

@@ -11,6 +11,7 @@ import {
 import type { CreateSavedSearchBody, SavedSearch, SavedSearchList } from '@celis/contracts';
 
 import { CurrentUser } from '../../../common/auth/auth.decorators.js';
+import { Idempotent } from '../../../common/idempotency/idempotent.decorator.js';
 
 import { SavedSearchesService } from './saved-searches.service.js';
 
@@ -23,6 +24,7 @@ export class SavedSearchesController {
   constructor(private readonly savedSearches: SavedSearchesService) {}
 
   @Post()
+  @Idempotent('saved-search.create')
   @ApiOperation({
     summary: 'Save a search',
     description:

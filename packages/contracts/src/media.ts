@@ -37,7 +37,7 @@ export type MediaRejectionReason = (typeof MEDIA_REJECTION_REASONS)[number];
 // ── POST /v1/media/upload-url ────────────────────────────────────────────────
 
 export const UploadUrlBodySchema = z
-  .object({
+  .strictObject({
     kind: z.enum(UPLOAD_KINDS),
     contentType: z.enum(UPLOAD_CONTENT_TYPES),
     /** Exact file size. The upload URL accepts only this many bytes. */

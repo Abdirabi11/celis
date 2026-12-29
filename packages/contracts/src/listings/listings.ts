@@ -38,10 +38,6 @@ export const LISTING_RULES = {
   remindDaysBefore: 3,
 } as const;
 
-/** Header of POST /v1/listings: the same key always returns the same draft. */
-export const IDEMPOTENCY_KEY_HEADER = 'idempotency-key';
-export const IdempotencyKeySchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
-
 // ── Text ─────────────────────────────────────────────────────────────────────
 
 /** Characters nobody can see. They hide words from checks or turn the text around them. */
@@ -94,7 +90,7 @@ export const ListingDescriptionSchema = z
 // ── POST /v1/listings, PATCH /v1/listings/:id ────────────────────────────────
 
 export const ContactPrefsSchema = z
-  .object({
+  .strictObject({
     call: z.boolean(),
     whatsapp: z.boolean(),
     /** Phase 2. */
@@ -137,7 +133,7 @@ const fields = {
 export const PRICE_FREE_MESSAGE = 'must be 0 for a giveaway and more than 0 otherwise';
 
 export const CreateListingBodySchema = z
-  .object({
+  .strictObject({
     ...fields,
     /** Prices are in US dollars for now. */
     currency: z.literal('USD').default('USD'),
@@ -158,7 +154,7 @@ export const CreateListingBodySchema = z
 export type CreateListingBody = z.infer<typeof CreateListingBodySchema>;
 
 export const UpdateListingBodySchema = z
-  .object(fields)
+  .strictObject(fields)
   .partial()
   .refine((body) => Object.keys(body).length > 0, { error: 'provide at least one field to change' })
   .meta({ id: 'UpdateListingBody' });

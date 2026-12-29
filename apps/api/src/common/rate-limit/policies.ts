@@ -96,6 +96,17 @@ export const REFRESH_LIMITS = {
 } as const;
 
 /**
+ * Not in §4.4: ceilings for every route without rules of its own, against scripts
+ * and broken clients. Signed-in users count per account, visitors per IP address;
+ * that one is high, because a whole neighbourhood can share an address (see above).
+ */
+export const GENERAL_LIMITS = {
+  read: { bucket: 'api-read', windowSec: MINUTE, limit: 600 },
+  write: { bucket: 'api-write', windowSec: MINUTE, limit: 120 },
+  anonymous: { bucket: 'api-anonymous', windowSec: MINUTE, limit: 6_000 },
+} as const;
+
+/**
  * Maximum active listings per seller (§4.4). A cap, not a rate: enforced by the
  * listings module, kept here next to the rest of the table.
  */

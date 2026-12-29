@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import {
@@ -20,6 +20,7 @@ import type {
 
 import { CurrentUser, Public } from '../../common/auth/auth.decorators.js';
 import { IdempotencyKey } from '../../common/idempotency/idempotency.js';
+import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 import { RATE_LIMIT_POLICIES, RateLimit } from '../../common/rate-limit/index.js';
 
 import { ListingQueriesService } from './listing-queries.service.js';
@@ -40,16 +41,12 @@ export class ListingsController {
   ) {}
 
   @Post()
+  @Idempotent('listing.create', { required: true })
   @RateLimit({ ...RATE_LIMIT_POLICIES.createListing, key: 'user' })
   @ApiOperation({
     summary: 'Create a draft',
     description:
       'Repeating the request with the same Idempotency-Key returns the same draft. Phone numbers, links and emails are removed from the description; `owner.contactInfoRemoved` tells.',
-  })
-  @ApiHeader({
-    name: 'Idempotency-Key',
-    required: true,
-    description: 'New for each listing, the same for retries. A UUID is a good choice.',
   })
   @ApiResponse({ status: 201, standardSchema: ListingSchema })
   @ApiResponse({
@@ -57,12 +54,6 @@ export class ListingsController {
     standardSchema: ErrorResponseSchema,
     description: 'VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED',
   })
-  @ApiResponse({
-    status: 409,
-    standardSchema: ErrorResponseSchema,
-    description: 'IDEMPOTENCY_KEY_REUSED',
-  })
-  @ApiResponse({ status: 429, standardSchema: ErrorResponseSchema })
   create(
     @CurrentUser() user: AuthenticatedUser,
     @IdempotencyKey() idempotencyKey: string,

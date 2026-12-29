@@ -11,6 +11,7 @@ import type {
 } from '@celis/contracts';
 
 import { AppError } from '../../common/errors/app-error.js';
+import { queueNotifications } from '../../common/events/notification-events.js';
 import { claimIdempotencyKey } from '../../common/idempotency/idempotency.js';
 import { uuidv7 } from '../../common/ids/uuidv7.js';
 import {
@@ -540,6 +541,16 @@ export class ListingsService {
         ...(reason === undefined ? {} : { reason }),
       },
     ]);
+    if (decision.status === 'rejected') {
+      await queueNotifications(tx, 'listing.rejected', [
+        {
+          userId: actorId,
+          listingId: listing.id,
+          reasonCode: decision.reason,
+          automatic: true,
+        },
+      ]);
+    }
   }
 
   /** Accounts under restriction cannot post; buyers need a number to call (Phase 1 has no chat). */

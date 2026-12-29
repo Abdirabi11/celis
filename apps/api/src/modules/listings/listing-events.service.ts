@@ -21,15 +21,11 @@ export interface StatusChange {
 /** Changes that keep the status. */
 export type ListingEvent = 'updated' | 'renewed' | 'bumped' | 'archived';
 
-/** Messages to the seller. Delivery: Prompt 12. */
-export type SellerReminder = 'listing.expires_soon' | 'listing.expired';
-
 /**
  * Writes status history and outbox rows. Always inside the transaction that
  * changes the listing, so both happen or neither does.
  *
- * Outbox rows with aggregate `listing` are for the search index (Prompt 9),
- * rows with aggregate `notification` for the notification service (Prompt 12).
+ * The outbox rows are for the search index. Messages to people: queueNotifications().
  *
  * Sales, rejections, removals and lifted rejections also update the seller's trust score.
  */
@@ -94,22 +90,6 @@ export class ListingEventsService {
         aggregateId: id,
         event: `listing.${event}`,
         payload: { listingId: id, status },
-      })),
-    });
-  }
-
-  async remindSellers(
-    tx: Prisma.TransactionClient,
-    event: SellerReminder,
-    listings: { id: string; sellerId: string; expiresAt: Date | null }[],
-  ): Promise<void> {
-    if (listings.length === 0) return;
-    await tx.outbox.createMany({
-      data: listings.map(({ id, sellerId, expiresAt }) => ({
-        aggregate: 'notification',
-        aggregateId: id,
-        event,
-        payload: { listingId: id, userId: sellerId, expiresAt: expiresAt?.toISOString() ?? null },
       })),
     });
   }

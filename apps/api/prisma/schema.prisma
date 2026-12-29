@@ -191,6 +191,21 @@ enum BannedTermAction {
   review
 }
 
+enum NotificationChannel {
+  in_app
+  push
+  sms
+  email
+}
+
+enum NotificationStatus {
+  pending
+  sent
+  /// No longer needed, e.g. the listing was renewed during the night.
+  skipped
+  failed
+}
+
 /// Phase 3
 enum ProductType {
   bump
@@ -256,6 +271,7 @@ model User {
   blocksReceived        Block[]                @relation("Blocked")
   deviceFingerprints    DeviceFingerprint[]
   notifications         Notification[]
+  notificationPrefs     NotificationPreference[]
   pushTokens            PushToken[]
   auditEntries          AuditLog[]
   conversationsAsBuyer  Conversation[]         @relation("ConversationBuyer")
@@ -1032,21 +1048,50 @@ model DeviceFingerprint {
 
 // ───────────────────────────── Platform ─────────────────────────────
 
+/// One row per channel. The in_app row is what the user sees in the app; the
+/// others are messages to deliver (modules/notifications).
 model Notification {
-  id        String    @id @default(uuid(7)) @db.Uuid
-  userId    String    @map("user_id") @db.Uuid
+  id        String              @id @default(uuid(7)) @db.Uuid
+  /// The same for all channels of one message. With `channel` unique: repeating a send adds nothing.
+  eventId   String              @map("event_id") @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
   type      String
   payload   Json
-  readAt    DateTime? @map("read_at") @db.Timestamptz(3)
-  /// push | sms | email | in_app
-  channel   String
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  readAt    DateTime?           @map("read_at") @db.Timestamptz(3)
+  channel   NotificationChannel
+  status    NotificationStatus  @default(pending)
+  /// Not before this moment (quiet hours).
+  sendAfter DateTime            @default(now()) @map("send_after") @db.Timestamptz(3)
+  /// Ignores quiet hours.
+  isUrgent  Boolean             @default(false) @map("is_urgent")
+  sentAt    DateTime?           @map("sent_at") @db.Timestamptz(3)
+  attempts  Int                 @default(0) @db.SmallInt
+  /// Why it failed or was skipped. Never contains an address or the text.
+  lastError String?             @map("last_error")
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId, createdAt(sort: Desc)])
+  @@unique([eventId, channel])
+  @@index([userId, channel, id(sort: Desc)])
+  @@index([status, sendAfter])
   @@map("notifications")
+}
+
+/// Only what differs from "on".
+model NotificationPreference {
+  userId    String              @map("user_id") @db.Uuid
+  type      String
+  channel   NotificationChannel
+  enabled   Boolean
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type, channel])
+  @@map("notification_preferences")
 }
 
 model PushToken {

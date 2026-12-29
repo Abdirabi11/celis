@@ -29,8 +29,7 @@ interface Row {
   districtId: string | null;
   publishedAt: Date;
   rankAt: Date;
-  variants: unknown;
-  blurhash: string | null;
+  cover: { variants: unknown; blurhash: string | null } | null;
 }
 
 /**
@@ -57,22 +56,24 @@ export class PostgresListingSearch {
       return tx.$queryRaw<Row[]>`
         SELECT l.id, l.title, l.price_minor AS "priceMinor", l.currency, l.city_id AS "cityId",
           l.district_id AS "districtId", COALESCE(l.published_at, l.created_at) AS "publishedAt",
-          ${RANK} AS "rankAt", cover.variants, cover.blurhash
+          ${RANK} AS "rankAt",
+          -- Not a join: this way Postgres looks up photos after LIMIT, for one page only.
+          (SELECT jsonb_build_object('variants', m.variants, 'blurhash', m.blurhash)
+            FROM listing_media lm JOIN media m ON m.id = lm.media_id
+            WHERE lm.listing_id = l.id ORDER BY lm.position LIMIT 1) AS cover
         FROM listings l
         JOIN users seller ON seller.id = l.seller_id AND seller.status IN ('active', 'limited')
-        LEFT JOIN LATERAL (
-          SELECT m.variants, m.blurhash FROM listing_media lm JOIN media m ON m.id = lm.media_id
-          WHERE lm.listing_id = l.id ORDER BY lm.position LIMIT 1) cover ON true
         WHERE ${Prisma.join(where, ' AND ')}
         ORDER BY ${order}
         LIMIT ${search.limit + 1} OFFSET ${offset}`;
     });
-    const hits = rows.map(({ variants, priceMinor, publishedAt, rankAt, ...row }) => ({
+    const hits = rows.map(({ cover, priceMinor, publishedAt, rankAt, ...row }) => ({
       ...row,
       priceMinor: Number(priceMinor),
       publishedAt: publishedAt.getTime(),
       rankAt: rankAt.getTime(),
-      image: publicVariants(this.config.media.publicBaseUrl, variants)?.card.url ?? null,
+      image: publicVariants(this.config.media.publicBaseUrl, cover?.variants)?.card.url ?? null,
+      blurhash: cover?.blurhash ?? null,
     }));
     return { ...cutPage(search, hits, now), total: null, facets: null };
   }

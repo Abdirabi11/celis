@@ -12,6 +12,7 @@ import type {
 import { AUDIT_ACTIONS, AuditService } from '../../common/audit/audit.service.js';
 import { effectiveStatus } from '../../common/auth/user-status.js';
 import { AppError } from '../../common/errors/app-error.js';
+import { queueNotifications } from '../../common/events/notification-events.js';
 import { DeviceRegistry, getTier, TrustService } from '../trust/index.js';
 
 import { DenyListService } from './deny-list/deny-list.service.js';
@@ -220,6 +221,7 @@ export class AuthService {
         },
       });
     }
+    if (!identity) await queueNotifications(tx, 'account.welcome', [{ userId: user.id }]);
     const session = await this.sessions.create(
       tx,
       user.id,

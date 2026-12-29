@@ -9,10 +9,10 @@ import type {
 
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
 import { AppError } from '../../../common/errors/app-error.js';
+import { queueNotifications } from '../../../common/events/notification-events.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { ListingModerationService, listingNotFound } from '../../listings/index.js';
 import { ModerationCasesService } from '../../moderation/index.js';
-import { notify } from '../notify.js';
 import { ReportResolutionService } from '../reports/report-resolution.service.js';
 import { SanctionsService } from '../sanctions/sanctions.service.js';
 import { assertNotSelf } from '../staff-rules.js';
@@ -101,11 +101,10 @@ export class AppealsService {
       await this.cases.addAction(tx, appeal.caseId, { action: outcome, actorId: actor.id, note });
       await this.cases.close(tx, appeal.caseId, { decision: outcome, decidedBy: actor.id }, now);
       if (user.status !== 'deleted') {
-        await notify(tx, user, decision === 'accept' ? 'appeal.accepted' : 'appeal.rejected', {
-          appealId: id,
-          targetType: appeal.targetType,
-          targetId: appeal.targetId,
-        });
+        const event = decision === 'accept' ? 'appeal.accepted' : 'appeal.rejected';
+        await queueNotifications(tx, event, [
+          { userId: user.id, listingId: listing ? listing.id : null },
+        ]);
       }
       await this.audit.record(
         {

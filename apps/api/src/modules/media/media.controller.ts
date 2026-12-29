@@ -5,12 +5,14 @@ import { z } from 'zod';
 import {
   ErrorResponseSchema,
   MediaSchema,
+  UPLOAD_URL_TTL_SEC,
   UploadUrlBodySchema,
   UploadUrlResponseSchema,
 } from '@celis/contracts';
 import type { Media, UploadUrlBody, UploadUrlResponse } from '@celis/contracts';
 
 import { CurrentUser } from '../../common/auth/auth.decorators.js';
+import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 
 import { MediaService } from './media.service.js';
 
@@ -26,6 +28,8 @@ export class MediaController {
   constructor(private readonly media: MediaService) {}
 
   @Post('upload-url')
+  // The URL ends after 10 minutes. Then the same key gets a new one for the same upload.
+  @Idempotent('media.upload', { ttlSec: UPLOAD_URL_TTL_SEC - 60 })
   @HttpCode(200)
   @ApiOperation({
     summary: 'Get a URL to upload one photo to',

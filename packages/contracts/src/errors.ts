@@ -65,6 +65,8 @@ export const ERROR_CODES = {
   IDEMPOTENCY_KEY_REQUIRED: 'IDEMPOTENCY_KEY_REQUIRED',
   /** This Idempotency-Key was already used for a different request. */
   IDEMPOTENCY_KEY_REUSED: 'IDEMPOTENCY_KEY_REUSED',
+  /** The first request with this Idempotency-Key is still running. Retry after a second. */
+  IDEMPOTENCY_IN_PROGRESS: 'IDEMPOTENCY_IN_PROGRESS',
   /** The listing's status does not allow this action. `details.status` has the status. */
   LISTING_STATE_INVALID: 'LISTING_STATE_INVALID',
   /** The seller already has this listing (or these photos) online: `details.existingListingId`. */

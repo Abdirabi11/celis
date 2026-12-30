@@ -122,7 +122,7 @@ export class AuthController {
   @ApiOperation({
     summary: 'Email a sign-in link (single use, 15 minutes)',
     description:
-      'Same 202 response whether or not the address has an account. Limits: 1/60 s, 5/hour, 10/day per address and per device, plus a per-IP ceiling. The link opens MAGIC_LINK_URL with `#token=…&purpose=login`.',
+      'Same 202 response whether or not the address has an account. Limits: 1/60 s, 5/hour, 10/day per address and per device, plus a per-IP ceiling. The link opens MAGIC_LINK_URL (ADMIN_MAGIC_LINK_URL for `app: admin`) with `#token=…&purpose=login`.',
   })
   @ApiHeader({ name: DEVICE_ID_HEADER, required: true, description: 'Stable per-install UUID' })
   @ApiResponse({ status: 202, standardSchema: OtpRequestAcceptedSchema })
@@ -143,7 +143,7 @@ export class AuthController {
   ): Promise<OtpRequestAccepted> {
     return this.magicLinks.request(
       body.email,
-      { target: { purpose: 'login' }, locale: body.locale },
+      { target: { purpose: 'login' }, locale: body.locale, app: body.app },
       requestContext(request),
     );
   }

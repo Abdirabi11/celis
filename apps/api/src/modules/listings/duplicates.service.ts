@@ -4,6 +4,7 @@ import { ERROR_CODES } from '@celis/contracts';
 
 import { AppError } from '../../common/errors/app-error.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { hashProbes, isMeaningfulHash, SAME_PHOTO_MAX_DISTANCE } from '../media/index.js';
 
 export interface DuplicateCandidate {
@@ -32,6 +33,8 @@ const LIVE = Prisma.sql`(
 /** Blueprint §4.3. */
 @Injectable()
 export class DuplicatesService {
+  constructor(private readonly prisma: PrismaService) {}
+
   /** Throws DUPLICATE_LISTING when the seller has the same thing online already. */
   async assertNotOwnDuplicate(
     tx: Prisma.TransactionClient,
@@ -75,6 +78,34 @@ export class DuplicatesService {
       copiedFrom: copies.map((copy) => copy.id),
       linkedAccounts: linked.map((row) => row.userId),
     };
+  }
+
+  /**
+   * For a moderator: live listings of anybody with the same photo, or the same title, category
+   * and price. The checks before publishing tell only that there are some.
+   */
+  async findLookalikes(listing: DuplicateCandidate): Promise<string[]> {
+    const hashes = listing.imagePhashSet.filter(isMeaningfulHash);
+    const [foreign, own, sameContent] = await Promise.all([
+      this.foreignSamePhoto(this.prisma, listing),
+      hashes.length === 0
+        ? []
+        : this.prisma.$queryRaw<{ id: string }[]>`
+            SELECT l.id FROM listings l
+            WHERE l.seller_id = ${listing.sellerId}::uuid AND l.id <> ${listing.id}::uuid
+              AND ${LIVE} AND ${sharesPhoto(hashes)}
+            LIMIT ${MAX_MATCHES}`,
+      // Accounts on the same device only: anybody may sell the same phone at the same price.
+      this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT l.id FROM listings l
+        WHERE l.content_hash = ${listing.contentHash} AND l.id <> ${listing.id}::uuid AND ${LIVE}
+          AND (l.seller_id = ${listing.sellerId}::uuid OR l.seller_id IN (
+            SELECT other.user_id FROM device_fingerprints mine
+            JOIN device_fingerprints other USING (device_id)
+            WHERE mine.user_id = ${listing.sellerId}::uuid))
+        LIMIT ${MAX_MATCHES}`,
+    ]);
+    return [...new Set([...foreign, ...own, ...sameContent].map((row) => row.id))];
   }
 
   /** At least one photo must not be a known stock picture (§4.2). */

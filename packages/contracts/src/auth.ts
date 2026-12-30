@@ -104,8 +104,17 @@ export type OtpVerifyResponse = z.infer<typeof OtpVerifyResponseSchema>;
 /** Magic links work once, for 15 minutes. */
 export const MAGIC_LINK_TTL_SEC = 15 * 60;
 
+/** Which site a sign-in link opens. The addresses come from the API's settings, never from a request. */
+export const MAGIC_LINK_APPS = ['web', 'admin'] as const;
+export type MagicLinkApp = (typeof MAGIC_LINK_APPS)[number];
+
 export const MagicLinkRequestBodySchema = z
-  .strictObject({ email: EmailInputSchema, locale: LocaleSchema.default('so') })
+  .strictObject({
+    email: EmailInputSchema,
+    locale: LocaleSchema.default('so'),
+    /** `admin`: the staff app. Grants nothing: the role and the second factor decide. */
+    app: z.enum(MAGIC_LINK_APPS).default('web'),
+  })
   .meta({ id: 'MagicLinkRequestBody' });
 export type MagicLinkRequestBody = z.infer<typeof MagicLinkRequestBodySchema>;
 

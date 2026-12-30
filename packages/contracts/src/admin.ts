@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 import { BADGES, MaskedIdentitySchema } from './account.js';
-import { LocaleSchema, USER_ROLES, USER_STATUSES } from './auth.js';
+import { LocaleSchema, PLATFORMS, USER_ROLES, USER_STATUSES } from './auth.js';
 import { TRUST_TIERS } from './http.js';
-import { LISTING_STATUSES } from './listings/listings.js';
+import { LISTING_STATUSES, ListingSchema } from './listings/listings.js';
 import { idOrSlug } from './listings/search.js';
 import { MODERATION_REASON_CODES } from './moderation.js';
 import { REPORT_REASONS, REPORT_STATUSES, REPORT_TARGETS } from './safety.js';
@@ -68,6 +68,8 @@ export const QueueQuerySchema = z.object({
   minAgeMinutes: z.coerce.number().int().min(0).max(525_600).optional(),
   /** 0–100. */
   minPriority: z.coerce.number().int().min(0).max(100).optional(),
+  /** `true` leaves out appeals that somebody else has to decide: against your decisions, and your own. */
+  decidableByMe: z.enum(['true', 'false']).optional(),
   cursor,
   limit: pageLimit,
 });
@@ -82,6 +84,17 @@ const AdminUserRefSchema = z.object({
   strikes: z.number().int(),
 });
 
+const ListingSummarySchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  status: z.enum(LISTING_STATUSES),
+  priceMinor: z.number().int(),
+  currency: z.string(),
+  categoryId: z.uuid(),
+  cityId: z.uuid(),
+  image: z.url().nullable(),
+});
+
 export const ModerationCaseSchema = z
   .object({
     id: z.uuid(),
@@ -93,20 +106,15 @@ export const ModerationCaseSchema = z
     details: z.record(z.string(), z.unknown()),
     createdAt: z.iso.datetime(),
     /** null: free to claim. */
-    claim: z.object({ moderatorId: z.uuid(), until: z.iso.datetime() }).nullable(),
-    /** null when the case is not about a listing. All of it: GET /v1/listings/{id}. */
-    listing: z
+    claim: z
       .object({
-        id: z.uuid(),
-        title: z.string(),
-        status: z.enum(LISTING_STATUSES),
-        priceMinor: z.number().int(),
-        currency: z.string(),
-        categoryId: z.uuid(),
-        cityId: z.uuid(),
-        image: z.url().nullable(),
+        moderatorId: z.uuid(),
+        moderatorName: z.string().nullable(),
+        until: z.iso.datetime(),
       })
       .nullable(),
+    /** null when the case is not about a listing. All of it: GET /v1/admin/listings/{id}. */
+    listing: ListingSummarySchema.nullable(),
     /** The seller, the reported user or the owner of the photo. */
     owner: AdminUserRefSchema.nullable(),
     /** Set when the source is `appeal`. */
@@ -116,6 +124,14 @@ export const ModerationCaseSchema = z
         message: z.string(),
         /** You made the decision that is appealed: somebody else has to review it. */
         isOwnDecision: z.boolean(),
+        /** What is appealed. null: the automatic checks decided. */
+        decision: z
+          .object({
+            action: z.string(),
+            reasonCode: z.string().nullable(),
+            decidedAt: z.iso.datetime(),
+          })
+          .nullable(),
       })
       .nullable(),
   })
@@ -123,7 +139,12 @@ export const ModerationCaseSchema = z
 export type ModerationCase = z.infer<typeof ModerationCaseSchema>;
 
 export const ModerationQueueSchema = z
-  .object({ cases: z.array(ModerationCaseSchema), nextCursor: z.uuid().nullable() })
+  .object({
+    cases: z.array(ModerationCaseSchema),
+    nextCursor: z.uuid().nullable(),
+    /** All open cases that match the filters, on every page. */
+    total: z.number().int(),
+  })
   .meta({ id: 'ModerationQueue' });
 export type ModerationQueue = z.infer<typeof ModerationQueueSchema>;
 
@@ -225,8 +246,14 @@ const AdminReportFields = {
   handledAt: z.iso.datetime().nullable(),
 };
 
+/** Accounts used on the same device. A hint, not proof: phones are shared. */
+const linkedAccounts = z.array(AdminUserRefSchema.extend({ sharedDevices: z.number().int() }));
+const listingCounts = z.partialRecord(z.enum(LISTING_STATUSES), z.number().int());
+
 export const AdminUserSchema = AdminUserRefSchema.extend({
   role: z.enum(USER_ROLES),
+  /** The language of our messages to them. */
+  locale: LocaleSchema,
   trustTier: z.enum(TRUST_TIERS),
   /** End of a limit or suspension. */
   statusUntil: z.iso.datetime().nullable(),
@@ -237,7 +264,7 @@ export const AdminUserSchema = AdminUserRefSchema.extend({
   identities: z.array(MaskedIdentitySchema),
   createdAt: z.iso.datetime(),
   lastActiveAt: z.iso.datetime().nullable(),
-  listingCounts: z.partialRecord(z.enum(LISTING_STATUSES), z.number().int()),
+  listingCounts,
   /** The latest 20. */
   listings: z.array(
     z.object({
@@ -251,6 +278,29 @@ export const AdminUserSchema = AdminUserRefSchema.extend({
   /** About this user or their listings; the latest 20. */
   reportsReceived: z.array(z.object(AdminReportFields)),
   reportsFiledCount: z.number().int(),
+  /** The latest 20. */
+  reportsFiled: z.array(z.object(AdminReportFields)),
+  /** Newest first, also the ones that no longer count. */
+  strikeHistory: z.array(
+    z.object({
+      id: z.uuid(),
+      caseId: z.uuid(),
+      reasonCode: z.string(),
+      createdAt: z.iso.datetime(),
+      /** An appeal was accepted. */
+      revokedAt: z.iso.datetime().nullable(),
+    }),
+  ),
+  /** Where they are signed in now. Without IP addresses: nobody needs them to moderate. */
+  sessions: z.array(
+    z.object({
+      id: z.uuid(),
+      platform: z.enum(PLATFORMS),
+      appVersion: z.string().nullable(),
+      signedInAt: z.iso.datetime(),
+      lastActiveAt: z.iso.datetime(),
+    }),
+  ),
   /** Everything moderators did about this user and their listings; the latest 50. */
   history: z.array(
     z.object({
@@ -261,13 +311,94 @@ export const AdminUserSchema = AdminUserRefSchema.extend({
       reasonCode: z.string().nullable(),
       note: z.string().nullable(),
       actorId: z.uuid().nullable(),
+      actorName: z.string().nullable(),
       createdAt: z.iso.datetime(),
     }),
   ),
-  /** Accounts used on the same device. A hint, not proof: phones are shared. */
-  linkedAccounts: z.array(AdminUserRefSchema.extend({ sharedDevices: z.number().int() })),
+  linkedAccounts,
 }).meta({ id: 'AdminUser' });
 export type AdminUser = z.infer<typeof AdminUserSchema>;
+
+// ── GET /v1/admin/listings/:id ───────────────────────────────────────────────
+
+/** Everything a moderator needs to decide about a listing. */
+export const ListingReviewSchema = z
+  .object({
+    listing: ListingSchema,
+    /** The open one. An appeal comes first: the listing cannot be decided before it. */
+    case: ModerationCaseSchema.nullable(),
+    /** Banned terms in the text, by the current list. Positions are those of JavaScript strings. */
+    terms: z.array(
+      z.object({
+        /** title | description | landmarkText | attributes.<key> */
+        field: z.string(),
+        start: z.number().int(),
+        end: z.number().int(),
+        pattern: z.string(),
+        action: z.enum(['block', 'review']),
+      }),
+    ),
+    /** Of listings online in the same category: 80 % cost between low and high. null: too few. */
+    priceRange: z
+      .object({
+        count: z.number().int(),
+        lowMinor: z.number().int(),
+        medianMinor: z.number().int(),
+        highMinor: z.number().int(),
+      })
+      .nullable(),
+    seller: AdminUserRefSchema.extend({
+      role: z.enum(USER_ROLES),
+      locale: LocaleSchema,
+      trustTier: z.enum(TRUST_TIERS),
+      createdAt: z.iso.datetime(),
+      listingCounts,
+      /** Without this one; the latest 10. */
+      otherListings: z.array(
+        ListingSummarySchema.omit({ categoryId: true, cityId: true }).extend({
+          createdAt: z.iso.datetime(),
+        }),
+      ),
+      linkedAccounts,
+    }),
+    /** Other listings with the same photo or the same title, category and price. */
+    matches: z.array(
+      z.object({
+        listing: ListingSummarySchema.omit({ categoryId: true, cityId: true }),
+        seller: AdminUserRefSchema,
+        isSameText: z.boolean(),
+        photos: z.array(
+          z.object({
+            /** The photo of the listing under review. */
+            mediaId: z.uuid(),
+            image: z.url(),
+            matchImage: z.url(),
+            /** Differing bits of 64; 0 = the same picture. */
+            distance: z.number().int(),
+          }),
+        ),
+      }),
+    ),
+    /** Newest first; the latest 100. */
+    history: z.array(
+      z.object({
+        id: z.uuid(),
+        kind: z.enum(['status', 'action', 'report']),
+        at: z.iso.datetime(),
+        /** null: the system, or an account that is gone. Reporters are not named here. */
+        actor: z
+          .object({ id: z.uuid(), displayName: z.string().nullable(), isSeller: z.boolean() })
+          .nullable(),
+        /** The new status, what a moderator did, or `reported`. */
+        event: z.string(),
+        from: z.enum(LISTING_STATUSES).nullable(),
+        reason: z.string().nullable(),
+        note: z.string().nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'ListingReview' });
+export type ListingReview = z.infer<typeof ListingReviewSchema>;
 
 // ── Reports ──────────────────────────────────────────────────────────────────
 
@@ -287,6 +418,47 @@ export const AdminReportPageSchema = z
   .object({ reports: z.array(AdminReportSchema), nextCursor: z.uuid().nullable() })
   .meta({ id: 'AdminReportPage' });
 export type AdminReportPage = z.infer<typeof AdminReportPageSchema>;
+
+export const ReportGroupsQuerySchema = z.object({
+  targetType: z.enum(REPORT_TARGETS).optional(),
+  /** Groups with at least one open report for this reason. */
+  reason: z.enum(REPORT_REASONS).optional(),
+  /** `nextCursor` of the previous page. */
+  cursor,
+  limit: pageLimit,
+});
+export type ReportGroupsQuery = z.infer<typeof ReportGroupsQuerySchema>;
+
+/** The open reports about one listing or person. */
+export const ReportGroupSchema = z
+  .object({
+    targetType: z.enum(REPORT_TARGETS),
+    targetId: z.uuid(),
+    openCount: z.number().int(),
+    reasons: z.partialRecord(z.enum(REPORT_REASONS), z.number().int()),
+    /** Of the oldest open report. */
+    since: z.iso.datetime(),
+    listing: ListingSummarySchema.nullable(),
+    /** The reported person, or the seller. */
+    owner: AdminUserRefSchema.nullable(),
+    /** The oldest 20 open ones. */
+    reports: z.array(
+      AdminReportSchema.extend({
+        reporter: AdminUserRefSchema.extend({
+          /** What became of their earlier reports. */
+          reportsActioned: z.number().int(),
+          reportsDismissed: z.number().int(),
+        }),
+      }),
+    ),
+  })
+  .meta({ id: 'ReportGroup' });
+export type ReportGroup = z.infer<typeof ReportGroupSchema>;
+
+export const ReportGroupPageSchema = z
+  .object({ groups: z.array(ReportGroupSchema), nextCursor: z.uuid().nullable() })
+  .meta({ id: 'ReportGroupPage' });
+export type ReportGroupPage = z.infer<typeof ReportGroupPageSchema>;
 
 export const ResolveReportBodySchema = z
   .strictObject({ resolution: z.enum(['actioned', 'dismissed']), note: note.optional() })

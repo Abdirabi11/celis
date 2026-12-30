@@ -24,6 +24,12 @@ import { ListingsService } from './listings.service.js';
     ListingEventsService,
     DuplicatesService,
   ],
-  exports: [ListingsService, ListingQueriesService, ListingEventsService, ListingModerationService],
+  exports: [
+    DuplicatesService,
+    ListingsService,
+    ListingQueriesService,
+    ListingEventsService,
+    ListingModerationService,
+  ],
 })
 export class ListingsModule {}

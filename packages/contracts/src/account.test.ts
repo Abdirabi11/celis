@@ -43,6 +43,7 @@ describe('email', () => {
     expect(MagicLinkRequestBodySchema.parse({ email: 'A@b.so' })).toEqual({
       email: 'a@b.so',
       locale: 'so',
+      app: 'web',
     });
   });
 

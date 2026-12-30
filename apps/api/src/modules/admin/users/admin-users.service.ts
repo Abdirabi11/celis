@@ -11,7 +11,7 @@ import type {
 import { AUDIT_ACTIONS, AuditService } from '../../../common/audit/audit.service.js';
 import { AppError } from '../../../common/errors/app-error.js';
 import { PrismaService } from '../../../infra/prisma/prisma.service.js';
-import { IdentityService } from '../../auth/index.js';
+import { IdentityService, SessionService } from '../../auth/index.js';
 import { ModerationCasesService } from '../../moderation/index.js';
 import { getTier } from '../../trust/index.js';
 import { badgesFor } from '../../users/index.js';
@@ -45,6 +45,7 @@ export class AdminUsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly identities: IdentityService,
+    private readonly sessions: SessionService,
     private readonly cases: ModerationCasesService,
     private readonly reports: ReportResolutionService,
     private readonly sanctions: SanctionsService,
@@ -57,6 +58,7 @@ export class AdminUsersService {
       select: {
         ...USER_REF_SELECT,
         role: true,
+        locale: true,
         statusReason: true,
         createdAt: true,
         lastActiveAt: true,
@@ -74,16 +76,26 @@ export class AdminUsersService {
       { targetType: 'user' as const, targetId: id },
       { targetType: 'listing' as const, targetId: { in: listingRows.map((row) => row.id) } },
     ];
-    const [identities, reports, actions, linked] = await Promise.all([
+    const [identities, reports, filed, strikes, sessions, actions, linked] = await Promise.all([
       this.identities.list(id),
       this.prisma.report.findMany({
         where: { OR: about },
         orderBy: { id: 'desc' },
         take: REPORTS_SHOWN,
       }),
+      this.prisma.report.findMany({
+        where: { reporterId: id, targetType: { in: ['listing', 'user'] } },
+        orderBy: { id: 'desc' },
+        take: REPORTS_SHOWN,
+      }),
+      this.prisma.userStrike.findMany({ where: { userId: id }, orderBy: { id: 'desc' } }),
+      this.sessions.listForUser(id, ''),
       this.prisma.moderationAction.findMany({
         where: { case: { OR: about } },
-        include: { case: { select: { targetType: true, targetId: true } } },
+        include: {
+          case: { select: { targetType: true, targetId: true } },
+          actor: { select: { displayName: true } },
+        },
         orderBy: { id: 'desc' },
         take: HISTORY_SHOWN,
       }),
@@ -96,6 +108,7 @@ export class AdminUsersService {
     return {
       ...ref,
       role: user.role,
+      locale: user.locale,
       trustTier: getTier(user),
       statusUntil: isRestricted ? (user.statusUntil?.toISOString() ?? null) : null,
       statusReason: isRestricted ? user.statusReason : null,
@@ -113,6 +126,15 @@ export class AdminUsersService {
         .map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
       reportsReceived: reports.map(toAdminReport),
       reportsFiledCount: user._count.reportsFiled,
+      reportsFiled: filed.map(toAdminReport),
+      strikeHistory: strikes.map((row) => ({
+        id: row.id,
+        caseId: row.caseId,
+        reasonCode: row.reasonCode,
+        createdAt: row.createdAt.toISOString(),
+        revokedAt: row.revokedAt?.toISOString() ?? null,
+      })),
+      sessions: sessions.map(({ ip: _ip, isCurrent: _isCurrent, ...session }) => session),
       history: actions.map((row) => ({
         caseId: row.caseId,
         targetType: row.case.targetType,
@@ -121,6 +143,7 @@ export class AdminUsersService {
         reasonCode: row.reasonCode,
         note: row.note,
         actorId: row.actorId,
+        actorName: row.actor?.displayName ?? null,
         createdAt: row.createdAt.toISOString(),
       })),
       linkedAccounts: linked,
@@ -220,7 +243,8 @@ export class AdminUsersService {
     return { ...user, status: user.status };
   }
 
-  private async linkedAccounts(id: string): Promise<AdminUser['linkedAccounts']> {
+  /** Other accounts used on the same devices. */
+  async linkedAccounts(id: string): Promise<AdminUser['linkedAccounts']> {
     const shared = await this.prisma.$queryRaw<{ userId: string; devices: number }[]>`
       SELECT other.user_id AS "userId", count(*)::int AS devices
       FROM device_fingerprints mine

@@ -1,5 +1,6 @@
 // Public API of the listings module. Other modules import ONLY from this file
 // (enforced by the celis/module-boundaries ESLint rule).
+export { DuplicatesService } from './duplicates.service.js';
 export { ListingExpiryModule } from './expiry/listing-expiry.module.js';
 export { ListingExpiryService } from './expiry/listing-expiry.service.js';
 export { ListingEventsService } from './listing-events.service.js';

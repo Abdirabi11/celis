@@ -13,7 +13,9 @@ import { BannedTermsController } from './banned-terms/banned-terms.controller.js
 import { CasesService } from './cases/cases.service.js';
 import { ListingDecisionsService } from './decisions/listing-decisions.service.js';
 import { ModerationAdminController } from './moderation-admin.controller.js';
+import { ReportGroupsService } from './reports/report-groups.service.js';
 import { ReportResolutionService } from './reports/report-resolution.service.js';
+import { ListingReviewService } from './review/listing-review.service.js';
 import { SanctionsService } from './sanctions/sanctions.service.js';
 import { UserStatusService } from './sanctions/user-status.service.js';
 import { SlaService } from './sla/sla.service.js';
@@ -34,6 +36,8 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AppealsService,
     CasesService,
     ListingDecisionsService,
+    ListingReviewService,
+    ReportGroupsService,
     ReportResolutionService,
     SanctionsService,
     SlaService,

@@ -207,6 +207,7 @@ beforeAll(async () => {
       SMS_CONSOLE_ENABLED: 'true',
       EMAIL_CONSOLE_ENABLED: 'true',
       MAGIC_LINK_URL: 'https://web.celis.test/auth/email',
+      ADMIN_MAGIC_LINK_URL: 'https://admin.celis.test/login/email',
     }),
     { logDestination },
   );
@@ -259,6 +260,25 @@ describe('email magic link', () => {
     expect(row).toMatchObject({ channel: 'email', purpose: 'login', userId: null, locale: 'ar' });
     expect(row.expiresAt.getTime() - row.createdAt.getTime()).toBeCloseTo(900_000, -3);
     expect(JSON.stringify(row)).not.toContain(token);
+  });
+
+  it('opens the website, or the admin app when asked for it, and nothing else', async () => {
+    const link = async (payload: object) => {
+      const email = newEmail();
+      const response = await call('POST', '/auth/email/magic-link', {
+        payload: { email, ...payload },
+      });
+      linkSentTo(email); // Registers the token with the check for secrets in the logs.
+      return { status: response.statusCode, text: mail.lastTo(email)?.text };
+    };
+    expect((await link({})).text).toContain('https://web.celis.test/auth/email#token=');
+    expect((await link({ app: 'admin' })).text).toContain(
+      'https://admin.celis.test/login/email#token=',
+    );
+    const other = await call('POST', '/auth/email/magic-link', {
+      payload: { email: newEmail(), app: 'https://evil.example' },
+    });
+    expect(errorOf(other).code).toBe('VALIDATION_FAILED');
   });
 
   it('works once', async () => {

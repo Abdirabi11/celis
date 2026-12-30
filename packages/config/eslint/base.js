@@ -43,7 +43,11 @@ export function base({ tsconfigRootDir }) {
           'error',
           {
             groups: ['builtin', 'external', 'internal', 'parent', 'sibling', 'index', 'type'],
-            pathGroups: [{ pattern: '@celis/**', group: 'internal' }],
+            pathGroups: [
+              { pattern: '@celis/**', group: 'internal' },
+              // The Next.js apps' own files.
+              { pattern: '@/**', group: 'internal', position: 'after' },
+            ],
             pathGroupsExcludedImportTypes: ['builtin'],
             'newlines-between': 'always',
             alphabetize: { order: 'asc', caseInsensitive: true },

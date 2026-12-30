@@ -1,5 +1,32 @@
+import { fileURLToPath } from 'node:url';
+
+import react from '@vitejs/plugin-react';
 import { defineConfig, mergeConfig } from 'vitest/config';
 
 import { baseConfig } from '@celis/config/vitest';
 
-export default mergeConfig(baseConfig, defineConfig({}));
+const path = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
+
+// Component tests start with `// @vitest-environment jsdom`; the rest runs in Node.
+export default mergeConfig(
+  baseConfig,
+  defineConfig({
+    plugins: [react()],
+    resolve: {
+      alias: {
+        '@': path('./src'),
+        // Outside Next.js this package only throws.
+        'server-only': path('./src/test/empty.ts'),
+      },
+    },
+    test: {
+      setupFiles: ['src/test/setup.ts'],
+      env: {
+        API_URL: 'http://api.test',
+        SESSION_SECRET: Buffer.alloc(32, 1).toString('base64'),
+        APP_ENV: 'development',
+        MEDIA_PUBLIC_BASE_URL: 'https://media.test',
+      },
+    },
+  }),
+);

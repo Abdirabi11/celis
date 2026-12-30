@@ -56,6 +56,7 @@
         "FCM_SERVICE_ACCOUNT",
         "PUSH_TIMEOUT_MS",
         "MAGIC_LINK_URL",
+        "ADMIN_MAGIC_LINK_URL",
         "WEB_BASE_URL"
       ]
     },

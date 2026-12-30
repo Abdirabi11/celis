@@ -68,7 +68,12 @@ describe('ResendEmailProvider', () => {
 });
 
 describe('createEmailProvider', () => {
-  const email = { consoleEnabled: false, timeoutMs: 1000, resend: null, magicLinkUrl: 'x' };
+  const email = {
+    consoleEnabled: false,
+    timeoutMs: 1000,
+    resend: null,
+    magicLinkUrls: { web: 'x', admin: 'x' },
+  };
 
   it('picks console, then Resend, and otherwise fails every send', async () => {
     const consoleOn = { env: 'test' as const, email: { ...email, consoleEnabled: true } };

@@ -61,7 +61,12 @@ export class CasesService {
   async queue(viewerId: string, query: QueueQuery): Promise<ModerationQueue> {
     const { city, category, source, minAgeMinutes, minPriority, cursor, limit } = query;
     const filters = [Prisma.sql`c.decided_at IS NULL`];
-    if (cursor !== undefined) filters.push(Prisma.sql`c.id > ${cursor}::uuid`);
+    if (query.decidableByMe === 'true') {
+      filters.push(Prisma.sql`NOT EXISTS (
+        SELECT 1 FROM appeals a LEFT JOIN moderation_cases first ON first.id = a.appealed_case_id
+        WHERE a.case_id = c.id
+          AND (a.user_id = ${viewerId}::uuid OR first.decided_by = ${viewerId}::uuid))`);
+    }
     if (source !== undefined) filters.push(Prisma.sql`c.source = ${source}::"ModerationSource"`);
     if (minPriority !== undefined) filters.push(Prisma.sql`c.priority >= ${minPriority}`);
     if (minAgeMinutes !== undefined) {
@@ -79,16 +84,22 @@ export class CasesService {
           UNION SELECT child.id FROM categories child JOIN tree ON child.parent_id = tree.id)
         SELECT id FROM tree)`);
     }
-    // IDs are UUIDv7: their order is the order of creation.
-    const ids = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT c.id FROM moderation_cases c
+    const matching = Prisma.sql`
+      FROM moderation_cases c
       LEFT JOIN listings l ON c.target_type = 'listing' AND l.id = c.target_id
-      WHERE ${Prisma.join(filters, ' AND ')}
-      ORDER BY c.id LIMIT ${limit + 1}`;
+      WHERE ${Prisma.join(filters, ' AND ')}`;
+    const after = cursor === undefined ? Prisma.empty : Prisma.sql`AND c.id > ${cursor}::uuid`;
+    // IDs are UUIDv7: their order is the order of creation.
+    const [ids, [counted]] = await Promise.all([
+      this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT c.id ${matching} ${after} ORDER BY c.id LIMIT ${limit + 1}`,
+      this.prisma.$queryRaw<{ total: number }[]>`SELECT count(*)::int AS total ${matching}`,
+    ]);
     const page = ids.slice(0, limit).map((row) => row.id);
     return {
       cases: await this.load(page, viewerId),
       nextCursor: ids.length > limit ? (page.at(-1) ?? null) : null,
+      total: counted?.total ?? 0,
     };
   }
 
@@ -122,6 +133,43 @@ export class CasesService {
       );
     });
     return { caseId: id, until: until.toISOString() };
+  }
+
+  /** Gives a claimed case back, e.g. when the moderator skips it. Safe to repeat. */
+  async release(actor: StaffActor, id: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT 1 FROM moderation_cases WHERE id = ${id}::uuid FOR UPDATE`;
+      const found = await tx.moderationCase.findUnique({ where: { id } });
+      if (!found) throw new AppError(ERROR_CODES.NOT_FOUND, 'Case not found');
+      const isMine = found.assignedTo === actor.id && (found.assignedUntil ?? now) > now;
+      if (!isMine || found.decidedAt) return;
+      await tx.moderationCase.update({
+        where: { id },
+        data: { assignedTo: null, assignedUntil: null },
+      });
+      await this.cases.addAction(tx, id, { action: 'release', actorId: actor.id });
+      await this.audit.record(
+        {
+          action: AUDIT_ACTIONS.caseReleased,
+          actorId: actor.id,
+          entity: 'moderation_case',
+          entityId: id,
+          ip: actor.ip,
+        },
+        tx,
+      );
+    });
+  }
+
+  /** The case that a decision about the listing would close. An open appeal comes first. */
+  async openFor(listingId: string, viewerId: string): Promise<CaseResponse | null> {
+    const rows = await this.prisma.moderationCase.findMany({
+      where: { targetType: 'listing', targetId: listingId, decidedAt: null },
+      select: { id: true, source: true },
+    });
+    const first = rows.find((row) => row.source === 'appeal') ?? rows[0];
+    return first ? ((await this.load([first.id], viewerId))[0] ?? null) : null;
   }
 
   /** For cases about photos and people when there is nothing to do. */
@@ -177,10 +225,64 @@ export class CasesService {
       orderBy: { id: 'asc' },
       include: {
         appeal: {
-          select: { id: true, message: true, appealedCase: { select: { decidedBy: true } } },
+          select: {
+            id: true,
+            message: true,
+            appealedCase: {
+              select: {
+                decidedBy: true,
+                decision: true,
+                decisionReasonCode: true,
+                decidedAt: true,
+              },
+            },
+          },
         },
+        assignee: { select: { displayName: true } },
       },
     });
+    const describe = await this.describeTargets(rows);
+    const now = new Date();
+    return rows.map((row) => {
+      const appealed = row.appeal?.appealedCase;
+      return {
+        id: row.id,
+        targetType: row.targetType,
+        targetId: row.targetId,
+        source: row.source,
+        priority: row.priority,
+        details: (row.details ?? {}) as CaseResponse['details'],
+        createdAt: row.createdAt.toISOString(),
+        claim:
+          row.assignedTo && row.assignedUntil && row.assignedUntil > now
+            ? {
+                moderatorId: row.assignedTo,
+                moderatorName: row.assignee?.displayName ?? null,
+                until: row.assignedUntil.toISOString(),
+              }
+            : null,
+        ...describe(row.targetId),
+        appeal: row.appeal && {
+          id: row.appeal.id,
+          message: row.appeal.message,
+          isOwnDecision: appealed?.decidedBy === viewerId,
+          decision:
+            appealed?.decision && appealed.decidedAt
+              ? {
+                  action: appealed.decision,
+                  reasonCode: appealed.decisionReasonCode,
+                  decidedAt: appealed.decidedAt.toISOString(),
+                }
+              : null,
+        },
+      };
+    });
+  }
+
+  /** The listings and people behind cases or reports, by the ID of the target. */
+  async describeTargets(
+    rows: readonly Pick<ModerationCase, 'targetType' | 'targetId'>[],
+  ): Promise<(targetId: string) => Pick<CaseResponse, 'listing' | 'owner'>> {
     const targets = (type: ModerationCase['targetType']) =>
       rows.filter((row) => row.targetType === type).map((row) => row.targetId);
     const [listings, photos] = await Promise.all([
@@ -218,22 +320,10 @@ export class CasesService {
       select: USER_REF_SELECT,
     });
     const ownerById = new Map(owners.map((owner) => [owner.id, toUserRef(owner)]));
-    const now = new Date();
-    return rows.map((row) => {
-      const listing = listingById.get(row.targetId);
+    return (targetId) => {
+      const listing = listingById.get(targetId);
       const cover = listing?.media[0]?.media;
       return {
-        id: row.id,
-        targetType: row.targetType,
-        targetId: row.targetId,
-        source: row.source,
-        priority: row.priority,
-        details: (row.details ?? {}) as CaseResponse['details'],
-        createdAt: row.createdAt.toISOString(),
-        claim:
-          row.assignedTo && row.assignedUntil && row.assignedUntil > now
-            ? { moderatorId: row.assignedTo, until: row.assignedUntil.toISOString() }
-            : null,
         listing: listing
           ? {
               id: listing.id,
@@ -246,13 +336,8 @@ export class CasesService {
               image: (cover && this.media.variantsOf(cover)?.card.url) ?? null,
             }
           : null,
-        owner: ownerById.get(ownerOf.get(row.targetId) ?? '') ?? null,
-        appeal: row.appeal && {
-          id: row.appeal.id,
-          message: row.appeal.message,
-          isOwnDecision: row.appeal.appealedCase?.decidedBy === viewerId,
-        },
+        owner: ownerById.get(ownerOf.get(targetId) ?? '') ?? null,
       };
-    });
+    };
   }
 }

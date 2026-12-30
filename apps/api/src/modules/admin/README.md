@@ -1,7 +1,8 @@
 # Admin module
 
 The moderation backend for the staff dashboard. Decisions:
-[ADR-0011](../../../../../docs/decisions/ADR-0011-moderation-backend.md).
+[ADR-0011](../../../../../docs/decisions/ADR-0011-moderation-backend.md),
+[ADR-0015](../../../../../docs/decisions/ADR-0015-moderation-ui.md).
 
 - Blueprint: §3.2, §4.6. Category management follows with Prompt 16.
 - Tables: users (status), user_strikes, appeals, audit_log (+ the tables of the modules it drives)
@@ -9,9 +10,10 @@ The moderation backend for the staff dashboard. Decisions:
 | Endpoint (`/v1`)                                   | Lowest role      |
 | -------------------------------------------------- | ---------------- |
 | `GET /admin/queue`                                 | moderator        |
-| `POST /admin/cases/:id/{claim,close}`              | moderator        |
-| `POST /admin/listings/:id/decision`                | moderator        |
+| `POST /admin/cases/:id/{claim,release,close}`      | moderator        |
+| `GET /admin/listings/:id`, `POST …/decision`       | moderator        |
 | `GET /admin/reports`, `POST …/:id/resolve`         | moderator        |
+| `GET /admin/reports/groups`                        | moderator        |
 | `POST /admin/appeals/:id/decision`                 | moderator        |
 | `GET /admin/metrics/sla`                           | moderator        |
 | `GET /admin/users/:id`, `POST …/limit`             | moderator        |
@@ -22,7 +24,8 @@ The moderation backend for the staff dashboard. Decisions:
 
 | Folder       | Job                                                                  |
 | ------------ | -------------------------------------------------------------------- |
-| `cases/`     | The queue, claiming and closing                                      |
+| `cases/`     | The queue, claiming, giving back and closing                         |
+| `review/`    | Everything about one listing that a decision may depend on           |
 | `decisions/` | Approve, reject, remove, and everything that follows                 |
 | `sanctions/` | Strikes, status changes, and the worker job that ends limits on time |
 | `appeals/`   | Another moderator than the first one decides                         |

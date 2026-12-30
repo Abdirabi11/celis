@@ -107,6 +107,13 @@ export class ListingQueriesService {
     return this.toResponse(row, isStaff || isOwner, now);
   }
 
+  /** For the review page: any listing, also deleted ones. The caller checks that it is staff. */
+  async getForStaff(id: string): Promise<ListingResponse> {
+    const row = await this.prisma.listing.findUnique({ where: { id }, include: INCLUDE });
+    if (!row) throw listingNotFound();
+    return this.toResponse(row, true, new Date());
+  }
+
   /** For buyers' actions: "not found" for everything `get` would not show to a buyer. */
   async findForBuyer(id: string, buyerId: string): Promise<ListingForBuyer> {
     const row = await this.prisma.listing.findUnique({

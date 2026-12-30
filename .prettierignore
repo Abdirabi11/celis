@@ -8,3 +8,6 @@ docs/blueprint
 apps/api/src/generated
 apps/api/prisma/migrations
 apps/api/openapi.json
+next-env.d.ts
+test-results
+playwright-report

@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = {
   twoFactorVerified: 'staff.two_factor_verified',
   twoFactorDisabled: 'staff.two_factor_disabled',
   caseClaimed: 'moderation.case_claimed',
+  caseReleased: 'moderation.case_released',
   caseClosed: 'moderation.case_closed',
   listingDecided: 'moderation.listing_decided',
   userStatusChanged: 'moderation.user_status_changed',

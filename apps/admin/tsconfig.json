@@ -2,7 +2,17 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "@celis/config/tsconfig/nextjs.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "*.mts"]
+  "include": [
+    "next-env.d.ts",
+    "*.ts",
+    "*.mts",
+    "src",
+    "e2e",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
 }

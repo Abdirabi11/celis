@@ -27,3 +27,7 @@ apps/api/src/generated/
 docs/
 
 .history/
+
+# Playwright
+test-results/
+playwright-report/

@@ -17,10 +17,12 @@ import {
   BannedTermSchema,
   LEGAL_VERSIONS,
   ListingDecisionResultSchema,
+  ListingReviewSchema,
   ListingSchema,
   MODERATION_REASON_CODES,
   ModerationQueueSchema,
   OtpVerifyResponseSchema,
+  ReportGroupPageSchema,
   ReportSchema,
   SlaMetricsSchema,
   VARIANT_NAMES,
@@ -40,6 +42,7 @@ import { runSeed } from '../src/db/seed/run.js';
 import { UserStatusService } from '../src/modules/admin/index.js';
 import { SmsRouter } from '../src/modules/auth/index.js';
 import { ListingEventsService } from '../src/modules/listings/index.js';
+import { hashBands } from '../src/modules/media/index.js';
 import { buildOpenApiDocument } from '../src/openapi/document.js';
 import { WorkerModule } from '../src/worker.module.js';
 
@@ -295,9 +298,12 @@ describe('who may do what', () => {
     ['POST', '/admin/2fa/disable', 'moderator'],
     ['GET', '/admin/queue', 'moderator'],
     ['POST', '/admin/cases/{id}/claim', 'moderator'],
+    ['POST', '/admin/cases/{id}/release', 'moderator'],
     ['POST', '/admin/cases/{id}/close', 'moderator'],
+    ['GET', '/admin/listings/{id}', 'moderator'],
     ['POST', '/admin/listings/{id}/decision', 'moderator'],
     ['GET', '/admin/reports', 'moderator'],
+    ['GET', '/admin/reports/groups', 'moderator'],
     ['POST', '/admin/reports/{id}/resolve', 'moderator'],
     ['POST', '/admin/appeals/{id}/decision', 'moderator'],
     ['GET', '/admin/metrics/sla', 'moderator'],
@@ -511,7 +517,10 @@ describe('queue', () => {
 
     const page = await queue('limit=2');
     expect(page.cases.map((item) => item.id)).toEqual([a, b]);
-    expect(await ids(`limit=2&cursor=${page.nextCursor ?? ''}`)).toEqual([c]);
+    expect(page.total).toBe(3);
+    const rest = await queue(`limit=2&cursor=${page.nextCursor ?? ''}`);
+    expect(rest).toMatchObject({ cases: [{ id: c }], nextCursor: null, total: 3 });
+    expect((await queue('city=hargeisa')).total).toBe(1);
     expect(await ids('city=mogadishu')).toEqual([a, b]);
     expect(await ids(`city=${hargeisa.id.toUpperCase()}`)).toEqual([c]);
     const phones = await prisma.category.findUniqueOrThrow({ where: { slug: 'smartphones' } });
@@ -563,6 +572,38 @@ describe('queue', () => {
     expect((await auditOf(winner, 'moderation.case_claimed')).length).toBeGreaterThan(0);
   });
 
+  it('gives a skipped case back', async () => {
+    const { caseId } = await pending(await signUp());
+    const path = `/admin/cases/${caseId}`;
+    await ok(call(moderator, 'POST', `${path}/claim`));
+    const [claimed] = (await queue('limit=100')).cases.filter((c) => c.id === caseId);
+    expect(claimed?.claim?.moderatorId).toBe(moderator.id);
+    // Somebody else cannot take it away like this.
+    await ok(call(colleague, 'POST', `${path}/release`), 204);
+    expect(failure(await call(colleague, 'POST', `${path}/claim`))).toEqual([409, 'CASE_CLAIMED']);
+    await ok(call(moderator, 'POST', `${path}/release`), 204);
+    await ok(call(moderator, 'POST', `${path}/release`), 204);
+    expect(await caseRow(caseId)).toMatchObject({ assignedTo: null, assignedUntil: null });
+    await ok(call(colleague, 'POST', `${path}/claim`));
+    expect(await actionsOf(caseId)).toEqual(['claim', 'release', 'claim']);
+    expect((await auditOf(moderator, 'moderation.case_released'))[0]?.entityId).toBe(caseId);
+  });
+
+  it('leaves out appeals that another moderator has to decide', async () => {
+    const seller = await signUp();
+    const listingId = await list(seller);
+    await remove(moderator, listingId);
+    const { id } = await appealed(seller, listingId);
+    const appeals = async (by: User, query = '') =>
+      (await queue(`source=appeal&limit=100${query}`, by)).cases.filter((c) => c.appeal?.id === id);
+    expect((await appeals(moderator))[0]?.appeal).toMatchObject({
+      isOwnDecision: true,
+      decision: { action: 'remove', reasonCode: 'counterfeit' },
+    });
+    expect(await appeals(moderator, '&decidableByMe=true')).toEqual([]);
+    expect(await appeals(colleague, '&decidableByMe=true')).toHaveLength(1);
+  });
+
   it('closes cases about photos and people, but not about listings', async () => {
     const owner = await signUp();
     const close = (id: string) =>
@@ -586,6 +627,118 @@ describe('queue', () => {
     });
     expect(await actionsOf(photo.id)).toEqual(['dismiss']);
     expect((await auditOf(moderator, 'moderation.case_closed'))[0]?.entityId).toBe(photo.id);
+  });
+});
+
+describe('review', () => {
+  const review = async (listingId: string, by = moderator) =>
+    ListingReviewSchema.parse((await ok(call(by, 'GET', `/admin/listings/${listingId}`))).json());
+
+  it('shows the case, banned terms, the seller and the history', async () => {
+    const pattern = `zz${randomBytes(4).toString('hex')}`;
+    await prisma.bannedTerm.create({ data: { locale: 'en', pattern, action: 'review' } });
+    const seller = await signUp();
+    const other = await list(seller);
+    const linked = await signUp({ deviceId: seller.deviceId });
+    const description = `Solid wood.\n\nWith a ${pattern.toUpperCase()} inside.`;
+    const { listingId, caseId } = await pending(seller, { description });
+    await decided(moderator, listingId, { decision: 'approve', note: 'Looks fine' });
+    await report(await signUp(), listingId);
+
+    const result = await review(listingId);
+    expect(result.listing).toMatchObject({ id: listingId, owner: { contactInfoRemoved: false } });
+    expect(result.case).toMatchObject({ source: 'report', details: { reports: { scam: 1 } } });
+    expect(result.case?.id).not.toBe(caseId);
+    const [term] = result.terms;
+    expect(term).toMatchObject({ field: 'description', pattern, action: 'review' });
+    expect(description.slice(term?.start, term?.end)).toBe(pattern.toUpperCase());
+    expect(result.seller).toMatchObject({
+      id: seller.id,
+      strikes: 0,
+      locale: 'so',
+      trustTier: 'established',
+      listingCounts: { active: 2 },
+      otherListings: [{ id: other }],
+      linkedAccounts: [{ id: linked.id, sharedDevices: 1 }],
+    });
+    expect(result.history.map(({ kind, event }) => `${kind} ${event}`)).toEqual([
+      'report reported',
+      'action approve',
+      'status active',
+      'status pending_review',
+    ]);
+    expect(result.history[1]).toMatchObject({
+      note: 'Looks fine',
+      actor: { id: moderator.id, isSeller: false },
+    });
+    expect(result.history[3]?.actor).toMatchObject({ id: seller.id, isSeller: true });
+  });
+
+  it('compares prices with the category, once there are enough', async () => {
+    const seller = await signUp();
+    const category = await prisma.category.create({
+      data: { slug: `c-${randomBytes(4).toString('hex')}` },
+    });
+    const own = { categoryId: category.id };
+    const { listingId } = await pending(seller, { ...own, priceMinor: 100n });
+    for (const price of [1, 2, 3, 4]) {
+      await list(seller, { ...own, priceMinor: BigInt(price * 1_000) });
+    }
+    expect((await review(listingId)).priceRange).toBeNull();
+    await list(seller, { ...own, priceMinor: 5_000n });
+    await list(seller, { ...own, priceMinor: 900_000n, status: 'expired' });
+    expect((await review(listingId)).priceRange).toEqual({
+      count: 5,
+      lowMinor: 1_000,
+      medianMinor: 3_000,
+      highMinor: 5_000,
+    });
+  });
+
+  it('puts look-alikes side by side', async () => {
+    const [seller, thief, stranger] = [await signUp(), await signUp(), await signUp()];
+    const photoOf = async (listingId: string) =>
+      (
+        await prisma.listingMedia.findFirstOrThrow({
+          where: { listingId },
+          include: { media: true },
+        })
+      ).media;
+    /** Gives the listing's photo this hash. */
+    const setHash = async (listingId: string, phash: string) => {
+      await prisma.media.update({ where: { id: (await photoOf(listingId)).id }, data: { phash } });
+      await prisma.listing.update({
+        where: { id: listingId },
+        data: { imagePhashSet: [phash], imagePhashBands: hashBands(phash) },
+      });
+    };
+    const original = await list(seller);
+    await setHash(original, '0f0f0f0f0f0f0f0f');
+    const { listingId } = await pending(thief, { contentHash: 'same' });
+    await setHash(listingId, '0f0f0f0f0f0f0f0c');
+    // The same words at another seller mean nothing; on the same account they do.
+    await list(stranger, { contentHash: 'same' });
+    const repeated = await list(thief, { contentHash: 'same' });
+
+    const { matches } = await review(listingId);
+    expect(matches.map((match) => match.listing.id)).toEqual([original, repeated]);
+    expect(matches[0]).toMatchObject({
+      seller: { id: seller.id },
+      isSameText: false,
+      photos: [{ mediaId: (await photoOf(listingId)).id, distance: 2 }],
+    });
+    expect(matches[1]).toMatchObject({ isSameText: true, photos: [] });
+  });
+
+  it('shows the open appeal first', async () => {
+    const seller = await signUp();
+    const listingId = await list(seller);
+    await remove(moderator, listingId);
+    const { id } = await appealed(seller, listingId);
+    expect((await review(listingId, colleague)).case).toMatchObject({
+      source: 'appeal',
+      appeal: { id, isOwnDecision: false },
+    });
   });
 });
 
@@ -717,6 +870,11 @@ describe('strikes', () => {
 
     const second = await remove(moderator, await list(seller));
     expect(second.seller).toEqual({ id: seller.id, status: 'limited', strikes: 2 });
+    const profile = await ok(call(moderator, 'GET', `/admin/users/${seller.id}`));
+    expect(AdminUserSchema.parse(profile.json()).strikeHistory).toMatchObject([
+      { caseId: second.caseId, reasonCode: 'counterfeit', revokedAt: null },
+      { caseId: first.caseId },
+    ]);
     const frozen = await userRow(seller);
     expect(((frozen.statusUntil?.getTime() ?? 0) - Date.now()) / DAY).toBeCloseTo(7, 2);
     const draft = await list(seller, { status: 'draft' });
@@ -826,7 +984,11 @@ describe('user administration', () => {
     });
     expect(view.history.map((h) => h.action)).toEqual(['unban', 'ban', 'suspend', 'limit']);
     expect(view.history.at(-1)).toMatchObject({ note: 'Insults', actorId: moderator.id });
+    expect(view).toMatchObject({ locale: 'so', reportsFiled: [], strikeHistory: [] });
+    expect(view.sessions).toMatchObject([{ platform: 'web' }]);
+    // No numbers and no addresses.
     expect(JSON.stringify(view)).not.toContain(user.phone);
+    expect(JSON.stringify(view)).not.toContain('127.0.0.1');
     const log = await prisma.auditLog.findMany({
       where: { action: 'moderation.user_status_changed', entityId: user.id },
       orderBy: { id: 'asc' },
@@ -880,6 +1042,49 @@ describe('user administration', () => {
 describe('reports inbox', () => {
   const resolve = (by: User, id: string, resolution: string) =>
     call(by, 'POST', `/admin/reports/${id}/resolve`, { resolution });
+
+  it('groups open reports by target, with the record of each reporter', async () => {
+    await prisma.report.updateMany({ where: { status: 'open' }, data: { status: 'dismissed' } });
+    const [seller, regular, novice] = [await signUp(), await signUp(), await signUp()];
+    const [one, two] = [await list(seller), await list(seller)];
+    const earlier = await report(regular, one);
+    await ok(resolve(colleague, earlier.id, 'actioned'));
+    await report(regular, two);
+    await report(novice, seller.id, 'user');
+    await report(novice, two);
+
+    const groups = async (query: string) =>
+      ReportGroupPageSchema.parse(
+        (await ok(call(moderator, 'GET', `/admin/reports/groups?${query}`))).json(),
+      );
+    const page = await groups('limit=1');
+    expect(page.groups).toMatchObject([
+      {
+        targetType: 'listing',
+        targetId: two,
+        openCount: 2,
+        reasons: { scam: 2 },
+        listing: { id: two, status: 'active' },
+        owner: { id: seller.id },
+        reports: [
+          { reporter: { id: regular.id, reportsActioned: 1, reportsDismissed: 0 } },
+          { reporter: { id: novice.id, reportsActioned: 0, reportsDismissed: 0 } },
+        ],
+      },
+    ]);
+    const next = await groups(`limit=1&cursor=${page.nextCursor ?? ''}`);
+    expect(next).toMatchObject({
+      groups: [{ targetType: 'user', targetId: seller.id, listing: null, openCount: 1 }],
+      nextCursor: null,
+    });
+    expect((await groups('targetType=user')).groups).toHaveLength(1);
+    expect((await groups('reason=sold')).groups).toEqual([]);
+
+    const filed = AdminUserSchema.parse(
+      (await ok(call(moderator, 'GET', `/admin/users/${regular.id}`))).json(),
+    );
+    expect(filed.reportsFiled.map((r) => r.status)).toEqual(['open', 'actioned']);
+  });
 
   it('lists open reports and answers them one by one', async () => {
     const [target, a, b] = [await signUp(), await signUp(), await signUp()];

@@ -13,8 +13,11 @@ import {
   ErrorResponseSchema,
   ListingDecisionBodySchema,
   ListingDecisionResultSchema,
+  ListingReviewSchema,
   ModerationQueueSchema,
   QueueQuerySchema,
+  ReportGroupPageSchema,
+  ReportGroupsQuerySchema,
   ResolveReportBodySchema,
   SlaMetricsSchema,
   SlaQuerySchema,
@@ -29,8 +32,11 @@ import type {
   CloseCaseBody,
   ListingDecisionBody,
   ListingDecisionResult,
+  ListingReview,
   ModerationQueue,
   QueueQuery,
+  ReportGroupPage,
+  ReportGroupsQuery,
   ResolveReportBody,
   SlaMetrics,
   SlaQuery,
@@ -41,7 +47,9 @@ import { CurrentStaff, StaffOnly } from '../../common/auth/staff.js';
 import { AppealsService } from './appeals/appeals.service.js';
 import { CasesService } from './cases/cases.service.js';
 import { ListingDecisionsService } from './decisions/listing-decisions.service.js';
+import { ReportGroupsService } from './reports/report-groups.service.js';
 import { ReportResolutionService } from './reports/report-resolution.service.js';
+import { ListingReviewService } from './review/listing-review.service.js';
 import { SlaService } from './sla/sla.service.js';
 
 import type { StaffActor } from '../../common/auth/staff.js';
@@ -61,7 +69,9 @@ export class ModerationAdminController {
   constructor(
     private readonly cases: CasesService,
     private readonly decisions: ListingDecisionsService,
+    private readonly reviews: ListingReviewService,
     private readonly reports: ReportResolutionService,
+    private readonly reportGroups: ReportGroupsService,
     private readonly appeals: AppealsService,
     private readonly sla: SlaService,
   ) {}
@@ -89,6 +99,18 @@ export class ModerationAdminController {
     return this.cases.claim(staff, id);
   }
 
+  @Post('cases/:id/release')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Give a case back that you claimed. Safe to repeat' })
+  @ApiResponse({ status: 204, description: 'Free, or claimed by somebody else' })
+  @ApiResponse(NOT_FOUND)
+  release(
+    @CurrentStaff() staff: StaffActor,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ): Promise<void> {
+    return this.cases.release(staff, id);
+  }
+
   @Post('cases/:id/close')
   @HttpCode(204)
   @ApiOperation({
@@ -104,6 +126,21 @@ export class ModerationAdminController {
     @Body({ schema: CloseCaseBodySchema }) { note }: CloseCaseBody,
   ): Promise<void> {
     return this.cases.close(staff, id, note);
+  }
+
+  @Get('listings/:id')
+  @ApiOperation({
+    summary: 'A listing with everything needed to decide about it',
+    description:
+      'Its open case, banned terms in the text, usual prices, the seller, look-alikes and what happened before.',
+  })
+  @ApiResponse({ status: 200, standardSchema: ListingReviewSchema })
+  @ApiResponse(NOT_FOUND)
+  review(
+    @CurrentStaff() staff: StaffActor,
+    @Param('id', { schema: z.uuid() }) id: string,
+  ): Promise<ListingReview> {
+    return this.reviews.get(id, staff.id);
   }
 
   @Post('listings/:id/decision')
@@ -131,6 +168,17 @@ export class ModerationAdminController {
     @Query({ schema: AdminReportsQuerySchema }) query: AdminReportsQuery,
   ): Promise<AdminReportPage> {
     return this.reports.list(query);
+  }
+
+  @Get('reports/groups')
+  @ApiOperation({
+    summary: 'Open reports by listing or person, with how reliable the reporters are',
+  })
+  @ApiResponse({ status: 200, standardSchema: ReportGroupPageSchema })
+  listReportGroups(
+    @Query({ schema: ReportGroupsQuerySchema }) query: ReportGroupsQuery,
+  ): Promise<ReportGroupPage> {
+    return this.reportGroups.list(query);
   }
 
   @Post('reports/:id/resolve')

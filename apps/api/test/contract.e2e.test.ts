@@ -188,6 +188,7 @@ describe('answers that no feature test asks for', () => {
     '/v1/me/reports?cursor=1',
     '/v1/me/notifications?limit=0',
     '/v1/admin/reports?status=lost',
+    '/v1/admin/reports/groups?reason=lost',
     '/v1/admin/metrics/sla?days=32',
     '/v1/admin/banned-terms?locale=fr',
   ])('GET %s: 400', async (path) => {
@@ -196,6 +197,7 @@ describe('answers that no feature test asks for', () => {
 
   const [note, reasonCode] = ['Checked by phone.', 'scam_suspected'];
   it.each<[Method, string, object]>([
+    ['POST', 'cases/{id}/release', {}],
     ['POST', 'cases/{id}/close', { note }],
     ['POST', 'appeals/{id}/decision', { decision: 'accept', note }],
     ['POST', 'users/{id}/limit', { reasonCode, days: 3 }],

@@ -82,7 +82,7 @@ export interface paths {
     put?: never;
     /**
      * Email a sign-in link (single use, 15 minutes)
-     * @description Same 202 response whether or not the address has an account. Limits: 1/60 s, 5/hour, 10/day per address and per device, plus a per-IP ceiling. The link opens MAGIC_LINK_URL with `#token=…&purpose=login`.
+     * @description Same 202 response whether or not the address has an account. Limits: 1/60 s, 5/hour, 10/day per address and per device, plus a per-IP ceiling. The link opens MAGIC_LINK_URL (ADMIN_MAGIC_LINK_URL for `app: admin`) with `#token=…&purpose=login`.
      */
     post: operations['AuthController_requestMagicLink'];
     delete?: never;
@@ -879,6 +879,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/cases/{id}/release': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Give a case back that you claimed. Safe to repeat */
+    post: operations['ModerationAdminController_release'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/admin/cases/{id}/close': {
     parameters: {
       query?: never;
@@ -893,6 +910,26 @@ export interface paths {
      * @description Open reports about the user are dismissed. Listings and appeals need a decision.
      */
     post: operations['ModerationAdminController_close'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/listings/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A listing with everything needed to decide about it
+     * @description Its open case, banned terms in the text, usual prices, the seller, look-alikes and what happened before.
+     */
+    get: operations['ModerationAdminController_review'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -928,6 +965,23 @@ export interface paths {
     };
     /** Reports by users, oldest first */
     get: operations['ModerationAdminController_listReports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/reports/groups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Open reports by listing or person, with how reliable the reporters are */
+    get: operations['ModerationAdminController_listReportGroups'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1318,6 +1372,11 @@ export interface components {
        * @enum {string}
        */
       locale?: 'so' | 'en' | 'ar';
+      /**
+       * @default web
+       * @enum {string}
+       */
+      app?: 'web' | 'admin';
     };
     EmailVerifyBody: {
       token: string;
@@ -2108,6 +2167,7 @@ export interface components {
       cases: components['schemas']['ModerationCase'][];
       /** Format: uuid */
       nextCursor: string | null;
+      total: number;
     };
     ModerationCase: {
       /** Format: uuid */
@@ -2127,6 +2187,7 @@ export interface components {
       claim: {
         /** Format: uuid */
         moderatorId: string;
+        moderatorName: string | null;
         /** Format: date-time */
         until: string;
       } | null;
@@ -2159,6 +2220,12 @@ export interface components {
         id: string;
         message: string;
         isOwnDecision: boolean;
+        decision: {
+          action: string;
+          reasonCode: string | null;
+          /** Format: date-time */
+          decidedAt: string;
+        } | null;
       } | null;
     };
     CaseClaim: {
@@ -2169,6 +2236,128 @@ export interface components {
     };
     CloseCaseBody: {
       note: string;
+    };
+    ListingReview: {
+      listing: components['schemas']['Listing'];
+      case: components['schemas']['ModerationCase'] | null;
+      terms: {
+        field: string;
+        start: number;
+        end: number;
+        pattern: string;
+        /** @enum {string} */
+        action: 'block' | 'review';
+      }[];
+      priceRange: {
+        count: number;
+        lowMinor: number;
+        medianMinor: number;
+        highMinor: number;
+      } | null;
+      seller: {
+        /** Format: uuid */
+        id: string;
+        displayName: string | null;
+        /** @enum {string} */
+        status: 'active' | 'limited' | 'suspended' | 'banned' | 'deleted';
+        trustScore: number;
+        strikes: number;
+        /** @enum {string} */
+        role: 'user' | 'pro' | 'moderator' | 'senior_moderator' | 'admin';
+        /** @enum {string} */
+        locale: 'so' | 'en' | 'ar';
+        /** @enum {string} */
+        trustTier: 'new' | 'established' | 'pro';
+        /** Format: date-time */
+        createdAt: string;
+        listingCounts: {
+          [key: string]: number;
+        };
+        otherListings: {
+          /** Format: uuid */
+          id: string;
+          title: string;
+          /** @enum {string} */
+          status:
+            'draft' | 'pending_review' | 'active' | 'rejected' | 'sold' | 'expired' | 'removed';
+          priceMinor: number;
+          currency: string;
+          /** Format: uri */
+          image: string | null;
+          /** Format: date-time */
+          createdAt: string;
+        }[];
+        linkedAccounts: {
+          /** Format: uuid */
+          id: string;
+          displayName: string | null;
+          /** @enum {string} */
+          status: 'active' | 'limited' | 'suspended' | 'banned' | 'deleted';
+          trustScore: number;
+          strikes: number;
+          sharedDevices: number;
+        }[];
+      };
+      matches: {
+        listing: {
+          /** Format: uuid */
+          id: string;
+          title: string;
+          /** @enum {string} */
+          status:
+            'draft' | 'pending_review' | 'active' | 'rejected' | 'sold' | 'expired' | 'removed';
+          priceMinor: number;
+          currency: string;
+          /** Format: uri */
+          image: string | null;
+        };
+        seller: {
+          /** Format: uuid */
+          id: string;
+          displayName: string | null;
+          /** @enum {string} */
+          status: 'active' | 'limited' | 'suspended' | 'banned' | 'deleted';
+          trustScore: number;
+          strikes: number;
+        };
+        isSameText: boolean;
+        photos: {
+          /** Format: uuid */
+          mediaId: string;
+          /** Format: uri */
+          image: string;
+          /** Format: uri */
+          matchImage: string;
+          distance: number;
+        }[];
+      }[];
+      history: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        kind: 'status' | 'action' | 'report';
+        /** Format: date-time */
+        at: string;
+        actor: {
+          /** Format: uuid */
+          id: string;
+          displayName: string | null;
+          isSeller: boolean;
+        } | null;
+        event: string;
+        /** @enum {string|null} */
+        from:
+          | 'draft'
+          | 'pending_review'
+          | 'active'
+          | 'rejected'
+          | 'sold'
+          | 'expired'
+          | 'removed'
+          | null;
+        reason: string | null;
+        note: string | null;
+      }[];
     };
     ListingDecisionBody: {
       /** @enum {string} */
@@ -2228,6 +2417,80 @@ export interface components {
       /** Format: date-time */
       handledAt: string | null;
     };
+    ReportGroupPage: {
+      groups: components['schemas']['ReportGroup'][];
+      /** Format: uuid */
+      nextCursor: string | null;
+    };
+    ReportGroup: {
+      /** @enum {string} */
+      targetType: 'listing' | 'user';
+      /** Format: uuid */
+      targetId: string;
+      openCount: number;
+      reasons: {
+        [key: string]: number;
+      };
+      /** Format: date-time */
+      since: string;
+      listing: {
+        /** Format: uuid */
+        id: string;
+        title: string;
+        /** @enum {string} */
+        status: 'draft' | 'pending_review' | 'active' | 'rejected' | 'sold' | 'expired' | 'removed';
+        priceMinor: number;
+        currency: string;
+        /** Format: uuid */
+        categoryId: string;
+        /** Format: uuid */
+        cityId: string;
+        /** Format: uri */
+        image: string | null;
+      } | null;
+      owner: {
+        /** Format: uuid */
+        id: string;
+        displayName: string | null;
+        /** @enum {string} */
+        status: 'active' | 'limited' | 'suspended' | 'banned' | 'deleted';
+        trustScore: number;
+        strikes: number;
+      } | null;
+      reports: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        targetType: 'listing' | 'user';
+        /** Format: uuid */
+        targetId: string;
+        /** @enum {string} */
+        reason:
+          'prohibited' | 'scam' | 'wrong_category' | 'duplicate' | 'offensive' | 'sold' | 'other';
+        details: string | null;
+        /** @enum {string} */
+        status: 'open' | 'actioned' | 'dismissed';
+        /** Format: uuid */
+        reporterId: string;
+        /** Format: uuid */
+        caseId: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        /** Format: date-time */
+        handledAt: string | null;
+        reporter: {
+          /** Format: uuid */
+          id: string;
+          displayName: string | null;
+          /** @enum {string} */
+          status: 'active' | 'limited' | 'suspended' | 'banned' | 'deleted';
+          trustScore: number;
+          strikes: number;
+          reportsActioned: number;
+          reportsDismissed: number;
+        };
+      }[];
+    };
     ResolveReportBody: {
       /** @enum {string} */
       resolution: 'actioned' | 'dismissed';
@@ -2283,6 +2546,8 @@ export interface components {
       /** @enum {string} */
       role: 'user' | 'pro' | 'moderator' | 'senior_moderator' | 'admin';
       /** @enum {string} */
+      locale: 'so' | 'en' | 'ar';
+      /** @enum {string} */
       trustTier: 'new' | 'established' | 'pro';
       /** Format: date-time */
       statusUntil: string | null;
@@ -2329,6 +2594,50 @@ export interface components {
         handledAt: string | null;
       }[];
       reportsFiledCount: number;
+      reportsFiled: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        targetType: 'listing' | 'user';
+        /** Format: uuid */
+        targetId: string;
+        /** @enum {string} */
+        reason:
+          'prohibited' | 'scam' | 'wrong_category' | 'duplicate' | 'offensive' | 'sold' | 'other';
+        details: string | null;
+        /** @enum {string} */
+        status: 'open' | 'actioned' | 'dismissed';
+        /** Format: uuid */
+        reporterId: string;
+        /** Format: uuid */
+        caseId: string | null;
+        /** Format: date-time */
+        createdAt: string;
+        /** Format: date-time */
+        handledAt: string | null;
+      }[];
+      strikeHistory: {
+        /** Format: uuid */
+        id: string;
+        /** Format: uuid */
+        caseId: string;
+        reasonCode: string;
+        /** Format: date-time */
+        createdAt: string;
+        /** Format: date-time */
+        revokedAt: string | null;
+      }[];
+      sessions: {
+        /** Format: uuid */
+        id: string;
+        /** @enum {string} */
+        platform: 'android' | 'ios' | 'web';
+        appVersion: string | null;
+        /** Format: date-time */
+        signedInAt: string;
+        /** Format: date-time */
+        lastActiveAt: string;
+      }[];
       history: {
         /** Format: uuid */
         caseId: string;
@@ -2341,6 +2650,7 @@ export interface components {
         note: string | null;
         /** Format: uuid */
         actorId: string | null;
+        actorName: string | null;
         /** Format: date-time */
         createdAt: string;
       }[];
@@ -4546,6 +4856,7 @@ export interface operations {
         source?: 'auto' | 'report' | 'new_user' | 'keyword' | 'appeal' | 'staff';
         minAgeMinutes?: number;
         minPriority?: number;
+        decidableByMe?: 'true' | 'false';
         cursor?: string;
         limit?: number;
       };
@@ -4637,6 +4948,51 @@ export interface operations {
       };
     };
   };
+  ModerationAdminController_release: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Free, or claimed by somebody else */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   ModerationAdminController_close: {
     parameters: {
       query?: never;
@@ -4686,6 +5042,52 @@ export interface operations {
       };
       /** @description CASE_CLAIMED, CONFLICT */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ListingReview'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -4776,6 +5178,48 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminReportPage'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  ModerationAdminController_listReportGroups: {
+    parameters: {
+      query?: {
+        targetType?: 'listing' | 'user';
+        reason?:
+          'prohibited' | 'scam' | 'wrong_category' | 'duplicate' | 'offensive' | 'sold' | 'other';
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportGroupPage'];
         };
       };
       401: {

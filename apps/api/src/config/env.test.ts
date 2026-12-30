@@ -28,6 +28,7 @@ const EMAIL_PRODUCTION = {
   RESEND_API_KEY: 're_test',
   EMAIL_FROM: 'Celis <login@celis.so>',
   MAGIC_LINK_URL: 'https://celis.so/auth/email',
+  ADMIN_MAGIC_LINK_URL: 'https://admin.celis.so/login/email',
   WEB_BASE_URL: 'https://celis.so/',
   MEDIA_PUBLIC_BASE_URL: 'https://cdn.celis.so',
 };
@@ -164,6 +165,7 @@ describe('loadConfig', () => {
       expect.stringMatching(/^SMS providers: configure at least one/),
       'Email provider: set RESEND_API_KEY and EMAIL_FROM in production',
       'MAGIC_LINK_URL: must be an https URL in production',
+      'ADMIN_MAGIC_LINK_URL: must be an https URL in production',
     ]);
     const config = loadConfig({
       ...valid,

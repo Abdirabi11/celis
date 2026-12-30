@@ -18,11 +18,11 @@ import { PrismaService } from '../../../infra/prisma/prisma.service.js';
 import { InjectRedis } from '../../../infra/redis/redis.module.js';
 
 import { compileRestrictedRegex } from './restricted-regex.js';
-import { createTermMatcher, normalizeText } from './term-matcher.js';
+import { createTermLocator, createTermMatcher, normalizeText } from './term-matcher.js';
 
 import type { StaffActor } from '../../../common/auth/staff.js';
 import type { BannedTerm } from '../../../generated/prisma/client.js';
-import type { Term, TermMatcher } from './term-matcher.js';
+import type { Term, TermMatcher, TermPosition } from './term-matcher.js';
 
 const CACHE_MS = 60_000;
 /** Counts changes. Every API process compares it with the version of its own copy. */
@@ -66,6 +66,20 @@ export class BannedTermsService {
     const matcher = createTermMatcher(terms);
     this.cache = { matcher, version: version ?? null, expiresAt: now + CACHE_MS };
     return matcher;
+  }
+
+  /** For the review page. Rare enough to read the list each time. */
+  async locate<Field extends string>(
+    texts: readonly { field: Field; text: string }[],
+  ): Promise<(TermPosition & { field: Field })[]> {
+    const find = createTermLocator(
+      await this.prisma.bannedTerm.findMany({
+        select: { kind: true, pattern: true, action: true },
+      }),
+    );
+    return texts.flatMap(({ field, text }) =>
+      find(text).map((position) => ({ field, ...position })),
+    );
   }
 
   async list({ locale, q, cursor, limit }: BannedTermsQuery): Promise<BannedTermPage> {

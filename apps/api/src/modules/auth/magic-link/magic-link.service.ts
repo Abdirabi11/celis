@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { ERROR_CODES, MAGIC_LINK_TTL_SEC, OTP_RESEND_AFTER_SEC } from '@celis/contracts';
-import type { ApiLocale, OtpRequestAccepted } from '@celis/contracts';
+import type { ApiLocale, MagicLinkApp, OtpRequestAccepted } from '@celis/contracts';
 import { magicLinkEmail } from '@celis/i18n';
 
 import { AppError } from '../../../common/errors/app-error.js';
@@ -48,7 +48,7 @@ export class MagicLinkService {
   /** Sends a link. `email` is already normalised (EmailInputSchema). Same answer for any address. */
   async request(
     email: string,
-    options: { target: VerificationTarget; locale: ApiLocale },
+    options: { target: VerificationTarget; locale: ApiLocale; app?: MagicLinkApp },
     context: RequestContext,
   ): Promise<OtpRequestAccepted> {
     const rateKey = identityRateKey(this.config.auth.otpHmacSecret, email);
@@ -83,7 +83,7 @@ export class MagicLinkService {
 
     const { purpose } = options.target;
     const content = magicLinkEmail(options.locale, purpose, {
-      url: magicLinkUrl(this.config.email.magicLinkUrl, token, purpose),
+      url: magicLinkUrl(this.config.email.magicLinkUrls[options.app ?? 'web'], token, purpose),
       ttlMinutes: MAGIC_LINK_TTL_SEC / 60,
     });
     try {

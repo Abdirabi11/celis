@@ -63,6 +63,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Browser for the admin app's tests
+        run: pnpm --filter @celis/admin exec playwright install --with-deps chromium
+
       # Starts its own Postgres, Redis, Meilisearch and MinIO (Testcontainers). A full
       # run also fails when an endpoint has no test for one of its error cases.
       - name: E2E tests

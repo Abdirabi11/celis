@@ -2,6 +2,8 @@ import { isIP } from 'node:net';
 
 import { z } from 'zod';
 
+import type { MagicLinkApp } from '@celis/contracts';
+
 import { parseServiceAccount } from './service-account.js';
 import { parseSigningKey } from './signing-key.js';
 
@@ -183,6 +185,8 @@ export const EnvSchema = z.object({
   WEB_BASE_URL: url(['https:', 'http:']).default('http://localhost:3001'),
   /** Page that opens magic links. The token is added in the URL fragment. */
   MAGIC_LINK_URL: url(['https:', 'http:']).default('http://localhost:3001/auth/email'),
+  /** The same for staff who sign in to the admin app. */
+  ADMIN_MAGIC_LINK_URL: url(['https:', 'http:']).default('http://localhost:3002/login/email'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -280,7 +284,8 @@ export interface EmailConfig {
   timeoutMs: number;
   /** null when RESEND_API_KEY or EMAIL_FROM is missing. */
   resend: { apiKey: string; from: string } | null;
-  magicLinkUrl: string;
+  /** Page that opens sign-in links, by app. */
+  magicLinkUrls: Record<MagicLinkApp, string>;
 }
 
 export interface PushConfig {
@@ -421,7 +426,7 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
       env.RESEND_API_KEY && env.EMAIL_FROM
         ? { apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM }
         : null,
-    magicLinkUrl: env.MAGIC_LINK_URL,
+    magicLinkUrls: { web: env.MAGIC_LINK_URL, admin: env.ADMIN_MAGIC_LINK_URL },
   };
   const safetyHttp =
     env.IMAGE_SAFETY_PROVIDER === 'http' && env.IMAGE_SAFETY_URL && env.IMAGE_SAFETY_API_KEY
@@ -463,8 +468,11 @@ export function loadConfig(source: NodeJS.ProcessEnv): AppConfig {
     if (!email.resend) {
       problems.push('Email provider: set RESEND_API_KEY and EMAIL_FROM in production');
     }
-    if (!email.magicLinkUrl.startsWith('https://')) {
+    if (!email.magicLinkUrls.web.startsWith('https://')) {
       problems.push('MAGIC_LINK_URL: must be an https URL in production');
+    }
+    if (!email.magicLinkUrls.admin.startsWith('https://')) {
+      problems.push('ADMIN_MAGIC_LINK_URL: must be an https URL in production');
     }
   }
   if (problems.length > 0 || !signingKey) throw new EnvValidationError(problems);

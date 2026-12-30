@@ -4,6 +4,7 @@ Regions → cities → districts with so/en/ar names; launch-city flag.
 
 - Blueprint: §1.5, §3.2
 - Endpoints: GET /v1/locations?locale=so|en|ar (public, cached; ADR-0006)
+- Changed by the [catalog-admin](../catalog-admin/README.md) module only
 - After changing any of these tables, call `LocationsService.onChanged()` once the change is committed
 - Tables: regions, cities, districts
 

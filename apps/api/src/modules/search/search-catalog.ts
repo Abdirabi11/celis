@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 
 import type { ApiLocale } from '@celis/contracts';
 
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
+import { ReferenceCache } from '../../infra/reference-cache/reference-cache.js';
 
 import type { AttributeType } from '../../generated/prisma/client.js';
 
@@ -107,21 +108,38 @@ export function buildCatalog(rows: CatalogRows): Catalog {
   };
 }
 
-/** Categories and places, for indexing, filters and card texts. Kept in memory for a minute. */
+/**
+ * Categories and places, for indexing, filters and card texts. Kept in memory until an
+ * admin changes something; for at most a minute, in case Redis cannot tell.
+ */
 @Injectable()
 export class SearchCatalog {
-  private cache: { catalog: Promise<Catalog>; expiresAt: number } | undefined;
+  private cache:
+    { catalog: Promise<Catalog>; version: string | undefined; expiresAt: number } | undefined;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    /** Not in the worker, which reads everything again for each batch. */
+    @Optional() private readonly changes?: ReferenceCache,
+  ) {}
 
-  get(): Promise<Catalog> {
-    if (!this.cache || this.cache.expiresAt <= Date.now()) return this.refresh();
-    return this.cache.catalog;
+  async get(): Promise<Catalog> {
+    // Before the tables: a change in between makes this copy old, never wrongly new.
+    const version = await this.changes?.version();
+    const { cache } = this;
+    if (
+      cache &&
+      cache.expiresAt > Date.now() &&
+      (version === undefined || version === cache.version)
+    ) {
+      return cache.catalog;
+    }
+    return this.refresh(version);
   }
 
   /** Reads everything again now. */
-  refresh(): Promise<Catalog> {
-    const entry = { catalog: this.load(), expiresAt: Date.now() + CACHE_MS };
+  refresh(version?: string): Promise<Catalog> {
+    const entry = { catalog: this.load(), version, expiresAt: Date.now() + CACHE_MS };
     this.cache = entry;
     entry.catalog.catch(() => {
       // Do not keep a failure for a minute.

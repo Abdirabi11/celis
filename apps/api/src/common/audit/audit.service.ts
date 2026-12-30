@@ -1,38 +1,14 @@
 import { Global, Injectable, Module } from '@nestjs/common';
 
+import { AUDIT_ACTIONS } from '@celis/contracts';
+import type { AuditAction } from '@celis/contracts';
+
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 
-/** Stable audit action names. Add new ones; never rename (they are queried by admins). */
-export const AUDIT_ACTIONS = {
-  login: 'auth.login',
-  logout: 'auth.logout',
-  logoutAll: 'auth.logout_all',
-  tokenReuse: 'auth.token_reuse',
-  sessionRevoked: 'auth.session_revoked',
-  identityLinked: 'auth.identity_linked',
-  accountDeleted: 'account.deleted',
-  accountExported: 'account.exported',
-  trustChanged: 'trust.changed',
-  twoFactorSetup: 'staff.two_factor_setup',
-  twoFactorEnabled: 'staff.two_factor_enabled',
-  twoFactorVerified: 'staff.two_factor_verified',
-  twoFactorDisabled: 'staff.two_factor_disabled',
-  caseClaimed: 'moderation.case_claimed',
-  caseReleased: 'moderation.case_released',
-  caseClosed: 'moderation.case_closed',
-  listingDecided: 'moderation.listing_decided',
-  userStatusChanged: 'moderation.user_status_changed',
-  badgeChanged: 'moderation.badge_changed',
-  reportResolved: 'moderation.report_resolved',
-  appealDecided: 'moderation.appeal_decided',
-  termCreated: 'moderation.term_created',
-  termUpdated: 'moderation.term_updated',
-  termDeleted: 'moderation.term_deleted',
-} as const;
-
-export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
+export { AUDIT_ACTIONS };
+export type { AuditAction };
 
 export interface AuditEntry {
   action: AuditAction;

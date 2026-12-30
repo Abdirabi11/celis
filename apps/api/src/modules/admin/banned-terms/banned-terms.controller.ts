@@ -6,15 +6,19 @@ import {
   BannedTermPageSchema,
   BannedTermSchema,
   BannedTermsQuerySchema,
+  BannedTermsTestSchema,
   CreateBannedTermBodySchema,
   ErrorResponseSchema,
+  TestBannedTermsBodySchema,
   UpdateBannedTermBodySchema,
 } from '@celis/contracts';
 import type {
   BannedTerm,
   BannedTermPage,
   BannedTermsQuery,
+  BannedTermsTest,
   CreateBannedTermBody,
+  TestBannedTermsBody,
   UpdateBannedTermBody,
 } from '@celis/contracts';
 
@@ -64,6 +68,18 @@ export class BannedTermsController {
     @Body({ schema: CreateBannedTermBodySchema }) body: CreateBannedTermBody,
   ): Promise<BannedTerm> {
     return this.terms.create(staff, body);
+  }
+
+  @StaffOnly()
+  @Post('test')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Where the terms, or one that is not saved yet, are in a text' })
+  @ApiResponse({ status: 200, standardSchema: BannedTermsTestSchema })
+  @ApiResponse(INVALID)
+  test(
+    @Body({ schema: TestBannedTermsBodySchema }) body: TestBannedTermsBody,
+  ): Promise<BannedTermsTest> {
+    return this.terms.test(body);
   }
 
   @Patch(':id')

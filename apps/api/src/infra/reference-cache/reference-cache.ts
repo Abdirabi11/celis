@@ -66,6 +66,16 @@ export class ReferenceCache {
     await this.redis.incr(generationKey(name));
   }
 
+  /** Counts the changes of all lists, for copies in memory. undefined: Redis cannot tell. */
+  async version(): Promise<string | undefined> {
+    try {
+      const names: ReferenceName[] = ['categories', 'locations'];
+      return (await this.redis.mget(names.map(generationKey))).map((v) => v ?? '0').join('.');
+    } catch {
+      return undefined;
+    }
+  }
+
   private async buildAndStore(
     key: string | null,
     build: () => Promise<unknown>,

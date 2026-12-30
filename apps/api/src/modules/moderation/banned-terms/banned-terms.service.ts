@@ -6,7 +6,9 @@ import type {
   BannedTermPage,
   BannedTerm as BannedTermResponse,
   BannedTermsQuery,
+  BannedTermsTest,
   CreateBannedTermBody,
+  TestBannedTermsBody,
   UpdateBannedTermBody,
   ValidationIssue,
 } from '@celis/contracts';
@@ -80,6 +82,29 @@ export class BannedTermsService {
     return texts.flatMap(({ field, text }) =>
       find(text).map((position) => ({ field, ...position })),
     );
+  }
+
+  /** What the check finds in a text, with the saved terms or with a new one. */
+  async test({ text: input, term }: TestBannedTermsBody): Promise<BannedTermsTest> {
+    // Listings are stored in NFC, and checked like that.
+    const text = input.normalize('NFC');
+    const find = createTermLocator(
+      term
+        ? [{ ...term, pattern: checkedPattern(term), action: 'review' }]
+        : await this.prisma.bannedTerm.findMany({
+            select: { kind: true, pattern: true, action: true },
+          }),
+    );
+    return {
+      text,
+      matches: find(text).map(({ term: { kind, pattern, action }, start, end }) => ({
+        start,
+        end,
+        kind,
+        pattern,
+        action: term ? null : action,
+      })),
+    };
   }
 
   async list({ locale, q, cursor, limit }: BannedTermsQuery): Promise<BannedTermPage> {

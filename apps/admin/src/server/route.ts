@@ -20,8 +20,14 @@ export class RouteError extends Error {
   }
 }
 
-const failure = (status: number, code: string, headers?: HeadersInit) =>
-  NextResponse.json({ error: { code } }, { status, headers });
+const failure = (status: number, code: string, headers?: HeadersInit, details?: unknown) =>
+  NextResponse.json(
+    { error: { code, ...(details === undefined ? {} : { details }) } },
+    { status, headers },
+  );
+
+/** What is in the way, or which field is wrong. Details of other answers stay on the server. */
+const EXPLAINED = new Set(['CONFLICT', 'ATTRIBUTE_IN_USE', 'VALIDATION_FAILED']);
 
 /** SameSite=strict already keeps the cookies out of requests by other sites. This also stops them from
  * signing somebody in, and from other subdomains. */
@@ -33,7 +39,7 @@ function isSameOrigin(request: NextRequest): boolean {
   return new URL(origin).host === request.headers.get('host');
 }
 
-/** Turns errors into `{ error: { code } }`. */
+/** Turns errors into `{ error: { code, details? } }`. */
 async function answer(
   request: NextRequest,
   run: () => Promise<NextResponse>,
@@ -43,11 +49,12 @@ async function answer(
   } catch (error) {
     if (error instanceof RouteError) return failure(error.status, error.code);
     if (error instanceof ApiError && error.status < 500) {
-      const { status, code, retryAfterSec } = error;
+      const { status, code, retryAfterSec, details } = error;
       return failure(
         status,
         code,
         retryAfterSec === undefined ? undefined : { 'retry-after': String(retryAfterSec) },
+        EXPLAINED.has(code) ? details : undefined,
       );
     }
     console.error('Request failed', {
@@ -120,6 +127,16 @@ export function staffPost<Schema extends z.ZodType>(
       const body = await readBody(request, schema);
       return toResponse(await handle(await staffApi(request), await idOf(context), body));
     });
+}
+
+/** Something new, or an action that is not about one thing. */
+export function staffPostNew<Schema extends z.ZodType>(
+  schema: Schema,
+  handle: (api: CelisClient, body: z.infer<Schema>) => Promise<unknown>,
+): (request: NextRequest) => Promise<NextResponse> {
+  return post(schema, async (body, request) =>
+    toResponse(await handle(await staffApi(request), body)),
+  );
 }
 
 export const staffGet =

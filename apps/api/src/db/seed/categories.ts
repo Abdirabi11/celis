@@ -13,19 +13,15 @@ function labelsFor(label: string | LocalizedLabel): LocalizedLabel {
   return typeof label === 'string' ? { so: label, en: label, ar: label } : label;
 }
 
-async function upsertAttributeLabels(
+async function addAttributeLabels(
   db: Db,
   entityType: 'attribute' | 'option',
   entityId: string,
   labels: LocalizedLabel,
 ): Promise<void> {
-  for (const locale of LOCALES) {
-    await db.attributeTranslation.upsert({
-      where: { entityType_entityId_locale: { entityType, entityId, locale } },
-      create: { entityType, entityId, locale, label: labels[locale] },
-      update: { label: labels[locale] },
-    });
-  }
+  await db.attributeTranslation.createMany({
+    data: LOCALES.map((locale) => ({ entityType, entityId, locale, label: labels[locale] })),
+  });
 }
 
 async function seedAttribute(
@@ -43,28 +39,25 @@ async function seedAttribute(
     // Prisma needs JSON input; the schema already guarantees a JSON object.
     validation: (attr.validation ?? undefined) as object | undefined,
   };
-  const { id: attributeId } = await db.categoryAttribute.upsert({
-    where: { categoryId_key: { categoryId, key: attr.key } },
-    create: { categoryId, key: attr.key, ...fields },
-    update: fields,
+  const { id: attributeId } = await db.categoryAttribute.create({
+    data: { categoryId, key: attr.key, ...fields },
     select: { id: true },
   });
-  await upsertAttributeLabels(db, 'attribute', attributeId, attr.label);
+  await addAttributeLabels(db, 'attribute', attributeId, attr.label);
 
   for (const [optionIndex, option] of (attr.options ?? []).entries()) {
-    const { id: optionId } = await db.categoryAttributeOption.upsert({
-      where: { attributeId_valueKey: { attributeId, valueKey: option.key } },
-      create: { attributeId, valueKey: option.key, sortOrder: optionIndex * 10 },
-      update: { sortOrder: optionIndex * 10 },
+    const { id: optionId } = await db.categoryAttributeOption.create({
+      data: { attributeId, valueKey: option.key, sortOrder: optionIndex * 10 },
       select: { id: true },
     });
-    await upsertAttributeLabels(db, 'option', optionId, labelsFor(option.label));
+    await addAttributeLabels(db, 'option', optionId, labelsFor(option.label));
   }
 }
 
 /**
- * Upserts the category tree by slug (parents first), with translations,
- * attributes, options and attribute/option labels.
+ * Adds missing categories by slug (parents first), with translations, attributes,
+ * options and their labels. Existing ones stay as they are, attributes included:
+ * admins edit them in the panel.
  */
 export async function seedCategories(db: Db, file: CategoriesFile): Promise<void> {
   const idsBySlug = new Map<string, string>();
@@ -73,6 +66,14 @@ export async function seedCategories(db: Db, file: CategoriesFile): Promise<void
     const parentId = parent === null ? null : idsBySlug.get(parent.slug);
     if (parentId === undefined) throw new Error(`Parent of ${node.slug} was not seeded`);
 
+    const existing = await db.category.findUnique({
+      where: { slug: node.slug },
+      select: { id: true },
+    });
+    if (existing) {
+      idsBySlug.set(node.slug, existing.id);
+      continue;
+    }
     const fields = {
       parentId,
       icon: node.icon ?? null,
@@ -84,21 +85,15 @@ export async function seedCategories(db: Db, file: CategoriesFile): Promise<void
       maxPriceMinor: node.maxPriceMinor === undefined ? null : BigInt(node.maxPriceMinor),
       listingTtlDays: node.listingTtlDays ?? file.defaults.listingTtlDays,
     };
-    const { id } = await db.category.upsert({
-      where: { slug: node.slug },
-      create: { slug: node.slug, ...fields },
-      update: fields,
+    const { id } = await db.category.create({
+      data: { slug: node.slug, ...fields },
       select: { id: true },
     });
     idsBySlug.set(node.slug, id);
 
-    for (const locale of LOCALES) {
-      await db.categoryTranslation.upsert({
-        where: { categoryId_locale: { categoryId: id, locale } },
-        create: { categoryId: id, locale, name: node.name[locale] },
-        update: { name: node.name[locale] },
-      });
-    }
+    await db.categoryTranslation.createMany({
+      data: LOCALES.map((locale) => ({ categoryId: id, locale, name: node.name[locale] })),
+    });
 
     for (const [attrIndex, attr] of (node.attributes ?? []).entries()) {
       await seedAttribute(db, id, attr, attrIndex);

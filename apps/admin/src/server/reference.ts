@@ -27,6 +27,11 @@ export function getReference(api: CelisClient, locale: AdminLocale): Promise<Ref
   return loaded;
 }
 
+/** After a change by this app. Other instances follow within the time above. */
+export const forgetReference = (): void => {
+  kept.clear();
+};
+
 async function load(api: CelisClient, locale: AdminLocale): Promise<Reference> {
   const query = { locale };
   const [{ regions }, { categories }] = await Promise.all([

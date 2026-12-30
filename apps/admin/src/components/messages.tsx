@@ -20,6 +20,10 @@ export const useMessages = (): AdminMessages => ADMIN_MESSAGES[useLocale()];
 
 /** What went wrong, for a form or a toast. */
 export function errorText(messages: AdminMessages, error: unknown): string {
+  if (!(error instanceof PostError)) return messages.codes.fallback;
   const codes: Record<string, string> = messages.codes;
-  return (error instanceof PostError && codes[error.code]) || messages.codes.fallback;
+  const conflicts: Record<string, string> = messages.conflicts;
+  const { reason } = (error.details ?? {}) as { reason?: string };
+  const conflict = error.code === 'CONFLICT' && reason ? conflicts[reason] : undefined;
+  return conflict ?? codes[error.code] ?? messages.codes.fallback;
 }

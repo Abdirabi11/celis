@@ -1,14 +1,17 @@
 import type { LocationsFile } from './data.js';
 import type { Db } from './types.js';
 
-/** Upserts regions (by slug), cities (by slug) and districts (by city + slug). */
+/**
+ * Adds missing regions (by slug), cities (by slug) and districts (by city + slug).
+ * Existing ones stay as they are: admins edit them in the panel.
+ */
 export async function seedLocations(db: Db, file: LocationsFile): Promise<void> {
   for (const region of file.regions) {
     const regionNames = { nameSo: region.name.so, nameEn: region.name.en, nameAr: region.name.ar };
     const { id: regionId } = await db.region.upsert({
       where: { slug: region.slug },
       create: { slug: region.slug, countryCode: region.countryCode, ...regionNames },
-      update: { countryCode: region.countryCode, ...regionNames },
+      update: {},
       select: { id: true },
     });
 
@@ -25,7 +28,7 @@ export async function seedLocations(db: Db, file: LocationsFile): Promise<void> 
       const { id: cityId } = await db.city.upsert({
         where: { slug: city.slug },
         create: { slug: city.slug, ...cityFields },
-        update: cityFields,
+        update: {},
         select: { id: true },
       });
 
@@ -40,7 +43,7 @@ export async function seedLocations(db: Db, file: LocationsFile): Promise<void> 
         await db.district.upsert({
           where: { cityId_slug: { cityId, slug: district.slug } },
           create: { cityId, slug: district.slug, ...districtFields },
-          update: districtFields,
+          update: {},
         });
       }
     }

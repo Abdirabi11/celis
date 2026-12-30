@@ -1173,6 +1173,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/admin/banned-terms/test': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Where the terms, or one that is not saved yet, are in a text */
+    post: operations['BannedTermsController_test'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/admin/banned-terms/{id}': {
     parameters: {
       query?: never;
@@ -1209,6 +1226,282 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/metrics/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Listings, moderation, reports and sign-in codes of the last days
+     * @description Up to 5 minutes old: see `generatedAt`.
+     */
+    get: operations['InsightsController_metrics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/audit-log': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Who did what, newest first */
+    get: operations['InsightsController_audit'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All categories with their attributes, in every language */
+    get: operations['CategoriesAdminController_list'];
+    put?: never;
+    /** Add a category, after its siblings */
+    post: operations['CategoriesAdminController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/categories/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put the categories of one parent in a new order */
+    post: operations['CategoriesAdminController_order'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a category that was never used */
+    delete: operations['CategoriesAdminController_delete'];
+    options?: never;
+    head?: never;
+    /**
+     * Change, move, or switch a category on or off
+     * @description Listings of a category that is switched off stay online until they expire.
+     */
+    patch: operations['CategoriesAdminController_update'];
+    trace?: never;
+  };
+  '/v1/admin/categories/{id}/attributes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a field to the posting form
+     * @description Listings that are online stay valid without it, also when it is required.
+     */
+    post: operations['CategoriesAdminController_createAttribute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/categories/{id}/attributes/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put the fields of the posting form in a new order */
+    post: operations['CategoriesAdminController_orderAttributes'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/attributes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a field from the posting form
+     * @description A required one, or one in use, needs `acknowledged=true`; the answer without it says what is affected. Listings keep their stored values.
+     */
+    delete: operations['CategoriesAdminController_deleteAttribute'];
+    options?: never;
+    head?: never;
+    /**
+     * Change a field
+     * @description Key and type stay. Removing options that are in use needs `acknowledged`.
+     */
+    patch: operations['CategoriesAdminController_updateAttribute'];
+    trace?: never;
+  };
+  '/v1/admin/locations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All regions, cities and districts, in every language */
+    get: operations['LocationsAdminController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/regions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a region */
+    post: operations['LocationsAdminController_createRegion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/regions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a region that nobody uses */
+    delete: operations['LocationsAdminController_deleteRegion'];
+    options?: never;
+    head?: never;
+    /** Rename a region */
+    patch: operations['LocationsAdminController_updateRegion'];
+    trace?: never;
+  };
+  '/v1/admin/cities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a city */
+    post: operations['LocationsAdminController_createCity'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/cities/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a city that nobody uses */
+    delete: operations['LocationsAdminController_deleteCity'];
+    options?: never;
+    head?: never;
+    /** Change a city, or open and close it for new listings */
+    patch: operations['LocationsAdminController_updateCity'];
+    trace?: never;
+  };
+  '/v1/admin/districts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a district */
+    post: operations['LocationsAdminController_createDistrict'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/admin/districts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a district that nobody uses */
+    delete: operations['LocationsAdminController_deleteDistrict'];
+    options?: never;
+    head?: never;
+    /** Change a district */
+    patch: operations['LocationsAdminController_updateDistrict'];
     trace?: never;
   };
 }
@@ -1314,6 +1607,7 @@ export interface components {
           | 'CASE_CLAIMED'
           | 'APPEAL_NEEDS_OTHER_REVIEWER'
           | 'APPEAL_NOT_POSSIBLE'
+          | 'ATTRIBUTE_IN_USE'
           | 'ACCESS_TOKEN_EXPIRED'
           | 'REFRESH_TOKEN_INVALID'
           | 'ACCOUNT_SUSPENDED'
@@ -2759,6 +3053,29 @@ export interface components {
       /** @enum {string} */
       action: 'block' | 'review';
     };
+    TestBannedTermsBody: {
+      text: string;
+      term?: {
+        /**
+         * @default literal
+         * @enum {string}
+         */
+        kind?: 'literal' | 'regex';
+        pattern: string;
+      };
+    };
+    BannedTermsTest: {
+      text: string;
+      matches: {
+        start: number;
+        end: number;
+        /** @enum {string} */
+        kind: 'literal' | 'regex';
+        pattern: string;
+        /** @enum {string|null} */
+        action: 'block' | 'review' | null;
+      }[];
+    };
     UpdateBannedTermBody: {
       /** @enum {string} */
       locale?: 'so' | 'en' | 'ar';
@@ -2781,6 +3098,379 @@ export interface components {
           targetType: 'user';
           message: string;
         };
+    DashboardMetrics: {
+      /** Format: date-time */
+      generatedAt: string;
+      days: number;
+      newListings: {
+        total: number;
+        byDay: {
+          /** Format: date */
+          date: string;
+          count: number;
+        }[];
+      };
+      approval: {
+        reviewed: number;
+        approved: number;
+        rate: number | null;
+      };
+      review: {
+        targetSec: number;
+        decided: number;
+        medianSec: number | null;
+        p90Sec: number | null;
+        withinTarget: number | null;
+      };
+      openCases: number;
+      reportReasons: {
+        /** @enum {string} */
+        reason:
+          'prohibited' | 'scam' | 'wrong_category' | 'duplicate' | 'offensive' | 'sold' | 'other';
+        count: number;
+      }[];
+      activeListings: {
+        total: number;
+        byCity: {
+          /** Format: uuid */
+          id: string;
+          names: {
+            so: string;
+            en: string | null;
+            ar: string | null;
+          };
+          count: number;
+        }[];
+        byCategory: {
+          /** Format: uuid */
+          id: string;
+          names: {
+            so: string;
+            en: string | null;
+            ar: string | null;
+          };
+          count: number;
+        }[];
+      };
+      otp: {
+        provider: string;
+        channel: string;
+        sent: number;
+        arrived: number;
+        failed: number;
+        rate: number | null;
+      }[];
+    };
+    AuditLogPage: {
+      entries: components['schemas']['AuditLogEntry'][];
+      /** Format: uuid */
+      nextCursor: string | null;
+    };
+    AuditLogEntry: {
+      /** Format: uuid */
+      id: string;
+      actor: {
+        /** Format: uuid */
+        id: string;
+        displayName: string | null;
+        /** @enum {string|null} */
+        role: 'user' | 'pro' | 'moderator' | 'senior_moderator' | 'admin' | null;
+      } | null;
+      action: string;
+      entity: string;
+      entityId: string | null;
+      diff: unknown;
+      ip: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    AdminCategories: {
+      categories: components['schemas']['AdminCategory'][];
+    };
+    AdminCategory: {
+      /** Format: uuid */
+      id: string;
+      slug: string;
+      /** Format: uuid */
+      parentId: string | null;
+      names: {
+        so: string;
+        en: string | null;
+        ar: string | null;
+      };
+      icon: string | null;
+      isActive: boolean;
+      requiresReview: boolean;
+      reviewAbovePriceMinor: number | null;
+      maxPriceMinor: number | null;
+      listingTtlDays: number;
+      listings: {
+        total: number;
+        active: number;
+      };
+      attributes: components['schemas']['AdminAttribute'][];
+    };
+    AdminAttribute: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      categoryId: string;
+      key: string;
+      /** @enum {string} */
+      type: 'enum' | 'multi_enum' | 'int' | 'decimal' | 'bool' | 'text';
+      labels: {
+        so: string;
+        en: string | null;
+        ar: string | null;
+      };
+      required: boolean;
+      filterable: boolean;
+      unit: string | null;
+      validation: {
+        [key: string]: number | boolean;
+      };
+      options: {
+        value: string;
+        labels: {
+          so: string;
+          en: string | null;
+          ar: string | null;
+        };
+      }[];
+    };
+    CreateCategoryBody: {
+      slug: string;
+      names: {
+        so: string;
+        /** @default null */
+        en?: string | null;
+        /** @default null */
+        ar?: string | null;
+      };
+      /**
+       * Format: uuid
+       * @default null
+       */
+      parentId?: string | null;
+      /** @default null */
+      icon?: string | null;
+      /** @default true */
+      isActive?: boolean;
+      /** @default false */
+      requiresReview?: boolean;
+      /** @default null */
+      reviewAbovePriceMinor?: number | null;
+      /** @default null */
+      maxPriceMinor?: number | null;
+      /** @default 30 */
+      listingTtlDays?: number;
+    };
+    OrderCategoriesBody: {
+      /** Format: uuid */
+      parentId: string | null;
+      ids: string[];
+    };
+    UpdateCategoryBody: {
+      /** Format: uuid */
+      parentId?: string | null;
+      names?: {
+        so: string;
+        /** @default null */
+        en?: string | null;
+        /** @default null */
+        ar?: string | null;
+      };
+      icon?: string | null;
+      isActive?: boolean;
+      requiresReview?: boolean;
+      reviewAbovePriceMinor?: number | null;
+      maxPriceMinor?: number | null;
+      listingTtlDays?: number;
+    };
+    CreateAttributeBody: {
+      key: string;
+      /** @enum {string} */
+      type: 'enum' | 'multi_enum' | 'int' | 'decimal' | 'bool' | 'text';
+      labels: {
+        so: string;
+        /** @default null */
+        en?: string | null;
+        /** @default null */
+        ar?: string | null;
+      };
+      /** @default false */
+      required?: boolean;
+      /** @default false */
+      filterable?: boolean;
+      /** @default null */
+      unit?: string | null;
+      /** @default {} */
+      validation?: {
+        [key: string]: number | boolean;
+      };
+      /** @default [] */
+      options?: {
+        value: string;
+        labels: {
+          so: string;
+          /** @default null */
+          en?: string | null;
+          /** @default null */
+          ar?: string | null;
+        };
+      }[];
+    };
+    OrderAttributesBody: {
+      ids: string[];
+    };
+    UpdateAttributeBody: {
+      labels?: {
+        so: string;
+        /** @default null */
+        en?: string | null;
+        /** @default null */
+        ar?: string | null;
+      };
+      required?: boolean;
+      filterable?: boolean;
+      unit?: string | null;
+      validation?: {
+        [key: string]: number | boolean;
+      };
+      options?: {
+        value: string;
+        labels: {
+          so: string;
+          /** @default null */
+          en?: string | null;
+          /** @default null */
+          ar?: string | null;
+        };
+      }[];
+      acknowledged?: boolean;
+    };
+    AdminLocations: {
+      regions: components['schemas']['AdminRegion'][];
+    };
+    AdminRegion: {
+      /** Format: uuid */
+      id: string;
+      slug: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      cities: components['schemas']['AdminCity'][];
+    };
+    AdminCity: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      regionId: string;
+      slug: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      center: {
+        lat: number;
+        lng: number;
+      } | null;
+      isLaunchCity: boolean;
+      listings: number;
+      districts: components['schemas']['AdminDistrict'][];
+    };
+    AdminDistrict: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      cityId: string;
+      slug: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      center: {
+        lat: number;
+        lng: number;
+      } | null;
+      listings: number;
+    };
+    CreateRegionBody: {
+      slug: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+    };
+    UpdateRegionBody: {
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+    };
+    CreateCityBody: {
+      /** Format: uuid */
+      regionId: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      /** @default null */
+      center?: {
+        lat: number;
+        lng: number;
+      } | null;
+      /** @default false */
+      isLaunchCity?: boolean;
+      slug: string;
+    };
+    UpdateCityBody: {
+      /** Format: uuid */
+      regionId?: string;
+      names?: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      center?: {
+        lat: number;
+        lng: number;
+      } | null;
+      isLaunchCity?: boolean;
+    };
+    CreateDistrictBody: {
+      /** Format: uuid */
+      cityId: string;
+      slug: string;
+      names: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      /** @default null */
+      center?: {
+        lat: number;
+        lng: number;
+      } | null;
+    };
+    UpdateDistrictBody: {
+      names?: {
+        so: string;
+        en: string;
+        ar: string;
+      };
+      center?: {
+        lat: number;
+        lng: number;
+      } | null;
+    };
   };
   responses: never;
   parameters: never;
@@ -5831,6 +6521,55 @@ export interface operations {
       };
     };
   };
+  BannedTermsController_test: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TestBannedTermsBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BannedTermsTest'];
+        };
+      };
+      /** @description VALIDATION_FAILED, also for a pattern that could be slow */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
   BannedTermsController_delete: {
     parameters: {
       query?: never;
@@ -5987,6 +6726,1241 @@ export interface operations {
        *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
        */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  InsightsController_metrics: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DashboardMetrics'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  InsightsController_audit: {
+    parameters: {
+      query?: {
+        actorId?: string;
+        action?:
+          | 'auth.login'
+          | 'auth.logout'
+          | 'auth.logout_all'
+          | 'auth.token_reuse'
+          | 'auth.session_revoked'
+          | 'auth.identity_linked'
+          | 'account.deleted'
+          | 'account.exported'
+          | 'trust.changed'
+          | 'staff.two_factor_setup'
+          | 'staff.two_factor_enabled'
+          | 'staff.two_factor_verified'
+          | 'staff.two_factor_disabled'
+          | 'moderation.case_claimed'
+          | 'moderation.case_released'
+          | 'moderation.case_closed'
+          | 'moderation.listing_decided'
+          | 'moderation.user_status_changed'
+          | 'moderation.badge_changed'
+          | 'moderation.report_resolved'
+          | 'moderation.appeal_decided'
+          | 'moderation.term_created'
+          | 'moderation.term_updated'
+          | 'moderation.term_deleted'
+          | 'catalog.category_created'
+          | 'catalog.category_updated'
+          | 'catalog.category_deleted'
+          | 'catalog.categories_reordered'
+          | 'catalog.attribute_created'
+          | 'catalog.attribute_updated'
+          | 'catalog.attribute_deleted'
+          | 'catalog.attributes_reordered'
+          | 'catalog.place_created'
+          | 'catalog.place_updated'
+          | 'catalog.place_deleted';
+        entity?: string;
+        entityId?: string;
+        from?: string;
+        to?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuditLogPage'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCategories'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCategoryBody'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCategory'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /**
+       * @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS
+       *
+       *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_order: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrderCategoriesBody'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateCategoryBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCategory'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_createAttribute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAttributeBody'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAttribute'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /**
+       * @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS
+       *
+       *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_orderAttributes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['OrderAttributesBody'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_deleteAttribute: {
+    parameters: {
+      query?: {
+        acknowledged?: 'true' | 'false';
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description ATTRIBUTE_IN_USE: `details` has the numbers */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  CategoriesAdminController_updateAttribute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateAttributeBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAttribute'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description ATTRIBUTE_IN_USE: `details` has the numbers */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminLocations'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_createRegion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateRegionBody'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRegion'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /**
+       * @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS
+       *
+       *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_deleteRegion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_updateRegion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateRegionBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRegion'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_createCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateCityBody'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCity'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /**
+       * @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS
+       *
+       *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_deleteCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_updateCity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateCityBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCity'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_createDistrict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateDistrictBody'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDistrict'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /**
+       * @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS
+       *
+       *     IDEMPOTENCY_KEY_REUSED, IDEMPOTENCY_IN_PROGRESS
+       */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_deleteDistrict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description CONFLICT: `details.reason` is one of CATALOG_CONFLICTS */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  LocationsAdminController_updateDistrict: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateDistrictBody'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDistrict'];
+        };
+      };
+      /** @description VALIDATION_FAILED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description FORBIDDEN, TWO_FACTOR_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };

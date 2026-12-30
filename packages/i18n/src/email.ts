@@ -2,7 +2,7 @@ import { formatMessage } from './sms.js';
 
 import { textDirection } from './index.js';
 
-import type { Locale } from './index.js';
+import type { Locale } from './locales.js';
 
 export interface EmailContent {
   subject: string;

@@ -190,12 +190,15 @@ describe('answers that no feature test asks for', () => {
     '/v1/admin/reports?status=lost',
     '/v1/admin/reports/groups?reason=lost',
     '/v1/admin/metrics/sla?days=32',
+    '/v1/admin/metrics/dashboard?days=32',
+    '/v1/admin/audit-log?action=lost',
     '/v1/admin/banned-terms?locale=fr',
   ])('GET %s: 400', async (path) => {
     expect(failure(await send(actorFor(path), 'GET', path))).toEqual([400, 'VALIDATION_FAILED']);
   });
 
   const [note, reasonCode] = ['Checked by phone.', 'scam_suspected'];
+  const names = { so: 'X', en: 'X', ar: 'X' };
   it.each<[Method, string, object]>([
     ['POST', 'cases/{id}/release', {}],
     ['POST', 'cases/{id}/close', { note }],
@@ -206,6 +209,18 @@ describe('answers that no feature test asks for', () => {
     ['POST', 'users/{id}/unban', { note }],
     ['POST', 'users/{id}/badges', { badge: 'pro_business', granted: true }],
     ['PATCH', 'banned-terms/{id}', { action: 'review' }],
+    ['PATCH', 'categories/{id}', { icon: 'car' }],
+    ['DELETE', 'categories/{id}', {}],
+    ['POST', 'categories/{id}/attributes', { key: 'x', type: 'text', labels: { so: 'X' } }],
+    ['POST', 'categories/{id}/attributes/order', { ids: [randomUUID()] }],
+    ['PATCH', 'attributes/{id}', { required: true }],
+    ['DELETE', 'attributes/{id}', {}],
+    ['PATCH', 'regions/{id}', { names }],
+    ['DELETE', 'regions/{id}', {}],
+    ['PATCH', 'cities/{id}', { names }],
+    ['DELETE', 'cities/{id}', {}],
+    ['PATCH', 'districts/{id}', { names }],
+    ['DELETE', 'districts/{id}', {}],
   ])('%s /v1/admin/%s: 404 for an unknown ID', async (method, path, body) => {
     const url = withId(`/v1/admin/${path}`, randomUUID());
     expect(failure(await send(admin, method, url, { body }))).toEqual([404, 'NOT_FOUND']);

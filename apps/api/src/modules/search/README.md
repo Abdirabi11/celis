@@ -22,9 +22,11 @@ Decisions: [ADR-0009](../../../../../docs/decisions/ADR-0009-search.md).
 
 ## When to run `pnpm --filter @celis/api search:reindex`
 
-Searches keep working during it. Needed after changing `toListingDocument`, category names,
-filterable attributes or `MEDIA_PUBLIC_BASE_URL`, after a database restore, and to repair dead
+Searches keep working during it. Needed after changing `toListingDocument`
+or `MEDIA_PUBLIC_BASE_URL`, after a database restore, and to repair dead
 outbox rows once their cause is fixed. Changed synonyms or settings only need a worker restart.
+Changes in the admin app need nothing: they write outbox rows, and attributes are filterable by
+the pattern `attr_*` (ADR-0016).
 
 ## Boundaries
 

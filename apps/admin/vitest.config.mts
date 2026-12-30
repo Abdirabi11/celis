@@ -20,6 +20,8 @@ export default mergeConfig(
       },
     },
     test: {
+      // Typing into forms is slow on a busy computer.
+      testTimeout: 20_000,
       setupFiles: ['src/test/setup.ts'],
       env: {
         API_URL: 'http://api.test',

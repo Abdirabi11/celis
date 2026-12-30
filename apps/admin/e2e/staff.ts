@@ -12,6 +12,7 @@ export const SENIOR = { phone: '061 000 0003' };
 export const NOT_STAFF = { phone: '061 000 0004' };
 export const QUEUE_MODERATOR = { phone: '061 000 0005' };
 export const QUEUE_SENIOR = { phone: '061 000 0006' };
+export const CATALOG_ADMIN = { phone: '061 000 0007' };
 
 const messages = () => readFileSync(process.env.E2E_MESSAGES ?? '', 'utf8');
 
@@ -62,7 +63,7 @@ export async function signInFirstTime(page: Page, phone: string): Promise<string
   return secret;
 }
 
-export const menu = (page: Page) => page.getByRole('navigation').getByRole('link');
+export const menu = (page: Page) => page.getByRole('navigation').first().getByRole('link');
 
 /** Errors in the console, such as scripts or styles that the security policy blocks. */
 export function collectProblems(page: Page): string[] {

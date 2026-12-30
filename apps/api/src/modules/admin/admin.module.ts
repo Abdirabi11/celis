@@ -9,9 +9,12 @@ import { TrustModule } from '../trust/index.js';
 
 import { AppealsController } from './appeals/appeals.controller.js';
 import { AppealsService } from './appeals/appeals.service.js';
+import { AuditLogService } from './audit-log/audit-log.service.js';
 import { BannedTermsController } from './banned-terms/banned-terms.controller.js';
 import { CasesService } from './cases/cases.service.js';
 import { ListingDecisionsService } from './decisions/listing-decisions.service.js';
+import { InsightsController } from './insights.controller.js';
+import { DashboardService } from './metrics/dashboard.service.js';
 import { ModerationAdminController } from './moderation-admin.controller.js';
 import { ReportGroupsService } from './reports/report-groups.service.js';
 import { ReportResolutionService } from './reports/report-resolution.service.js';
@@ -30,8 +33,11 @@ import { AdminUsersService } from './users/admin-users.service.js';
     AdminUsersController,
     BannedTermsController,
     AppealsController,
+    InsightsController,
   ],
   providers: [
+    AuditLogService,
+    DashboardService,
     AdminUsersService,
     AppealsService,
     CasesService,

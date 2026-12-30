@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 import {
   SOMALI_COUNTRY_CODE,
   SOMALI_MOBILE_NSN_LENGTH,
@@ -136,6 +134,3 @@ export function maskPhone(e164: string): string {
   }
   return `+${digits.slice(0, 3)} ••• ••${digits.slice(-2)}`;
 }
-
-/** Raw phone input as accepted by the API (parsed and normalised server-side). */
-export const PhoneInputSchema = z.string().trim().min(6).max(32);

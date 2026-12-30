@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ConsentSchema } from './consent.js';
 import { EmailInputSchema } from './email.js';
 import { DeviceIdSchema, TRUST_TIERS } from './http.js';
-import { PhoneInputSchema } from './phone/phone.js';
+import { PhoneInputSchema } from './phone/phone-input.js';
 
 /** Supported UI/SMS locales (mirrors @celis/i18n LOCALES; a test keeps them equal). */
 export const LocaleSchema = z.enum(['so', 'en', 'ar']);

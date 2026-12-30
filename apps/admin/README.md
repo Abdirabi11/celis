@@ -2,7 +2,8 @@
 
 The staff app: Next.js (App Router), Tailwind and shadcn/ui. Decisions:
 [ADR-0014](../../docs/decisions/ADR-0014-admin-app-shell.md) (shell, sign-in),
-[ADR-0015](../../docs/decisions/ADR-0015-moderation-ui.md) (moderation).
+[ADR-0015](../../docs/decisions/ADR-0015-moderation-ui.md) (moderation),
+[ADR-0016](../../docs/decisions/ADR-0016-catalog-config-metrics.md) (catalog, settings, metrics).
 
 ## Start
 
@@ -32,6 +33,14 @@ Use Chrome, Edge or Firefox for development: Safari does not store `Secure` cook
 - **The message preview** uses the code that sends the notification (`@celis/i18n/notifications`).
 - **"Recorded in the audit log"** appears after the API answered: it writes the entry in the same transaction.
 - `/api/queue/count` is asked by a timer and does not count as activity (`BACKGROUND_PATHS` in `proxy.ts`).
+
+## Catalog, settings and metrics
+
+- **Editors** are in `components/catalog` and `components/settings`. Send changes with `useChange()`: it reports the
+  result and loads the page again. `wrongFields()` marks the fields that a schema or the API refused.
+- **The preview of a field** runs `validateAttributes`, the check of the apps and the API.
+- **Charts** are plain HTML (`components/dashboard/charts.tsx`). Every number is also there as text.
+- After a change to categories or places, route handlers call `forgetReference()`.
 
 ## Adding things
 

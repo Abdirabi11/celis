@@ -25,6 +25,7 @@ The plan lives in [`docs/blueprint/`](docs/blueprint/). Recorded decisions live 
 10. `pnpm lint && pnpm typecheck && pnpm test && pnpm build`
 11. `pnpm --filter @celis/api dev`, then `curl http://localhost:3000/health/ready`: every check should be `up`. Swagger UI is at http://localhost:3000/docs.
 12. Admin app: `cp apps/admin/.env.example apps/admin/.env.local`, set `SESSION_SECRET` to the output of `openssl rand -base64 32` (`MEDIA_PUBLIC_BASE_URL` can stay as it is), then `pnpm --filter @celis/admin dev` and open http://localhost:3002. See [apps/admin/README.md](apps/admin/README.md).
+13. Website: `cp apps/web/.env.example apps/web/.env.local`, set `SESSION_SECRET` to another output of `openssl rand -base64 32`, then `pnpm --filter @celis/web dev` and open http://localhost:3001. See [apps/web/README.md](apps/web/README.md).
 
 ## Scripts (run from the repo root)
 
@@ -55,7 +56,7 @@ The plan lives in [`docs/blueprint/`](docs/blueprint/). Recorded decisions live 
 | `db:studio`         | Opens Prisma Studio to browse the data                                                                                                   |
 | `db:reset`          | ⚠️ Drops every table in `DATABASE_URL`, re-applies migrations and re-seeds. Asks you to type `reset` first                               |
 
-Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those files. Schema decisions are in [ADR-0002](docs/decisions/ADR-0002-database-schema-and-seed.md). `pnpm test:e2e` needs Docker only: it starts its own services in throwaway containers and never touches your data.
+Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those files. The seed only adds what is missing: later changes are made in the admin app ([ADR-0016](docs/decisions/ADR-0016-catalog-config-metrics.md)). Schema decisions are in [ADR-0002](docs/decisions/ADR-0002-database-schema-and-seed.md). `pnpm test:e2e` needs Docker only: it starts its own services in throwaway containers and never touches your data.
 
 ### API scripts (`pnpm --filter @celis/api <script>`)
 
@@ -68,7 +69,7 @@ Seed data lives in `apps/api/prisma/seed-data/*.json`; translators edit those fi
 | `test:e2e`       | HTTP + database e2e tests in throwaway containers (needs Docker only)                                                         |
 | `load:env`       | Starts the API with 20,000 listings in a throwaway database, for [tools/load](tools/load/README.md)                           |
 
-The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md). Search, its index worker and `search:reindex`: [ADR-0009](docs/decisions/ADR-0009-search.md). Favorites, contact, reports, blocks and trust: [ADR-0010](docs/decisions/ADR-0010-engagement-and-safety.md). Moderation, staff two-factor login, strikes and appeals: [ADR-0011](docs/decisions/ADR-0011-moderation-backend.md). Notifications (in the app, push, SMS, email), quiet hours and preferences: [ADR-0012](docs/decisions/ADR-0012-notifications.md). Hardening, idempotency and tests: [ADR-0013](docs/decisions/ADR-0013-api-hardening.md). The admin app and its sign-in: [ADR-0014](docs/decisions/ADR-0014-admin-app-shell.md). Moderation in the admin app: [ADR-0015](docs/decisions/ADR-0015-moderation-ui.md).
+The API skeleton (Fastify adapter, config, logging, errors, validation, rate limits, health, module boundaries) is described in [ADR-0003](docs/decisions/ADR-0003-api-skeleton.md) and in [apps/api/README.md](apps/api/README.md). Phone OTP sign-in, tokens and sessions: [ADR-0004](docs/decisions/ADR-0004-phone-otp-auth.md). Email login, linking, consent and account deletion: [ADR-0005](docs/decisions/ADR-0005-email-login-and-account.md). Categories, locations and attribute validation: [ADR-0006](docs/decisions/ADR-0006-categories-and-locations.md). Photo uploads and the image worker (`pnpm --filter @celis/api worker:dev`): [ADR-0007](docs/decisions/ADR-0007-media-pipeline.md). Listings, automatic checks and expiry: [ADR-0008](docs/decisions/ADR-0008-listings-core.md). Search, its index worker and `search:reindex`: [ADR-0009](docs/decisions/ADR-0009-search.md). Favorites, contact, reports, blocks and trust: [ADR-0010](docs/decisions/ADR-0010-engagement-and-safety.md). Moderation, staff two-factor login, strikes and appeals: [ADR-0011](docs/decisions/ADR-0011-moderation-backend.md). Notifications (in the app, push, SMS, email), quiet hours and preferences: [ADR-0012](docs/decisions/ADR-0012-notifications.md). Hardening, idempotency and tests: [ADR-0013](docs/decisions/ADR-0013-api-hardening.md). The admin app and its sign-in: [ADR-0014](docs/decisions/ADR-0014-admin-app-shell.md). Moderation in the admin app: [ADR-0015](docs/decisions/ADR-0015-moderation-ui.md). The website and its sign-in: [ADR-0017](docs/decisions/ADR-0017-web-foundation.md).
 
 For client developers: [API guide](docs/api/README.md) and [`@celis/api-client`](packages/api-client/README.md). Security: [checklist](docs/security/api-checklist.md). Speed: [baseline](docs/perf/api-baseline.md), measured with [tools/load](tools/load/README.md).
 
@@ -98,7 +99,7 @@ The official MinIO images are no longer published. Compose uses the `pgsty/minio
 .
 ├── apps/
 │   ├── api/          @celis/api      NestJS (Fastify) REST API /v1, Prisma schema + seed
-│   ├── web/          @celis/web      Next.js public web app (placeholder until Prompt 17)
+│   ├── web/          @celis/web      Next.js public web app (so / en / ar)
 │   ├── admin/        @celis/admin    Next.js + shadcn/ui staff admin
 │   └── mobile/       @celis/mobile   Expo React Native app (placeholder until Prompt 22)
 ├── packages/

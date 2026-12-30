@@ -1,4 +1,4 @@
-import type { Locale } from './index.js';
+import type { Locale } from './locales.js';
 
 /**
  * Server-sent SMS copy. Placeholders use ICU-style `{name}` syntax.

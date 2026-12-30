@@ -1,0 +1,71 @@
+// Runs before every page and route handler (Next.js 16 calls middleware "proxy"): finds the language,
+// keeps visitors out of the account pages, and renews tokens.
+import { NextResponse } from 'next/server';
+import createMiddleware from 'next-intl/middleware';
+
+import { routing } from '@/i18n/routing';
+import { isPrivatePath, splitLocale } from '@/lib/paths';
+import { describeError, freshSession } from '@/server/api';
+import { clearSession, readSession, writeSession } from '@/server/session';
+import type { Session } from '@/server/session';
+
+import type { NextRequest } from 'next/server';
+
+const withLocale = createMiddleware(routing);
+
+/** Route handlers that act for the signed-in user. */
+const isPrivateApi = (pathname: string) =>
+  pathname.startsWith('/api/account/') || pathname === '/api/auth/logout';
+
+export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const { pathname, search } = request.nextUrl;
+  const isApi = pathname.startsWith('/api/');
+  const page = splitLocale(pathname);
+  const isPrivate = isApi ? isPrivateApi(pathname) : page !== null && isPrivatePath(page.path);
+  // Public pages never look at the session: they are the same for everybody.
+  if (!isPrivate) return isApi ? NextResponse.next() : withLocale(request);
+
+  const session = await readSession(request.cookies);
+  let current: Session | null = session;
+  try {
+    current = session && (await freshSession(session, request.headers.get('x-forwarded-for')));
+  } catch (error) {
+    // The API is down, not the session over: the page will show an error with "try again".
+    console.error('Tokens could not be refreshed', describeError(error));
+  }
+
+  if (!current) {
+    const response = isApi
+      ? NextResponse.json({ error: { code: 'UNAUTHENTICATED' } }, { status: 401 })
+      : toLogin(
+          request,
+          page?.locale ?? routing.defaultLocale,
+          pathname + search,
+          session !== null,
+        );
+    if (session) clearSession(response.cookies);
+    return response;
+  }
+  const isRefreshed = current !== session;
+  if (isRefreshed) {
+    // For the page that is rendered now; the browser gets the cookie below.
+    await writeSession({ set: (name, value) => request.cookies.set(name, value) }, current);
+  }
+  const response = isApi
+    ? NextResponse.next({ request: { headers: new Headers(request.headers) } })
+    : withLocale(request);
+  if (isRefreshed) await writeSession(response.cookies, current);
+  return response;
+}
+
+function toLogin(request: NextRequest, locale: string, next: string, isExpired: boolean) {
+  const url = new URL(`/${locale}/login`, request.url);
+  url.searchParams.set('next', next);
+  if (isExpired) url.searchParams.set('reason', 'expired');
+  return NextResponse.redirect(url);
+}
+
+export const config = {
+  // Everything but build output and files such as the icon.
+  matcher: ['/((?!_next/|.*\\..*).*)'],
+};

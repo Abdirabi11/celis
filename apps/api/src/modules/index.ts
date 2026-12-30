@@ -2,6 +2,7 @@
 import { AdminModule } from './admin/index.js';
 import { AuthModule } from './auth/index.js';
 import { BlocksModule } from './blocks/index.js';
+import { CatalogAdminModule } from './catalog-admin/index.js';
 import { CategoriesModule } from './categories/index.js';
 import { ContactsModule } from './contacts/index.js';
 import { FavoritesModule } from './favorites/index.js';
@@ -31,4 +32,5 @@ export const FEATURE_MODULES = [
   ModerationModule,
   NotificationsModule,
   AdminModule,
+  CatalogAdminModule,
 ];

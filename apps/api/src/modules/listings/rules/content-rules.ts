@@ -6,7 +6,7 @@ import {
   textLength,
   validateAttributes,
 } from '@celis/contracts';
-import type { AttributeValues, ValidationIssue } from '@celis/contracts';
+import type { AttributeSchema, AttributeValues, ValidationIssue } from '@celis/contracts';
 
 import { isPriceInBounds } from '../../categories/index.js';
 
@@ -79,6 +79,42 @@ export function checkAgainstCategory(
     }
   }
   return { attributes: result.value, issues };
+}
+
+/** What of a stored listing the seller changes now. The rest was right when it was saved. */
+export interface ChangedParts {
+  category: boolean;
+  attributes: boolean;
+  price: boolean;
+}
+
+/**
+ * For listings that exist already. Admins change categories at any time, and that must
+ * not get in the way of a seller who only lowers the price: only what changes is checked.
+ */
+export function checkChanges(
+  category: ListingCategory | null,
+  listing: Parameters<typeof checkAgainstCategory>[1],
+  changed: ChangedParts,
+): { attributes: AttributeValues; issues: ValidationIssue[] } {
+  if (!category || changed.category) return checkAgainstCategory(category, listing);
+  const checked = checkAgainstCategory(
+    { ...category, rules: { ...category.rules, acceptsListings: true } },
+    listing,
+  );
+  return {
+    attributes: changed.attributes ? checked.attributes : (listing.attributes as AttributeValues),
+    issues: checked.issues.filter(({ path }) =>
+      path.startsWith('attributes') ? changed.attributes : changed.price,
+    ),
+  };
+}
+
+/** Without values of attributes that were removed: the form does not show them any more. */
+export function currentValues(schema: readonly AttributeSchema[], stored: unknown): unknown {
+  if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return stored;
+  const known = new Set(schema.map((attribute) => attribute.key));
+  return Object.fromEntries(Object.entries(stored).filter(([key]) => known.has(key)));
 }
 
 /** All words of a listing, for the banned-term check. Newlines keep the fields apart. */

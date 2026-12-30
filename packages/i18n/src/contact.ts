@@ -1,6 +1,6 @@
 import { formatMessage } from './sms.js';
 
-import type { Locale } from './index.js';
+import type { Locale } from './locales.js';
 
 /**
  * Shown whenever a buyer gets a seller's number (blueprint §4.5), in this order.

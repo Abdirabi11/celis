@@ -99,6 +99,11 @@ export const ERROR_CODES = {
   APPEAL_NEEDS_OTHER_REVIEWER: 'APPEAL_NEEDS_OTHER_REVIEWER',
   /** There is no decision to appeal, or it was appealed before. */
   APPEAL_NOT_POSSIBLE: 'APPEAL_NOT_POSSIBLE',
+  /**
+   * Admins: the attribute (or an option to be removed) is required or in use. `details` has the
+   * numbers (AttributeUsageSchema). Send `acknowledged` to do it anyway.
+   */
+  ATTRIBUTE_IN_USE: 'ATTRIBUTE_IN_USE',
   /** Access token expired: call POST /v1/auth/refresh, then retry. */
   ACCESS_TOKEN_EXPIRED: 'ACCESS_TOKEN_EXPIRED',
   /** Refresh token unknown, expired, revoked or reused. Sign in again. */

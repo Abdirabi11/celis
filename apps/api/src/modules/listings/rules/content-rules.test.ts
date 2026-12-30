@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkAgainstCategory, sanitizeText, searchableText } from './content-rules.js';
+import {
+  checkAgainstCategory,
+  checkChanges,
+  currentValues,
+  sanitizeText,
+  searchableText,
+} from './content-rules.js';
 
 import type { ListingCategory } from '../../categories/index.js';
 
@@ -105,4 +111,40 @@ describe('searchableText', () => {
     expect(text).not.toMatch(/id\s+card/);
     expect(text).toContain('x');
   });
+});
+
+describe('checkChanges', () => {
+  const nothing = { category: false, attributes: false, price: false };
+  // Saved before "model" was required and "colour" was removed, and before the price limit.
+  const old = { attributes: { colour: 'red' }, priceMinor: 90_000n, isFree: false };
+  const check = (changed: object, over: object = {}) =>
+    checkChanges(category, { ...old, ...over }, { ...nothing, ...changed });
+
+  it('leaves alone what stays, also in a closed category', () => {
+    const kept = { attributes: { colour: 'red' }, issues: [] };
+    expect(check({})).toEqual(kept);
+    const closed = { ...category, rules: { ...category.rules, acceptsListings: false } };
+    expect(checkChanges(closed, old, nothing)).toEqual(kept);
+  });
+
+  it('checks what changes', () => {
+    expect(paths(check({ price: true }))).toEqual(['priceMinor']);
+    expect(paths(check({ attributes: true }))).toEqual(['attributes.model', 'attributes.colour']);
+    expect(check({ attributes: true }, { attributes: { model: ' A15 ' } })).toEqual({
+      attributes: { model: 'A15' },
+      issues: [],
+    });
+  });
+
+  it('checks everything for another category', () => {
+    expect(paths(check({ category: true }))).toHaveLength(3);
+    expect(paths(checkChanges(null, old, nothing))).toEqual(['categoryId']);
+  });
+});
+
+it('currentValues drops what the form does not show any more', () => {
+  expect(currentValues(category.attributes, { model: 'A15', colour: 'red' })).toEqual({
+    model: 'A15',
+  });
+  expect(currentValues([], null)).toBeNull();
 });

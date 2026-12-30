@@ -1,6 +1,10 @@
 /** An error answer of our own route handlers. Texts by code: errorText(). */
 export class PostError extends Error {
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    /** Only for some codes: see EXPLAINED in server/route.ts. */
+    readonly details?: unknown,
+  ) {
     super(code);
     this.name = 'PostError';
   }
@@ -25,6 +29,8 @@ async function send(path: string, init: RequestInit): Promise<unknown> {
   }
   if (response.status === 204) return undefined;
   if (response.ok) return response.json();
-  const answer = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
-  throw new PostError(answer?.error?.code ?? 'INTERNAL_ERROR');
+  const answer = (await response.json().catch(() => null)) as {
+    error?: { code?: string; details?: unknown };
+  } | null;
+  throw new PostError(answer?.error?.code ?? 'INTERNAL_ERROR', answer?.error?.details);
 }

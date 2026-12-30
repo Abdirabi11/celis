@@ -529,6 +529,40 @@ export const BannedTermPageSchema = z
   .meta({ id: 'BannedTermPage' });
 export type BannedTermPage = z.infer<typeof BannedTermPageSchema>;
 
+/** Is a text affected by the list, or by a term that is not saved yet? */
+export const TestBannedTermsBodySchema = z
+  .strictObject({
+    text: z.string().min(1).max(5000),
+    /** Only this one, instead of the list. */
+    term: z
+      .strictObject({
+        kind: CreateBannedTermBodySchema.shape.kind,
+        pattern: CreateBannedTermBodySchema.shape.pattern,
+      })
+      .optional(),
+  })
+  .meta({ id: 'TestBannedTermsBody' });
+export type TestBannedTermsBody = z.infer<typeof TestBannedTermsBodySchema>;
+
+export const BannedTermsTestSchema = z
+  .object({
+    /** As it would be stored. Positions refer to this text. */
+    text: z.string(),
+    /** In order of appearance. */
+    matches: z.array(
+      z.object({
+        start: z.number().int(),
+        end: z.number().int(),
+        kind: z.enum(BANNED_TERM_KINDS),
+        pattern: z.string(),
+        /** null: the term that is not saved yet. */
+        action: z.enum(BANNED_TERM_ACTIONS).nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'BannedTermsTest' });
+export type BannedTermsTest = z.infer<typeof BannedTermsTestSchema>;
+
 // ── GET /v1/admin/metrics/sla ────────────────────────────────────────────────
 
 /** Blueprint §4.6: 30 minutes, counted between 08:00 and 23:00 in Mogadishu (UTC+3). */

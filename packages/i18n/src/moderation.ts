@@ -1,4 +1,4 @@
-import type { Locale } from './index.js';
+import type { Locale } from './locales.js';
 
 /**
  * Why a listing was refused, removed or an account restricted, as the seller

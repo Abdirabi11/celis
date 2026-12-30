@@ -2,9 +2,10 @@
 
 The moderation backend for the staff dashboard. Decisions:
 [ADR-0011](../../../../../docs/decisions/ADR-0011-moderation-backend.md),
-[ADR-0015](../../../../../docs/decisions/ADR-0015-moderation-ui.md).
+[ADR-0015](../../../../../docs/decisions/ADR-0015-moderation-ui.md),
+[ADR-0016](../../../../../docs/decisions/ADR-0016-catalog-config-metrics.md).
 
-- Blueprint: §3.2, §4.6. Category management follows with Prompt 16.
+- Blueprint: §3.2, §4.6. Categories and places: [catalog-admin](../catalog-admin/README.md).
 - Tables: users (status), user_strikes, appeals, audit_log (+ the tables of the modules it drives)
 
 | Endpoint (`/v1`)                                   | Lowest role      |
@@ -16,9 +17,11 @@ The moderation backend for the staff dashboard. Decisions:
 | `GET /admin/reports/groups`                        | moderator        |
 | `POST /admin/appeals/:id/decision`                 | moderator        |
 | `GET /admin/metrics/sla`                           | moderator        |
+| `GET /admin/metrics/dashboard`                     | moderator        |
+| `GET /admin/audit-log`                             | admin            |
 | `GET /admin/users/:id`, `POST …/limit`             | moderator        |
 | `POST /admin/users/:id/{suspend,ban,unban,badges}` | senior_moderator |
-| `GET /admin/banned-terms`                          | moderator        |
+| `GET /admin/banned-terms`, `POST …/test`           | moderator        |
 | `POST`, `PATCH`, `DELETE /admin/banned-terms`      | senior_moderator |
 | `POST /appeals`                                    | every user       |
 
@@ -32,6 +35,8 @@ The moderation backend for the staff dashboard. Decisions:
 | `reports/`   | The inbox; other services answer reports through it                  |
 | `users/`     | One user with history; limit, suspend, ban, unban, badge             |
 | `sla/`       | Waiting times during opening hours                                   |
+| `metrics/`   | Numbers of the dashboard, kept for five minutes                      |
+| `audit-log/` | Reads the audit log with filters                                     |
 
 ## Adding an endpoint
 

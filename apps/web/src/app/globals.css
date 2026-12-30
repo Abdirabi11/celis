@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+@import '@celis/ui-tokens/tailwind.css';
+
+/* Not `inline`: Arabic pages replace the value below. */
+@theme {
+  --font-sans: var(--font-latin), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    /* Room for the bar at the bottom of small screens when something gets the focus. */
+    scroll-padding-block: 5rem;
+  }
+  /* Before the fallback of the Latin font, which has Arabic letters too. */
+  html:lang(ar) {
+    --font-sans: var(--font-arabic), var(--font-latin), system-ui, sans-serif;
+  }
+  body {
+    background: var(--color-background);
+    color: var(--color-ink);
+  }
+  * {
+    border-color: var(--color-line);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

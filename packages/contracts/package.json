@@ -8,6 +8,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./phone": {
+      "types": "./dist/phone/phone.d.ts",
+      "default": "./dist/phone/phone.js"
     }
   },
   "files": [

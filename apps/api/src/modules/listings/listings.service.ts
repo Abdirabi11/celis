@@ -29,7 +29,13 @@ import { DuplicatesService } from './duplicates.service.js';
 import { ListingEventsService } from './listing-events.service.js';
 import { ListingQueriesService, listingNotFound } from './listing-queries.service.js';
 import { contentHash } from './rules/content-hash.js';
-import { checkAgainstCategory, sanitizeText, searchableText } from './rules/content-rules.js';
+import {
+  checkAgainstCategory,
+  checkChanges,
+  currentValues,
+  sanitizeText,
+  searchableText,
+} from './rules/content-rules.js';
 import { currentStatus, nextBumpAt, renewableFrom } from './rules/lifecycle.js';
 import { routeListing } from './rules/route-listing.js';
 
@@ -165,10 +171,15 @@ export class ListingsService {
         districtId: body.districtId === undefined ? listing.districtId : body.districtId,
       };
       const category = await this.categories.findForListing(tx, next.categoryId);
-      const checked = checkAgainstCategory(category, {
-        ...next,
-        attributes: body.attributes ?? listing.attributes,
-      });
+      const checked = checkChanges(
+        category,
+        { ...next, attributes: body.attributes ?? listing.attributes },
+        {
+          category: next.categoryId !== listing.categoryId,
+          attributes: body.attributes !== undefined,
+          price: body.priceMinor !== undefined || body.isFree !== undefined,
+        },
+      );
       issues.push(...checked.issues);
       if (body.cityId !== undefined || body.districtId !== undefined) {
         issues.push(...(await this.checkPlace(tx, next.cityId, next.districtId)));
@@ -181,7 +192,7 @@ export class ListingsService {
         if (status === 'active') issues.push(...(await this.checkPhotoSet(tx, photos.hashes)));
       }
       failOn(issues);
-      if (!category) return; // failOn has thrown: checkAgainstCategory reports a missing category.
+      if (!category) return; // failOn has thrown: checkChanges reports a missing category.
 
       const contactPrefs = body.contactPrefs ?? listing.contactPrefs;
       const data = {
@@ -264,7 +275,10 @@ export class ListingsService {
 
       // Again: categories, places and photos may have changed since the draft was saved.
       const category = await this.categories.findForListing(tx, listing.categoryId);
-      const { issues } = checkAgainstCategory(category, listing);
+      const { issues } = checkAgainstCategory(category, {
+        ...listing,
+        attributes: currentValues(category?.attributes ?? [], listing.attributes),
+      });
       issues.push(...(await this.checkPlace(tx, listing.cityId, listing.districtId)));
       const photos = await this.checkPhotos(tx, user.id, await this.photoIds(tx, id));
       issues.push(...photos.issues, ...(await this.checkPhotoSet(tx, photos.hashes)));
@@ -330,8 +344,11 @@ export class ListingsService {
       await this.assertMayPost(tx, user);
 
       const category = await this.categories.findForListing(tx, listing.categoryId);
-      failOn(checkAgainstCategory(category, listing).issues);
-      if (!category) return;
+      // Closing a category ends its listings; new fields and price limits do not.
+      if (!category?.rules.acceptsListings) {
+        failOn(checkAgainstCategory(category, listing).issues);
+        return;
+      }
       // It was reviewed before if needed. Only rules that may have changed since count here.
       if (matchTerms(searchableText(listing)).some((term) => term.action === 'block')) {
         await this.apply(tx, user.id, listing, { status: 'rejected', reason: 'prohibited_item' });

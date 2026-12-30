@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// An API for the e2e tests of the admin app: Postgres, Redis, Meilisearch and MinIO in throwaway
+// An API for the e2e tests of the admin app and the website: Postgres, Redis, Meilisearch and MinIO in throwaway
 // containers, one staff member per role, and no use of your .env or data. Needs only Docker.
 //   node scripts/staff-env.mjs --port=3190 --messages=<file>
 // SMS and emails go to the file, the address of the database to <file>.db (for test data).
@@ -26,6 +26,8 @@ const OTHERS = [
   // For the moderation tests: accounts that have not set up a second factor either.
   { phone: '+252610000005', role: 'moderator', name: 'Queue Moderator' },
   { phone: '+252610000006', role: 'senior_moderator', name: 'Queue Senior' },
+  // For the catalog and settings tests.
+  { phone: '+252610000007', role: 'admin', name: 'Catalog Admin' },
 ];
 
 const databaseFile = `${values.messages}.db`;
@@ -103,7 +105,7 @@ try {
     LOG_LEVEL: 'error',
     HOST: '127.0.0.1',
     PORT: values.port,
-    // The admin app's server passes on the address of the browser.
+    // The servers of both apps pass on the address of the browser.
     TRUST_PROXY: '127.0.0.1,::1',
     DATABASE_URL: databaseUrl,
     REDIS_URL: `redis://${at(redis, 6379)}`,
@@ -119,11 +121,12 @@ try {
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString(),
     JWT_KEY_ID: 'e2e',
-    // The shortest allowed: the admin app refreshes early, so the tests run into it.
+    // The shortest allowed: both apps refresh early, so the tests run into it.
     ACCESS_TOKEN_TTL_SEC: '60',
     OTP_HMAC_SECRET: secret(),
     TOTP_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     ADMIN_MAGIC_LINK_URL: 'http://localhost:3191/login/email',
+    MAGIC_LINK_URL: 'http://localhost:3193/auth/email',
     SEED_ADMIN_PHONE: ADMIN.phone,
     SEED_ADMIN_EMAIL: ADMIN.email,
     PRISMA_HIDE_UPDATE_MESSAGE: '1',
@@ -132,7 +135,8 @@ try {
   const hasClient = existsSync(join(root, 'src', 'generated', 'prisma'));
   for (const args of [
     ...(hasClient ? [] : [['exec', 'prisma', 'generate']]),
-    ['exec', 'tsc', '-p', 'tsconfig.build.json'],
+    // Turborepo has built it already. Two test suites may run at once: neither may write over it.
+    ...(process.env.TURBO_HASH ? [] : [['exec', 'tsc', '-p', 'tsconfig.build.json']]),
     ['exec', 'prisma', 'migrate', 'deploy'],
     ['exec', 'prisma', 'db', 'seed'],
   ]) {

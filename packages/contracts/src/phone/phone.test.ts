@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { detectOperator, formatPhone, maskPhone, parsePhone, PhoneInputSchema } from './phone.js';
+import { PhoneInputSchema } from './phone-input.js';
+import { detectOperator, formatPhone, maskPhone, parsePhone } from './phone.js';
 import { OPERATORS, SOMALI_MOBILE_PREFIXES } from './somali-prefixes.data.js';
 
 describe('parsePhone: accepted Somali formats', () => {

@@ -21,6 +21,16 @@ export function openSeconds(from: Date, to: Date): number {
 export const localDate = (moment: Date): string =>
   new Date(moment.getTime() + OFFSET).toISOString().slice(0, 10);
 
+/** Midnight in Mogadishu at the start of a date, or some days later. */
+export const dayStart = (date: string, plusDays = 0): Date =>
+  new Date(Date.parse(`${date}T00:00:00Z`) - OFFSET + plusDays * DAY);
+
+/** The last dates in Mogadishu, today included, oldest first. */
+export const lastDays = (count: number, now: Date): string[] =>
+  Array.from({ length: count }, (_, i) =>
+    localDate(new Date(now.getTime() - (count - 1 - i) * DAY)),
+  );
+
 export interface ReviewFigures {
   decided: number;
   medianSec: number | null;

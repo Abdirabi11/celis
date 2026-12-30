@@ -53,8 +53,12 @@ onlyBuiltDependencies:
 #   source when no prebuilt binary exists; prebuilt @msgpackr-extract/* platform
 #   packages cover macOS, Linux x64/arm64 and Windows. msgpackr falls back to pure JS.
 # - @scarf/scarf (via @nestjs/swagger → swagger-ui-dist): install telemetry only.
+# - @swc/core and @parcel/watcher (via next-intl): the scripts are fallbacks for systems without
+#   a prebuilt binary. Only next-intl's message extractor needs them, which we do not use (Prompt 17).
 ignoredBuiltDependencies:
+  - '@parcel/watcher'
   - '@scarf/scarf'
+  - '@swc/core'
   - msgpackr-extract
 
 # openapi-typescript names TypeScript 5 as its peer, but works with 6: the client it

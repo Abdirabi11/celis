@@ -138,6 +138,68 @@ describe('seed', () => {
     expect(secondRun.admin).toBe('updated');
   });
 
+  it('leaves alone what admins have changed', async () => {
+    const [category, city] = await Promise.all([
+      db.category.findUniqueOrThrow({
+        where: { slug: 'smartphones' },
+        include: { translations: true, attributes: { include: { options: true } } },
+      }),
+      db.city.findUniqueOrThrow({ where: { slug: 'hargeisa' } }),
+    ]);
+    const [attribute] = category.attributes;
+    if (!attribute) throw new Error('smartphones should have attributes');
+    const read = () =>
+      Promise.all([
+        db.category.findUniqueOrThrow({
+          where: { id: category.id },
+          include: { translations: true, attributes: true },
+        }),
+        db.city.findUniqueOrThrow({ where: { id: city.id } }),
+      ]);
+    try {
+      await db.category.update({
+        where: { id: category.id },
+        data: {
+          isActive: false,
+          listingTtlDays: 45,
+          sortOrder: 990,
+          translations: { updateMany: { where: { locale: 'so' }, data: { name: 'Cusub' } } },
+          attributes: { delete: { id: attribute.id } },
+        },
+      });
+      await db.city.update({ where: { id: city.id }, data: { isLaunchCity: true, nameSo: 'H' } });
+      const edited = await read();
+      await runSeed(db, seedData, ADMIN);
+      expect(await read()).toEqual(edited);
+    } finally {
+      const { options, validation, ...fields } = attribute;
+      await db.category.update({
+        where: { id: category.id },
+        data: {
+          isActive: true,
+          listingTtlDays: category.listingTtlDays,
+          sortOrder: category.sortOrder,
+          translations: {
+            updateMany: {
+              where: { locale: 'so' },
+              data: { name: category.translations.find((t) => t.locale === 'so')?.name ?? '' },
+            },
+          },
+        },
+      });
+      await db.categoryAttribute.create({
+        data: { ...fields, validation: validation ?? undefined },
+      });
+      await db.categoryAttributeOption.createMany({
+        data: options,
+      });
+      await db.city.update({
+        where: { id: city.id },
+        data: { isLaunchCity: false, nameSo: city.nameSo },
+      });
+    }
+  });
+
   it('seeds every location, with Mogadishu as the only launch city', async () => {
     const cities = seedData.locations.regions.flatMap((r) => r.cities);
     const districtTotal = cities.reduce((n, c) => n + c.districts.length, 0);

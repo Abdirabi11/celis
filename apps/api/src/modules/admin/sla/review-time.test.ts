@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localDate, openSeconds, summarize } from './review-time.js';
+import { dayStart, lastDays, localDate, openSeconds, summarize } from './review-time.js';
 
 /** Mogadishu time. */
 const at = (time: string) => new Date(`${time}:00+03:00`);
@@ -32,4 +32,10 @@ it('summarizes', () => {
     p90Sec: 3000,
     withinTarget: 0.75,
   });
+});
+
+it('knows when the days begin', () => {
+  expect(dayStart('2027-02-01')).toEqual(at('2027-02-01T00:00'));
+  expect(dayStart('2027-01-31', 1)).toEqual(at('2027-02-01T00:00'));
+  expect(lastDays(3, at('2027-02-01T00:30'))).toEqual(['2027-01-30', '2027-01-31', '2027-02-01']);
 });

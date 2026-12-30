@@ -31,3 +31,5 @@ docs/
 # Playwright
 test-results/
 playwright-report/
+
+AGENTS.md

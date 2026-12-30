@@ -25,8 +25,8 @@ export interface SeedSummary {
 
 /**
  * Seeds all reference data in one transaction (all or nothing).
- * Idempotent: every write is an upsert on a natural key, so running it again
- * updates rows in place and creates no duplicates.
+ * Idempotent: it only adds what is missing, by natural key. What admins changed in
+ * the panel stays; what they deleted comes back, so they switch things off instead.
  */
 export async function runSeed(
   prisma: PrismaClient,

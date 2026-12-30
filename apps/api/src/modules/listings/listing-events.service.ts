@@ -78,6 +78,24 @@ export class ListingEventsService {
     }
   }
 
+  /**
+   * After a change of categories: search documents contain their names, their position
+   * in the tree and the filterable attributes. `key`: only listings with this attribute.
+   */
+  async catalogChanged(
+    tx: Prisma.TransactionClient,
+    categoryIds: string[],
+    key?: string,
+  ): Promise<void> {
+    await tx.$executeRaw`
+      INSERT INTO outbox (id, aggregate, aggregate_id, event, payload, updated_at)
+      SELECT gen_random_uuid(), 'listing', id, 'listing.catalog_changed',
+             jsonb_build_object('listingId', id, 'status', status), now()
+      FROM listings
+      WHERE status = 'active' AND category_id = ANY(${categoryIds}::uuid[])
+        AND (${key ?? null}::text IS NULL OR jsonb_exists(attributes, ${key ?? null}::text))`;
+  }
+
   async changed(
     tx: Prisma.TransactionClient,
     event: ListingEvent,

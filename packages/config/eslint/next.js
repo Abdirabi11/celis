@@ -4,6 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 import { base } from './base.js';
+import { logicalClassesRule } from './logical-classes.js';
 
 /**
  * ESLint config for Next.js apps (web, admin).
@@ -18,6 +19,11 @@ export function next(options) {
     {
       languageOptions: { globals: { ...globals.browser, ...globals.node } },
       settings: { next: { rootDir: options.tsconfigRootDir } },
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      plugins: { 'celis-ui': { rules: { 'logical-classes': logicalClassesRule } } },
+      rules: { 'celis-ui/logical-classes': 'error' },
     },
   );
 }

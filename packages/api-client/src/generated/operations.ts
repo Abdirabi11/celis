@@ -7,4 +7,9 @@ export const IDEMPOTENT_OPERATIONS: ReadonlySet<string> = new Set([
   'POST /v1/reports',
   'POST /v1/admin/banned-terms',
   'POST /v1/appeals',
+  'POST /v1/admin/categories',
+  'POST /v1/admin/categories/{id}/attributes',
+  'POST /v1/admin/regions',
+  'POST /v1/admin/cities',
+  'POST /v1/admin/districts',
 ]);

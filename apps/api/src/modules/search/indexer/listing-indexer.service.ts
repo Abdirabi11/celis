@@ -95,11 +95,8 @@ export class ListingIndexer {
       where: { id: { in: [...ids] } },
       select: DOCUMENT_SELECT,
     });
-    let catalog = await this.catalog.get();
-    // A category newer than the cache.
-    if (rows.some((row) => !catalog.categories.has(row.categoryId))) {
-      catalog = await this.catalog.refresh();
-    }
+    // Not from memory: the reason for this run can be a change of the categories.
+    const catalog = await this.catalog.refresh();
     const documents: ListingDocument[] = [];
     const rejections: Rejection[] = [];
     for (const row of rows) {

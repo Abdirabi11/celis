@@ -30,8 +30,18 @@ export async function acceptTerms(page: Page, locale: Locale): Promise<void> {
 
 /** From the sign-in page to the account page, with a number that has no account yet. */
 export async function signUp(page: Page, locale: Locale, phone: string): Promise<void> {
-  const { login, account } = APP_MESSAGES[locale];
   await page.goto(`/${locale}/login`);
+  await signUpHere(page, locale, phone);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    APP_MESSAGES[locale].account.title,
+    // Several pages after each other, on a computer that may be busy.
+    { timeout: 45_000 },
+  );
+}
+
+/** On the sign-in page. Ends wherever that page leads to. */
+export async function signUpHere(page: Page, locale: Locale, phone: string): Promise<void> {
+  const { login } = APP_MESSAGES[locale];
   const code = await nextMessage(/\b\d{6}\b(?!\d)/, async () => {
     // The page works only once its script runs.
     await expect(async () => {
@@ -45,7 +55,6 @@ export async function signUp(page: Page, locale: Locale, phone: string): Promise
   await page.getByLabel(login.code).fill(code);
   await page.getByRole('button', { name: login.continue }).click();
   await acceptTerms(page, locale);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(account.title);
 }
 
 /** Errors in the console, such as scripts or styles that the security policy blocks. */

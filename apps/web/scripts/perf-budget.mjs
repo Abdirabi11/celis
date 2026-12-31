@@ -20,6 +20,8 @@ import { chromium, devices } from '@playwright/test';
 
 const BUDGET = 300 * 1024;
 const PHOTO_BYTES = 25 * 1024;
+/** The large one of a listing. */
+const FULL_PHOTO_BYTES = 120 * 1024;
 const PORTS = { api: 3194, web: 3195, media: 3196 };
 const root = join(import.meta.dirname, '..');
 const { values: options } = parseArgs({ options: { url: { type: 'string' } } });
@@ -44,6 +46,8 @@ const PAGES = [
   { name: 'category', path: '/so/mogadishu/mobile-phones' },
   { name: 'home, Arabic', path: '/ar' },
   { name: 'category, Arabic', path: '/ar/mogadishu/mobile-phones' },
+  // `path`: found on the home page. The budget is for lists; one large photo is 120 KB of this.
+  { name: 'listing', find: '/so', isList: false },
   { name: 'home, low data', path: '/so', cookies: [{ name: 'celis_low_data', value: '1' }] },
 ];
 
@@ -52,7 +56,8 @@ const PIXEL = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mOsrwcAAYkBCFwgQ6kAAAAASUVORK5CYII=',
   'base64',
 );
-const photo = Buffer.concat([PIXEL, randomBytes(PHOTO_BYTES - PIXEL.length)]);
+const photoOf = (bytes) => Buffer.concat([PIXEL, randomBytes(bytes - PIXEL.length)]);
+const [photo, fullPhoto] = [PHOTO_BYTES, FULL_PHOTO_BYTES].map(photoOf);
 
 const children = [];
 /** Its output is shown only when it fails. */
@@ -85,7 +90,7 @@ async function measure(
   browser,
   origin,
   { phone, viewport, isJudged },
-  { name, path, cookies = [] },
+  { name, path, cookies = [], isList = true },
 ) {
   const context = await browser.newContext({ ...devices['Pixel 7'], viewport });
   await context.addCookies(cookies.map((cookie) => ({ ...cookie, url: origin })));
@@ -108,7 +113,7 @@ async function measure(
   });
   if (!response?.ok()) throw new Error(`${path} answered ${String(response?.status())}`);
   const cards = await page.getByTestId('feed').getByRole('listitem').count();
-  if (cards === 0) throw new Error(`${path} shows no listings: nothing was measured`);
+  if (isList && cards === 0) throw new Error(`${path} shows no listings: nothing was measured`);
   await context.close();
   const sum = (type) =>
     [...requests.values()]
@@ -118,7 +123,7 @@ async function measure(
   return {
     name,
     total: sum(),
-    isJudged,
+    isJudged: isJudged && isList,
     row: {
       phone,
       page: name,
@@ -133,9 +138,10 @@ async function measure(
 }
 const kb = (bytes) => (bytes / 1024).toFixed(1);
 
-const media = createServer((_request, response) => {
-  response.writeHead(200, { 'content-type': 'image/png', 'content-length': photo.length });
-  response.end(photo);
+const media = createServer((request, response) => {
+  const body = request.url?.includes('/full') ? fullPhoto : photo;
+  response.writeHead(200, { 'content-type': 'image/png', 'content-length': body.length });
+  response.end(body);
 });
 /** Everything the website needs. Returns its address. */
 async function startWebsite() {
@@ -169,7 +175,13 @@ let browser;
 try {
   const origin = options.url ? new URL(options.url).origin : await startWebsite();
   // Also fills the caches: visitors rarely are the first.
-  for (const { path } of PAGES) await (await fetch(origin + path)).text();
+  for (const page of PAGES) {
+    if (page.find) {
+      const html = await (await fetch(origin + page.find)).text();
+      page.path = /href="(\/so\/listing\/[^"]+)"/.exec(html)?.[1];
+    }
+    await (await fetch(origin + page.path)).text();
+  }
 
   const channel = process.env.PLAYWRIGHT_CHANNEL;
   browser = await chromium.launch(channel ? { channel } : {});
@@ -188,7 +200,7 @@ try {
   if (over.length > 0) process.exitCode = 1;
   else
     console.log(
-      `Every page is within ${kb(BUDGET)} KB before scrolling, on the phone that the budget is for.`,
+      `Every list is within ${kb(BUDGET)} KB before scrolling, on the phone that the budget is for.`,
     );
 } catch (error) {
   console.error(error);

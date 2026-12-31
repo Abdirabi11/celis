@@ -51,7 +51,7 @@ export async function chosenFilters(
       const text =
         attribute.type === 'bool'
           ? `${attribute.label}: ${t(value === 'true' ? 'search.yes' : 'search.no')}`
-          : `${option?.label ?? value}${attribute.unit ? ` ${attribute.unit}` : ''}`;
+          : (option?.label ?? `${value}${attribute.unit ? ` ${attribute.unit}` : ''}`);
       add(text, {
         attrs: { ...filters.attrs, [attribute.key]: values.filter((other) => other !== value) },
       });

@@ -44,11 +44,12 @@ export async function FilterFields({
     return count === undefined ? name : `${name} (${numbers.format(count)})`;
   };
   const choicesOf = (attribute: AttributeSchema): Choice[] => {
+    // Options have it in their label already.
     const unit = attribute.unit ? ` ${attribute.unit}` : '';
     switch (attribute.type) {
       case 'enum':
       case 'multi_enum':
-        return attribute.options.map(({ value, label }) => ({ value, label: `${label}${unit}` }));
+        return attribute.options.map(({ value, label }) => ({ value, label }));
       case 'bool':
         return [
           { value: 'true', label: t('search.yes') },

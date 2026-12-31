@@ -17,6 +17,9 @@ const config: NextConfig = {
   reactStrictMode: true,
   // `next dev` would write an AGENTS.md into the repository.
   agentRules: false,
+  // The tags for link previews are in the head for everybody, not only for the apps that Next.js
+  // knows: nothing is slower, since pages wait for the same data.
+  htmlLimitedBots: /.*/,
   // Listing photos come ready-made from the CDN.
   images: { unoptimized: true },
   headers: () =>

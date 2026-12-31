@@ -187,7 +187,7 @@ for (const locale of LOCALES) {
     expect(graph[1]?.itemListElement).toHaveLength(await cards(page).count());
     expect(graph[1]?.itemListElement?.[0]).toHaveProperty(
       'url',
-      expect.stringContaining(`${site}/${locale}/listings/`),
+      expect.stringContaining(`${site}/${locale}/listing/`),
     );
     expect(problems).toEqual([]);
   });

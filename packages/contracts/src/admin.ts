@@ -1,10 +1,11 @@
 import { z } from 'zod';
 
-import { BADGES, MaskedIdentitySchema } from './account.js';
+import { MaskedIdentitySchema } from './account.js';
 import { LocaleSchema, PLATFORMS, USER_ROLES, USER_STATUSES } from './auth.js';
 import { TRUST_TIERS } from './http.js';
 import { LISTING_STATUSES, ListingSchema } from './listings/listings.js';
 import { idOrSlug } from './listings/search.js';
+import { BADGES } from './listings/seller.js';
 import { MODERATION_REASON_CODES } from './moderation.js';
 import { REPORT_REASONS, REPORT_STATUSES, REPORT_TARGETS } from './safety.js';
 

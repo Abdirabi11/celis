@@ -11,6 +11,9 @@ export function splitLocale(pathname: string) {
 /** Pages that need a sign-in. */
 export const isPrivatePath = (path: string) => /^\/account(\/|$)/.test(path);
 
+/** Public pages that look different for somebody signed in. */
+export const readsSession = (path: string) => /^\/(listing|u)\//.test(path);
+
 /** Where to go after signing in: only pages of this app, everything else becomes `fallback`. */
 export function safeNextPath(value: unknown, fallback: string): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return fallback;

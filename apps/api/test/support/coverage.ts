@@ -72,7 +72,12 @@ export function needsOf(name: string, operation: Operation): Need[] {
       (need === 'limit' && '429' in responses),
   );
 }
-export const PUBLIC_WITH_TOKEN = new Set(['GET /v1/listings/{id}']);
+export const PUBLIC_WITH_TOKEN = new Set([
+  'GET /v1/listings/{id}',
+  'POST /v1/listings/{id}/view',
+  'GET /v1/users/{id}',
+  'GET /v1/users/{id}/listings',
+]);
 
 export function readOperations(): { name: string; operation: Operation }[] {
   const document = JSON.parse(readFileSync(join(API_ROOT, 'openapi.json'), 'utf8')) as OpenApiFile;

@@ -31,6 +31,9 @@ function imageOf(service: string): string {
   return image;
 }
 
+/** Usually a few seconds, but a minute is not enough on a computer that is busy with other things. */
+const STARTUP_MS = 180_000;
+
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
   const [password, meiliKey, s3Key, s3Secret] = [secret(), secret(), secret(), secret()];
   const [postgres, redis, meili, minio] = await Promise.all([
@@ -46,10 +49,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
       .withExposedPorts(5432)
       // The first start of the image restarts the server once.
       .withWaitStrategy(Wait.forLogMessage(/ready to accept connections/, 2))
+      .withStartupTimeout(STARTUP_MS)
       .start(),
     new GenericContainer(imageOf('redis'))
       .withExposedPorts(6379)
       .withWaitStrategy(Wait.forLogMessage(/Ready to accept connections/))
+      .withStartupTimeout(STARTUP_MS)
       .start(),
     new GenericContainer(imageOf('meilisearch'))
       .withEnvironment({
@@ -59,12 +64,14 @@ export default async function setup(project: TestProject): Promise<() => Promise
       })
       .withExposedPorts(7700)
       .withWaitStrategy(Wait.forHttp('/health', 7700))
+      .withStartupTimeout(STARTUP_MS)
       .start(),
     new GenericContainer(imageOf('minio'))
       .withEnvironment({ MINIO_ROOT_USER: s3Key, MINIO_ROOT_PASSWORD: s3Secret })
       .withCommand(['server', '/data'])
       .withExposedPorts(9000)
       .withWaitStrategy(Wait.forHttp('/minio/health/live', 9000))
+      .withStartupTimeout(STARTUP_MS)
       .start(),
   ]);
   const containers = [postgres, redis, meili, minio];

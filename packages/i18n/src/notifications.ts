@@ -255,7 +255,7 @@ export function notificationLink(
   webBaseUrl: string,
 ): NotificationLink | null {
   const id = 'listingId' in content ? content.listingId : null;
-  return id === null ? null : { app: `celis://listing/${id}`, web: `${webBaseUrl}/listings/${id}` };
+  return id === null ? null : { app: `celis://listing/${id}`, web: `${webBaseUrl}/listing/${id}` };
 }
 
 export interface RenderedNotification {

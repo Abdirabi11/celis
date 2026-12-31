@@ -21,6 +21,7 @@ export * from './media.js';
 export * from './listings/contact-info.js';
 export * from './listings/listings.js';
 export * from './listings/search.js';
+export * from './listings/seller.js';
 export * from './listings/sitemap.js';
 export * from './engagement.js';
 export * from './safety.js';

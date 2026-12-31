@@ -1,29 +1,17 @@
 import { Injectable } from '@nestjs/common';
 
 import { ERROR_CODES, isCurrentConsent } from '@celis/contracts';
-import type { Badge, Me, UpdateMeBody, ValidationIssue } from '@celis/contracts';
+import type { Me, UpdateMeBody, ValidationIssue } from '@celis/contracts';
 
 import { AppError } from '../../common/errors/app-error.js';
 import { PrismaService } from '../../infra/prisma/prisma.service.js';
 import { IdentityService } from '../auth/index.js';
 import { MediaService } from '../media/index.js';
 import { BannedTermsService } from '../moderation/index.js';
+import { badgesFor } from '../trust/index.js';
 
 import type { AuthenticatedUser } from '../../common/request-context/request-context.js';
-import type { Prisma, UserRole, VerificationType } from '../../generated/prisma/client.js';
-
-/** Public badges (blueprint §4.5). */
-export function badgesFor(input: {
-  role: UserRole;
-  hasVerifiedPhone: boolean;
-  approved: readonly VerificationType[];
-}): Badge[] {
-  const badges: Badge[] = [];
-  if (input.hasVerifiedPhone) badges.push('phone_verified');
-  if (input.approved.includes('id_document')) badges.push('id_verified');
-  if (input.role === 'pro' || input.approved.includes('pro_business')) badges.push('pro_seller');
-  return badges;
-}
+import type { Prisma } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class ProfileService {

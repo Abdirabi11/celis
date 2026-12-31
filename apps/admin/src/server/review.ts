@@ -33,7 +33,8 @@ export async function loadReview(
         return {
           key,
           label: schema?.label ?? key,
-          text: schema?.unit ? `${text} ${schema.unit}` : text,
+          // Options have the unit in their label: "128 GB".
+          text: schema?.unit && options.length === 0 ? `${text} ${schema.unit}` : text,
         };
       }),
     },

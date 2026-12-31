@@ -129,12 +129,12 @@ describe('notification texts', () => {
     const content = { type: 'listing_approved', ...listing } as const;
     expect(notificationLink(content, WEB)).toEqual({
       app: `celis://listing/${listingId}`,
-      web: `${WEB}/listings/${listingId}`,
+      web: `${WEB}/listing/${listingId}`,
     });
     expect(notificationLink({ type: 'welcome' }, WEB)).toBeNull();
     const email = renderNotificationEmail(content, 'ar', WEB);
     expect(email.html).toContain('dir="rtl"');
-    expect(email.text).toContain(`${WEB}/listings/${listingId}`);
+    expect(email.text).toContain(`${WEB}/listing/${listingId}`);
     expect(renderNotificationEmail({ type: 'welcome' }, 'en', WEB).text).toContain(WEB);
   });
 

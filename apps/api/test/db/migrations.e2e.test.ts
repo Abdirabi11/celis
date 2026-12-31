@@ -152,7 +152,10 @@ describe('seed', () => {
       Promise.all([
         db.category.findUniqueOrThrow({
           where: { id: category.id },
-          include: { translations: true, attributes: true },
+          include: {
+            translations: { orderBy: { locale: 'asc' } },
+            attributes: { orderBy: { id: 'asc' } },
+          },
         }),
         db.city.findUniqueOrThrow({ where: { id: city.id } }),
       ]);

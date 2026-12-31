@@ -36,7 +36,7 @@ afterEach(() => {
 
 const card = (id: string): Card => ({
   id,
-  href: `/en/listings/${id}`,
+  href: `/en/listing/${id}`,
   title: `Listing ${id}`,
   price: '$5',
   place: 'Hodan',

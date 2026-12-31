@@ -6,9 +6,14 @@ import type {
   ContactPrefs,
   Listing as ListingResponse,
   ListingCard,
+  ListingDetail,
+  ListingGone,
   ListingPage,
   ListingStatus,
   MyListingsQuery,
+  PublicProfile,
+  SellerListings,
+  SellerListingsQuery,
 } from '@celis/contracts';
 
 import { isVerifiedStaff } from '../../common/auth/staff.js';
@@ -18,6 +23,7 @@ import { BlocksService } from '../blocks/index.js';
 import { MediaService } from '../media/index.js';
 
 import { archiveDate, currentStatus, isPubliclyVisible, nextBumpAt } from './rules/lifecycle.js';
+import { onlineNow, SellersService, userNotFound } from './sellers.service.js';
 
 import type { AuthenticatedUser } from '../../common/request-context/request-context.js';
 import type { Prisma } from '../../generated/prisma/client.js';
@@ -76,8 +82,8 @@ export interface ListingForBuyer {
   contactPrefs: ContactPrefs;
 }
 
-export function listingNotFound(): AppError {
-  return new AppError(ERROR_CODES.NOT_FOUND, 'Listing not found');
+export function listingNotFound(details?: ListingGone): AppError {
+  return new AppError(ERROR_CODES.NOT_FOUND, 'Listing not found', { details });
 }
 
 @Injectable()
@@ -86,7 +92,29 @@ export class ListingQueriesService {
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
     private readonly blocks: BlocksService,
+    private readonly sellers: SellersService,
   ) {}
+
+  /** `get` with everything that the page of a listing shows. */
+  async detail(id: string, viewer: AuthenticatedUser | undefined): Promise<ListingDetail> {
+    const listing = await this.get(id, viewer);
+    const [seller, favorite, hasBlockedSeller] = await Promise.all([
+      this.sellers.profile(listing.seller.id),
+      viewer &&
+        this.prisma.favorite.findUnique({
+          where: { userId_listingId: { userId: viewer.id, listingId: id } },
+          select: { listingId: true },
+        }),
+      viewer && this.blocks.hasBlocked(viewer.id, listing.seller.id),
+    ]);
+    return {
+      ...listing,
+      seller,
+      viewer: viewer
+        ? { isFavorite: Boolean(favorite), hasBlockedSeller: hasBlockedSeller === true }
+        : null,
+    };
+  }
 
   /** What a visitor, the seller or staff may see of a listing. */
   async get(id: string, viewer: AuthenticatedUser | undefined): Promise<ListingResponse> {
@@ -100,7 +128,7 @@ export class ListingQueriesService {
       (isOwner && !isArchivedForOwner(row, now)) ||
       (isPubliclyVisible(row, now) &&
         (row.seller.status === 'active' || row.seller.status === 'limited'));
-    if (!visible) throw listingNotFound();
+    if (!visible) throw listingNotFound(goneForGood(row, now));
     if (viewer && !isStaff && !isOwner && (await this.blocks.hasBlocked(row.sellerId, viewer.id))) {
       throw listingNotFound();
     }
@@ -177,6 +205,45 @@ export class ListingQueriesService {
     };
   }
 
+  /** The public page of a seller. "Not found" also for people whom the seller blocked. */
+  async publicProfile(sellerId: string, viewerId: string | undefined): Promise<PublicProfile> {
+    await this.assertSellerVisible(sellerId, viewerId);
+    return this.sellers.profile(sellerId);
+  }
+
+  /** What a seller has online, newest first. */
+  async listOfSeller(
+    sellerId: string,
+    { cursor, limit, locale }: SellerListingsQuery,
+    viewerId: string | undefined,
+  ): Promise<SellerListings> {
+    await this.assertSellerVisible(sellerId, viewerId);
+    const rows = await this.prisma.listing.findMany({
+      where: {
+        sellerId,
+        ...onlineNow(new Date()),
+        ...(cursor === undefined ? {} : { id: { lt: cursor } }),
+      },
+      select: CARD_SELECT,
+      orderBy: { id: 'desc' },
+      take: limit + 1,
+    });
+    const page = rows.slice(0, limit);
+    return {
+      listings: page.map((row) => this.toCard(row, locale)),
+      nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+    };
+  }
+
+  private async assertSellerVisible(sellerId: string, viewerId: string | undefined): Promise<void> {
+    const seller = await this.prisma.user.findFirst({
+      where: { id: sellerId, status: { in: ['active', 'limited'] } },
+      select: { id: true },
+    });
+    const isBlocked = viewerId !== undefined && (await this.blocks.hasBlocked(sellerId, viewerId));
+    if (!seller || isBlocked) throw userNotFound();
+  }
+
   /** Newest first. */
   async listMine(userId: string, query: MyListingsQuery): Promise<ListingPage> {
     const now = new Date();
@@ -249,6 +316,14 @@ export class ListingQueriesService {
 /** Set only while the listing is refused or removed by us. */
 const isModerationReason = (reason: string | null): boolean =>
   (MODERATION_REASON_CODES as readonly (string | null)[]).includes(reason);
+
+/** Set when everybody could see it once. Not while we review it: it may come back, and nobody should be told. */
+function goneForGood(row: ListingRow, now: Date): ListingGone | undefined {
+  const status = currentStatus(row, now);
+  const isOver = status === 'sold' || status === 'expired' || status === 'removed';
+  if (!isOver || row.publishedAt === null) return undefined;
+  return { gone: { category: row.category.slug, city: row.city.slug } };
+}
 
 /** Expired listings leave the seller's list after 60 days (blueprint §4.2). */
 function isArchivedForOwner(row: ListingRow, now: Date): boolean {

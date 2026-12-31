@@ -19,13 +19,14 @@ function choosePhotos(cookie: string) {
   if (document.cookie.split('; ').includes(`${cookie}=1`)) dataset.lowData = '';
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
+      for (const { intersectionRatio, target } of entries) {
+        // The next photo of a gallery touches the edge of the first one: that is not near.
+        if (intersectionRatio === 0) continue;
         observer.unobserve(target);
         target.setAttribute('data-near', '');
       }
     },
-    { rootMargin: '50px' },
+    { rootMargin: '50px', threshold: 0.01 },
   );
   new MutationObserver((changes) => {
     for (const { addedNodes } of changes) {

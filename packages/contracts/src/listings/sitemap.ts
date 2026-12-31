@@ -24,6 +24,11 @@ export type SitemapListingsQuery = z.infer<typeof SitemapListingsQuerySchema>;
 
 /** GET /v1/sitemap/listings: listings online, oldest first. Empty after the last page. */
 export const SitemapListingsResponseSchema = z
-  .object({ listings: z.array(z.object({ id: z.uuid(), updatedAt: z.iso.datetime() })) })
+  .object({
+    listings: z.array(
+      // The title is part of the address.
+      z.object({ id: z.uuid(), title: z.string(), updatedAt: z.iso.datetime() }),
+    ),
+  })
   .meta({ id: 'SitemapListingsResponse' });
 export type SitemapListingsResponse = z.infer<typeof SitemapListingsResponseSchema>;

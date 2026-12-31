@@ -13,15 +13,18 @@ import {
   ContactSchema,
   FavoritesPageSchema,
   LEGAL_VERSIONS,
+  ListingDetailSchema,
   ListingSchema,
   MAX_SAVED_SEARCHES,
   OtpVerifyResponseSchema,
+  PublicProfileSchema,
   ReportPageSchema,
   ReportSchema,
   SAFETY_TIP_IDS,
   SavedSearchListSchema,
   SavedSearchSchema,
   SearchListingsResponseSchema,
+  SellerListingsSchema,
   VARIANT_NAMES,
 } from '@celis/contracts';
 import type { ErrorResponse } from '@celis/contracts';
@@ -384,7 +387,7 @@ describe('contact', () => {
     const url = new URL(body.whatsappUrl ?? '');
     expect(url.origin + url.pathname).toBe(`https://wa.me/${seller.phone.slice(1)}`);
     expect(url.searchParams.get('text')).toContain(
-      `Sofa & table 50% off\nhttps://celis.test/listings/${id}`,
+      `Sofa & table 50% off\nhttps://celis.test/listing/${id}`,
     );
     expect(body.safetyTips.map((tip) => tip.id)).toEqual(SAFETY_TIP_IDS);
     expect(body.safetyTips[0]?.text).toBe('Meet in a public place.');
@@ -489,6 +492,124 @@ describe('contact', () => {
     expect(failure(refused)).toEqual([429, 'RATE_LIMITED']);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(3600);
     expect(await logged()).toHaveLength(limit);
+  });
+});
+
+describe('the page of a listing', () => {
+  const detail = async (user: User | null, id: string) =>
+    ListingDetailSchema.parse((await ok(call(user, 'GET', `/listings/${id}`), 200)).json());
+
+  it('tells about the seller, and about you when you are signed in', async () => {
+    const [seller, buyer] = [await signUp(), await signUp()];
+    const id = await list(seller);
+    await list(seller);
+    await list(seller, { status: 'sold', soldAt: new Date() });
+    await list(seller, { expiresAt: ago(1) });
+    expect(await detail(null, id)).toMatchObject({
+      viewer: null,
+      seller: { id: seller.id, badges: ['phone_verified'], activeListings: 2 },
+    });
+    expect((await detail(buyer, id)).viewer).toEqual({
+      isFavorite: false,
+      hasBlockedSeller: false,
+    });
+    await ok(call(buyer, 'POST', `/favorites/${id}`));
+    await block(buyer, seller);
+    expect((await detail(buyer, id)).viewer).toEqual({ isFavorite: true, hasBlockedSeller: true });
+  });
+
+  it('says when it is gone for good, but not when it is being reviewed', async () => {
+    const id = await list(await signUp());
+    const details = async (data: Prisma.ListingUpdateInput) => {
+      await prisma.listing.update({ where: { id }, data });
+      const response = await call(null, 'GET', `/listings/${id}`);
+      expect(failure(response)).toEqual([404, 'NOT_FOUND']);
+      return response.json<ErrorResponse>().error.details;
+    };
+    const gone = { gone: { category: 'furniture', city: 'mogadishu' } };
+    expect(await details({ status: 'expired' })).toEqual(gone);
+    expect(await details({ status: 'removed' })).toEqual(gone);
+    expect(await details({ status: 'sold', soldAt: ago(8) })).toEqual(gone);
+    expect(await details({ status: 'active', expiresAt: ago(1) })).toEqual(gone);
+    expect(await details({ status: 'pending_review' })).toBeUndefined();
+    expect(await details({ status: 'rejected' })).toBeUndefined();
+    // Never online.
+    expect(await details({ status: 'removed', publishedAt: null })).toBeUndefined();
+  });
+
+  it('counts each visitor once a day, and never the seller', async () => {
+    const [seller, buyer] = [await signUp(), await signUp()];
+    const id = await list(seller);
+    const { updatedAt } = await listingRow(id);
+    const view = (user: User | null, headers: Record<string, string> = {}, listing = id) =>
+      user
+        ? ok(call(user, 'POST', `/listings/${listing}/view`))
+        : ok(app.inject({ method: 'POST', url: `/v1/listings/${listing}/view`, headers }));
+    await view(seller);
+    await view(buyer);
+    await view(buyer);
+    const deviceId = randomUUID();
+    await view(null, { 'x-device-id': deviceId });
+    await view(null, { 'x-device-id': deviceId });
+    await view(null);
+    await view(null);
+    expect(await listingRow(id)).toMatchObject({ viewCount: 3, updatedAt });
+    expect(await prisma.listingView.findMany({ where: { listingId: id } })).toMatchObject([
+      { count: 3 },
+    ]);
+    const sold = await list(seller, { status: 'sold', soldAt: new Date() });
+    await view(buyer, {}, sold);
+    expect((await listingRow(sold)).viewCount).toBe(0);
+    await view(buyer, {}, randomUUID());
+    expect(failure(await call(null, 'POST', '/listings/x/view'))).toEqual([
+      400,
+      'VALIDATION_FAILED',
+    ]);
+  });
+});
+
+describe('the page of a seller', () => {
+  it('has the profile and what is online, page by page', async () => {
+    const seller = await signUp();
+    const ids = [await list(seller), await list(seller), await list(seller)].reverse();
+    await list(seller, { status: 'pending_review' });
+    const profile = await ok(call(null, 'GET', `/users/${seller.id}`), 200);
+    expect(PublicProfileSchema.parse(profile.json())).toMatchObject({
+      id: seller.id,
+      badges: ['phone_verified'],
+      activeListings: 3,
+    });
+    // Nothing else, above all no number.
+    expect(profile.body).not.toContain(seller.phone.slice(-7));
+    const page = async (query: string) =>
+      SellerListingsSchema.parse(
+        (await ok(call(null, 'GET', `/users/${seller.id}/listings?${query}`), 200)).json(),
+      );
+    const first = await page('limit=2&locale=en');
+    expect(first.listings.map(({ id }) => id)).toEqual(ids.slice(0, 2));
+    expect(first.listings[0]?.city).toBe('Mogadishu');
+    const second = await page(`limit=2&cursor=${first.nextCursor ?? ''}`);
+    expect(second.listings.map(({ id }) => id)).toEqual(ids.slice(2));
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('does not exist for people whom the seller blocked, nor for banned sellers', async () => {
+    const [seller, blocked] = [await signUp(), await signUp()];
+    const paths = [`/users/${seller.id}`, `/users/${seller.id}/listings`];
+    await block(seller, blocked);
+    for (const path of paths) {
+      expect(failure(await call(blocked, 'GET', path))).toEqual([404, 'NOT_FOUND']);
+      await ok(call(null, 'GET', path), 200);
+    }
+    await prisma.user.update({ where: { id: seller.id }, data: { status: 'banned' } });
+    for (const path of paths) {
+      expect(failure(await call(null, 'GET', path))).toEqual([404, 'NOT_FOUND']);
+    }
+    expect(failure(await call(null, 'GET', '/users/x'))).toEqual([400, 'VALIDATION_FAILED']);
+    expect(failure(await call(null, 'GET', `${paths[1] ?? ''}?cursor=x`))).toEqual([
+      400,
+      'VALIDATION_FAILED',
+    ]);
   });
 });
 

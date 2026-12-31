@@ -66,7 +66,8 @@ function stop(code) {
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void stop(0));
 
 const start = async (container) => {
-  const started = await container.start();
+  // Usually a few seconds, but a minute is not enough on a busy computer.
+  const started = await container.withStartupTimeout(180_000).start();
   containers.push(started);
   return started;
 };

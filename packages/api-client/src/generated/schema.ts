@@ -490,7 +490,7 @@ export interface paths {
     };
     /**
      * One listing
-     * @description Public for active listings and for 7 days after a sale. The seller and staff also see the others.
+     * @description Public for active listings and for 7 days after a sale. The seller and staff also see the others. For listings that are gone for good, `error.details.gone` has the category and city.
      */
     get: operations['ListingsController_get'];
     put?: never;
@@ -504,6 +504,26 @@ export interface paths {
      * @description New texts, photos or a new category are checked again, so an active listing can change to `pending_review` or `rejected`: look at `status` in the response.
      */
     patch: operations['ListingsController_update'];
+    trace?: never;
+  };
+  '/v1/listings/{id}/view': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Count a view
+     * @description Send it when somebody looks at the listing. Counts each person once a day, and not the seller.
+     */
+    post: operations['ListingsController_view'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/listings/{id}/publish': {
@@ -595,6 +615,40 @@ export interface paths {
     };
     /** Your listings, newest first */
     get: operations['MyListingsController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/users/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Public profile of a seller */
+    get: operations['SellersController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/users/{id}/listings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What a seller has online, newest first */
+    get: operations['SellersController_listings'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2203,6 +2257,87 @@ export interface components {
         nextBumpAt: string | null;
       } | null;
     };
+    ListingDetail: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      status: 'draft' | 'pending_review' | 'active' | 'rejected' | 'sold' | 'expired' | 'removed';
+      title: string;
+      description: string;
+      priceMinor: number;
+      currency: string;
+      isFree: boolean;
+      isNegotiable: boolean;
+      /** @enum {string} */
+      condition: 'new' | 'like_new' | 'good' | 'fair' | 'for_parts';
+      category: {
+        /** Format: uuid */
+        id: string;
+        slug: string;
+      };
+      city: {
+        /** Format: uuid */
+        id: string;
+        slug: string;
+      };
+      district: {
+        /** Format: uuid */
+        id: string;
+        slug: string;
+      } | null;
+      landmarkText: string | null;
+      attributes: {
+        [key: string]: unknown;
+      };
+      contactPrefs: {
+        call: boolean;
+        whatsapp: boolean;
+        chat: boolean;
+      };
+      photos: {
+        /** Format: uuid */
+        mediaId: string;
+        blurhash: string | null;
+        variants: components['schemas']['ImageVariants'];
+      }[];
+      seller: components['schemas']['PublicProfile'];
+      viewCount: number;
+      favoriteCount: number;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      bumpedAt: string | null;
+      /** Format: date-time */
+      soldAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+      owner: {
+        rejectionReason: string | null;
+        contactInfoRemoved: boolean;
+        /** Format: date-time */
+        expiresAt: string | null;
+        renewalsLeft: number;
+        /** Format: date-time */
+        nextBumpAt: string | null;
+      } | null;
+      viewer: {
+        isFavorite: boolean;
+        hasBlockedSeller: boolean;
+      } | null;
+    };
+    PublicProfile: {
+      /** Format: uuid */
+      id: string;
+      displayName: string | null;
+      /** Format: uri */
+      avatarUrl: string | null;
+      /** Format: date-time */
+      memberSince: string;
+      badges: ('phone_verified' | 'id_verified' | 'pro_seller')[];
+      activeListings: number;
+    };
     UpdateListingBody: {
       /** Format: uuid */
       categoryId?: string;
@@ -2237,12 +2372,10 @@ export interface components {
       /** Format: uuid */
       nextCursor: string | null;
     };
-    SearchListingsResponse: {
+    SellerListings: {
       listings: components['schemas']['ListingCard'][];
+      /** Format: uuid */
       nextCursor: string | null;
-      total: number | null;
-      facets: components['schemas']['SearchFacets'] | null;
-      degraded: boolean;
     };
     ListingCard: {
       /** Format: uuid */
@@ -2257,6 +2390,13 @@ export interface components {
       blurhash: string | null;
       /** Format: date-time */
       publishedAt: string;
+    };
+    SearchListingsResponse: {
+      listings: components['schemas']['ListingCard'][];
+      nextCursor: string | null;
+      total: number | null;
+      facets: components['schemas']['SearchFacets'] | null;
+      degraded: boolean;
     };
     SearchFacets: {
       categories: {
@@ -2303,6 +2443,7 @@ export interface components {
       listings: {
         /** Format: uuid */
         id: string;
+        title: string;
         /** Format: date-time */
         updatedAt: string;
       }[];
@@ -4668,7 +4809,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['Listing'];
+          'application/json': components['schemas']['ListingDetail'];
         };
       };
       404: {
@@ -4756,6 +4897,26 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ErrorResponse'];
         };
+      };
+    };
+  };
+  ListingsController_view: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Noted, also for listings that do not exist */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -4974,6 +5135,78 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ListingPage'];
+        };
+      };
+    };
+  };
+  SellersController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PublicProfile'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+    };
+  };
+  SellersController_listings: {
+    parameters: {
+      query?: {
+        /** @description `nextCursor` of the previous page */
+        cursor?: string;
+        /** @description 1 to 50, default 20 */
+        limit?: number;
+        locale?: 'so' | 'en' | 'ar';
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerListings'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
     };

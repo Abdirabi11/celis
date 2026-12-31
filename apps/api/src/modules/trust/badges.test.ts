@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { badgesFor } from './profile.service.js';
+import { badgesFor } from './badges.js';
 
 describe('badgesFor', () => {
   it('shows nothing for an email-only user', () => {

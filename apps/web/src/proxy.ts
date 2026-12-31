@@ -4,11 +4,13 @@ import { NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
 import { routing } from '@/i18n/routing';
-import { isPrivatePath, splitLocale } from '@/lib/paths';
+import { listingIdInPath } from '@/lib/listing-url';
+import { isPrivatePath, readsSession, splitLocale } from '@/lib/paths';
 import { describeError, freshSession } from '@/server/api';
 import { getConfig } from '@/server/config';
 import { contentSecurityPolicy } from '@/server/csp';
-import { clearSession, readSession, writeSession } from '@/server/session';
+import { findListing } from '@/server/listing';
+import { clearSession, readSession, SESSION_COOKIE, writeSession } from '@/server/session';
 import type { Session } from '@/server/session';
 
 import type { NextRequest } from 'next/server';
@@ -30,8 +32,9 @@ async function answer(request: NextRequest): Promise<NextResponse> {
   const isApi = pathname.startsWith('/api/');
   const page = splitLocale(pathname);
   const isPrivate = isApi ? isPrivateApi(pathname) : page !== null && isPrivatePath(page.path);
-  // Public pages never look at the session: they are the same for everybody.
-  if (!isPrivate) return isApi ? NextResponse.next() : withLocale(request);
+  const isMixed = page !== null && readsSession(page.path);
+  // The other public pages never look at the session: they are the same for everybody.
+  if (!isPrivate && !isMixed) return isApi ? NextResponse.next() : withLocale(request);
 
   const session = await readSession(request.cookies);
   let current: Session | null = session;
@@ -42,6 +45,12 @@ async function answer(request: NextRequest): Promise<NextResponse> {
     console.error('Tokens could not be refreshed', describeError(error));
   }
 
+  if (!current && isMixed) {
+    if (session) request.cookies.delete(SESSION_COOKIE);
+    const response = await withStatus(request, page.path, null);
+    if (session) clearSession(response.cookies);
+    return response;
+  }
   if (!current) {
     const response = isApi
       ? NextResponse.json({ error: { code: 'UNAUTHENTICATED' } }, { status: 401 })
@@ -61,8 +70,32 @@ async function answer(request: NextRequest): Promise<NextResponse> {
   }
   const response = isApi
     ? NextResponse.next({ request: { headers: new Headers(request.headers) } })
-    : withLocale(request);
+    : isMixed
+      ? await withStatus(request, page.path, current)
+      : withLocale(request);
   if (isRefreshed) await writeSession(response.cookies, current);
+  return response;
+}
+
+/**
+ * 410 for listings that are gone for good, so that search engines forget them at once. Pages can
+ * answer with 404 but not with 410, so the proxy looks first. The page finds the same and says so.
+ */
+async function withStatus(
+  request: NextRequest,
+  path: string,
+  session: Session | null,
+): Promise<NextResponse> {
+  const response = withLocale(request);
+  const id = listingIdInPath(path);
+  if (id === null) return response;
+  try {
+    const found = await findListing(id, session, request.headers.get('x-forwarded-for'));
+    if (found?.gone) return new NextResponse(null, { status: 410, headers: response.headers });
+  } catch (error) {
+    // The page will show an error with "try again".
+    console.error('Listing could not be looked up', describeError(error));
+  }
   return response;
 }
 

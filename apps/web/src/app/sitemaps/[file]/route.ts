@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE } from '@celis/i18n';
 
+import { listingPath } from '@/lib/listing-url';
 import { createApi } from '@/server/api';
 import { categoryPath, getCatalog } from '@/server/catalog';
 import { urlSet, xmlResponse } from '@/server/sitemap';
@@ -23,8 +24,8 @@ async function listings(page: number): Promise<SitemapPage[]> {
   const found = await createApi({ keepFor: KEEP }).request('GET /v1/sitemap/listings', {
     query: { page },
   });
-  return found.listings.map(({ id, updatedAt }) => ({
-    path: `/listings/${id}`,
+  return found.listings.map(({ id, title, updatedAt }) => ({
+    path: listingPath(id, title),
     lastModified: updatedAt,
   }));
 }

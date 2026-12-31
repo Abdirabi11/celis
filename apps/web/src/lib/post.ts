@@ -32,6 +32,20 @@ export async function postJson(path: `/api/${string}`, body: object = {}): Promi
   );
 }
 
+/** `postJson` for somebody who is signed in. Leads to the sign-in page when that is over. */
+export async function postAsUser(
+  path: `/api/account/${string}`,
+  body: object,
+  loginHref: string,
+): Promise<unknown> {
+  try {
+    return await postJson(path, body);
+  } catch (error) {
+    if (error instanceof PostError && error.code === 'UNAUTHENTICATED') goTo(loginHref);
+    throw error;
+  }
+}
+
 /** A whole new page load: nothing of the old session stays in memory. */
 export const goTo = (path: string) => {
   window.location.assign(path);

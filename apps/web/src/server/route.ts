@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 
 import { ApiError, NetworkError } from '@celis/api-client';
 import type { CelisClient } from '@celis/api-client';
@@ -7,7 +8,6 @@ import { createApi, describeError, toSession } from './api';
 import { clearSession, deviceIdOf, readSession, writeSession } from './session';
 
 import type { NextRequest } from 'next/server';
-import type { z } from 'zod';
 
 /** An answer of this app itself, not of the API. */
 export class RouteError extends Error {
@@ -87,16 +87,16 @@ interface Visitor {
 }
 
 /** A POST by somebody who is not signed in. Answers with what `handle` returns. */
-export function visitorPost<Schema extends z.ZodType>(
+export function visitorPost<Schema extends z.ZodType, Context = unknown>(
   schema: Schema,
-  handle: (visitor: Visitor, body: z.infer<Schema>) => Promise<unknown>,
-): (request: NextRequest) => Promise<NextResponse> {
-  return (request) =>
+  handle: (visitor: Visitor, body: z.infer<Schema>, context: Context) => Promise<unknown>,
+): (request: NextRequest, context: Context) => Promise<NextResponse> {
+  return (request, context) =>
     answer(request, async () => {
       const body = await readBody(request, schema);
       const jar = new NextResponse();
       const visitor = visitorOf(request, jar);
-      const response = toResponse(await handle(visitor, body));
+      const response = toResponse(await handle(visitor, body, context));
       for (const cookie of jar.cookies.getAll()) response.cookies.set(cookie);
       return response;
     });
@@ -130,6 +130,14 @@ export function signInPost<Schema extends z.ZodType>(
       await writeSession(response.cookies, toSession(visitor.deviceId, tokens));
       return response;
     });
+}
+
+export type WithId = { params: Promise<{ id: string }> };
+/** The ID in the address of a route handler. */
+export async function idOf({ params }: WithId): Promise<string> {
+  const id = z.uuid().safeParse((await params).id);
+  if (!id.success) throw new RouteError(404, 'NOT_FOUND');
+  return id.data;
 }
 
 /** The API as the signed-in user. The proxy has renewed the tokens. */

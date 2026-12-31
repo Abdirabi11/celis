@@ -44,13 +44,16 @@ export class SitemapService {
 
   /** By ID, which is by age (UUIDv7): new listings go to the end and move no others. */
   async listings(page: number): Promise<SitemapListingsResponse> {
-    const rows = await this.prisma.$queryRaw<{ id: string; updatedAt: Date }[]>`
-      SELECT l.id, l.updated_at AS "updatedAt"
+    const rows = await this.prisma.$queryRaw<{ id: string; title: string; updatedAt: Date }[]>`
+      SELECT l.id, l.title, l.updated_at AS "updatedAt"
       FROM ${ONLINE}
       ORDER BY l.id
       LIMIT ${SITEMAP_PAGE_SIZE} OFFSET ${page * SITEMAP_PAGE_SIZE}`;
     return {
-      listings: rows.map(({ id, updatedAt }) => ({ id, updatedAt: updatedAt.toISOString() })),
+      listings: rows.map(({ updatedAt, ...row }) => ({
+        ...row,
+        updatedAt: updatedAt.toISOString(),
+      })),
     };
   }
 }

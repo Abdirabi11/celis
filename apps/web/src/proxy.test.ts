@@ -109,3 +109,46 @@ describe('sign-in', () => {
     expect(response.cookies.get(SESSION_COOKIE)).toBeUndefined();
   });
 });
+
+describe('listings', () => {
+  const ID = '0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d';
+  const notFound = (details?: object) =>
+    Response.json({ error: { code: 'NOT_FOUND', message: '', details } }, { status: 404 });
+  const status = async (path: string) => (await open(path)).status;
+
+  it('are 410 when they are gone for good; the page knows about the others', async () => {
+    api.mockImplementation(() =>
+      Promise.resolve(notFound({ gone: { category: 'books', city: 'mogadishu' } })),
+    );
+    const response = await open(`/en/listing/${ID}-old`);
+    expect(response.status).toBe(410);
+    // Still the page, not an empty answer.
+    expect(
+      response.headers.get('x-middleware-rewrite') ?? response.headers.get('x-middleware-next'),
+    ).toBeTruthy();
+    api.mockImplementation(() => Promise.resolve(notFound()));
+    expect(await status(`/en/listing/${ID}`)).toBe(200);
+    api.mockRejectedValue(new Error('down'));
+    expect(await status(`/en/listing/${ID}`)).toBe(200);
+    api.mockClear();
+    expect(await status('/en/listing/nonsense')).toBe(200);
+    expect(api).not.toHaveBeenCalled();
+  });
+
+  it('are for everybody: a session that is over is forgotten, without the sign-in page', async () => {
+    api.mockImplementation((url) =>
+      Promise.resolve(
+        url.includes('/auth/refresh')
+          ? Response.json({ error: { code: 'TOKEN_INVALID', message: '' } }, { status: 401 })
+          : Response.json({}),
+      ),
+    );
+    const cookie = await cookieOf(
+      makeSession({ accessExpiresAt: Date.now() - 1, refreshToken: 'over-listing' }),
+    );
+    const response = await open(`/so/listing/${ID}`, { cookie });
+    expect(response.status).toBe(200);
+    expect(location(response)).toBeUndefined();
+    expect(response.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=;`);
+  });
+});

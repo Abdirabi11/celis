@@ -53,7 +53,7 @@ it('passes the search on for the address of the visitor, and answers with cards'
   expect(await response.json()).toEqual({
     cards: [
       expect.objectContaining({
-        href: '/en/listings/01a2c281-d605-798b-a317-12cdaa79a4e4',
+        href: '/en/listing/01a2c281-d605-798b-a317-12cdaa79a4e4-dirac',
         price: 'en:free',
         place: 'Hodan',
       }),

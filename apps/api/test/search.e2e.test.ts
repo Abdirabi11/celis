@@ -846,6 +846,7 @@ describe('sitemap', () => {
     });
     const { listings } = SitemapListingsResponseSchema.parse(await read('/listings'));
     expect(listings.map(({ id }) => id)).toEqual([...online].sort());
+    expect(listings.map(({ title }) => title)).toContain('Kettle one');
     expect(await read('/listings?page=1')).toEqual({ listings: [] });
   });
 

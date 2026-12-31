@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AttributeSchema, Category, City } from '@celis/contracts';
 
+import { listingPath } from '@/lib/listing-url';
 import { NO_FILTERS } from '@/lib/search-url';
 
 import { categoryPath, filterableAttributes, fitToCatalog } from './catalog';
@@ -114,7 +115,7 @@ describe('cards', () => {
 
   it('has everything as text', () => {
     expect(toCard(listing, context)).toMatchObject({
-      href: `/so/listings/${listing.id}`,
+      href: `/so${listingPath(listing.id, listing.title)}`,
       price: '$95.50',
       place: 'Hodan · Muqdisho',
       age: '2 saacadood kahor',

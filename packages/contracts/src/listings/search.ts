@@ -138,3 +138,19 @@ export const SearchListingsResponseSchema = z
   })
   .meta({ id: 'SearchListingsResponse' });
 export type SearchListingsResponse = z.infer<typeof SearchListingsResponseSchema>;
+
+// ── GET /v1/users/:id/listings ───────────────────────────────────────────────
+
+export const SellerListingsQuerySchema = z.object({
+  /** `nextCursor` of the previous page. */
+  cursor: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(SEARCH_PAGE_SIZE),
+  /** Language of place names in the cards. */
+  locale: LocaleSchema.default('so').catch('so'),
+});
+export type SellerListingsQuery = z.infer<typeof SellerListingsQuerySchema>;
+
+export const SellerListingsSchema = z
+  .object({ listings: z.array(ListingCardSchema), nextCursor: z.uuid().nullable() })
+  .meta({ id: 'SellerListings' });
+export type SellerListings = z.infer<typeof SellerListingsSchema>;

@@ -78,7 +78,7 @@ export class ContactsService {
       if (deviceId !== undefined) await this.devices.record(tx, deviceId, buyer.id, now);
     });
     const language = locale ?? (await this.localeOf(buyer.id));
-    const url = `${this.config.webBaseUrl}/listings/${listingId}`;
+    const url = `${this.config.webBaseUrl}/listing/${listingId}`;
     return {
       headers,
       contact: {

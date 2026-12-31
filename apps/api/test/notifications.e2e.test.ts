@@ -285,7 +285,7 @@ describe('from event to message', () => {
     expect(somali.body).toContain('Sawirradu si fiican uma muujinayaan alaabta.');
     expect(somali.link).toEqual({
       app: `celis://listing/${listingId}`,
-      web: `https://celis.test/listings/${listingId}`,
+      web: `https://celis.test/listing/${listingId}`,
     });
     // The same notification after changing the language.
     await ok(call(seller, 'PATCH', '/me', { locale: 'ar' }));
@@ -294,7 +294,7 @@ describe('from event to message', () => {
     const mailbox = worker.get<ConsoleEmailProvider>(EmailProvider, { strict: false });
     await expect.poll(() => mailbox.lastTo(address), { timeout: 10_000 }).toBeDefined();
     const mail = mailbox.lastTo(address);
-    expect(mail?.text).toContain(`https://celis.test/listings/${listingId}`);
+    expect(mail?.text).toContain(`https://celis.test/listing/${listingId}`);
     expect(JSON.stringify([somali, mail])).not.toContain('SECRET');
     await expect
       .poll(async () => (await rowOf(seller, 'listing_rejected', 'email')).status)
@@ -476,7 +476,7 @@ describe('push', () => {
     expect((await rowOf(user, 'listing_expiring', 'push')).status).toBe('skipped');
     await deliver((await rowOf(user, 'listing_expiring', 'sms')).id, morning);
     expect(smsOf(worker).lastTo(user.phone)?.message).toMatch(
-      /^Celis: your listing expires on .* https:\/\/celis\.test\/listings\//,
+      /^Celis: your listing expires on .* https:\/\/celis\.test\/listing\//,
     );
   });
 });

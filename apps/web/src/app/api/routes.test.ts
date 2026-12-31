@@ -47,6 +47,7 @@ describe('signing in', () => {
     api.mockResolvedValue(Response.json({ expiresInSec: 300, resendAfterSec: 60 }));
     const response = await requestCode(
       from({ phone: body.phone, locale: 'ar' }, { 'x-forwarded-for': '203.0.113.7' }),
+      undefined,
     );
     expect(await response.json()).toEqual({ expiresInSec: 300, resendAfterSec: 60 });
     const device = response.cookies.get(DEVICE_COOKIE);
@@ -86,7 +87,7 @@ describe('signing in', () => {
     const headers = { 'sec-fetch-site': 'cross-site' };
     expect((await verifyCode(from(body, headers))).status).toBe(403);
     expect((await verifyCode(from({ ...body, deviceId: 'mine' }))).status).toBe(400);
-    expect((await requestCode(from('x'))).status).toBe(400);
+    expect((await requestCode(from('x'), undefined)).status).toBe(400);
     expect(api).not.toHaveBeenCalled();
   });
 });

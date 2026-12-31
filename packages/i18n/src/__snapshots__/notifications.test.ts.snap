@@ -16,13 +16,13 @@ exports[`notification texts > ar: every text 1`] = `
     "listing_expiring",
     "ينتهي إعلانك قريبًا",
     "ينتهي «⁨Samsung A15⁩» في 31/01/2027. جدّده مجانًا ليبقى منشورًا.",
-    "Celis: ينتهي إعلانك في 31/01/2027. جدّده مجانًا: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: ينتهي إعلانك في 31/01/2027. جدّده مجانًا: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expiring",
     "ينتهي إعلانك قريبًا",
     "ينتهي «⁨Samsung A15⁩» في 31/01/2027. يمكنك نشره من جديد بعد ذلك.",
-    "Celis: ينتهي إعلانك في 31/01/2027. شاهده: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: ينتهي إعلانك في 31/01/2027. شاهده: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expired",
@@ -114,13 +114,13 @@ exports[`notification texts > en: every text 1`] = `
     "listing_expiring",
     "Your listing expires soon",
     "“⁨Samsung A15⁩” expires on 31/01/2027. Renew it for free to keep it online.",
-    "Celis: your listing expires on 31/01/2027. Renew it for free: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: your listing expires on 31/01/2027. Renew it for free: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expiring",
     "Your listing expires soon",
     "“⁨Samsung A15⁩” expires on 31/01/2027. You can post it again after that.",
-    "Celis: your listing expires on 31/01/2027. See it here: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: your listing expires on 31/01/2027. See it here: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expired",
@@ -212,13 +212,13 @@ exports[`notification texts > so: every text 1`] = `
     "listing_expiring",
     "Xayeysiiskaagu wuu dhacayaa dhowaan",
     "“⁨Samsung A15⁩” wuxuu dhacayaa 31/01/2027. Bilaash ku cusboonaysii si uu online u ahaado.",
-    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Bilaash ku cusboonaysii: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Bilaash ku cusboonaysii: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expiring",
     "Xayeysiiskaagu wuu dhacayaa dhowaan",
     "“⁨Samsung A15⁩” wuxuu dhacayaa 31/01/2027. Ka dib mar kale ayaad dhigi kartaa.",
-    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Eeg: https://celis.so/listings/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+    "Celis: xayeysiiskaagu wuxuu dhacayaa 31/01/2027. Eeg: https://celis.so/listing/0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
   ],
   [
     "listing_expired",

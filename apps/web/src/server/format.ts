@@ -14,6 +14,15 @@ export function formatPrice(amountMinor: number, currency: string, locale: Local
   return format.format(amountMinor / 10 ** digits);
 }
 
+/** For programs: "95.5". */
+export function priceValue(amountMinor: number, currency: string): string {
+  const { maximumFractionDigits: digits = 2 } = new Intl.NumberFormat('en', {
+    style: 'currency',
+    currency,
+  }).resolvedOptions();
+  return String(amountMinor / 10 ** digits);
+}
+
 const MINUTE = 60_000;
 const UNITS = [
   ['year', 365 * 24 * 60 * MINUTE],

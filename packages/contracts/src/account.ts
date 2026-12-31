@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { LocaleSchema, PLATFORMS, USER_ROLES, USER_STATUSES } from './auth.js';
 import { TRUST_TIERS } from './http.js';
+import { BADGES } from './listings/seller.js';
 
 /** Name shown for deleted accounts. Clients may translate it when `status` is "deleted". */
 export const DELETED_USER_NAME = 'Deleted user';
@@ -25,9 +26,6 @@ export const DisplayNameSchema = z
   });
 
 // ── GET / PATCH /v1/me ───────────────────────────────────────────────────────
-
-export const BADGES = ['phone_verified', 'id_verified', 'pro_seller'] as const;
-export type Badge = (typeof BADGES)[number];
 
 export const MaskedIdentitySchema = z
   .object({

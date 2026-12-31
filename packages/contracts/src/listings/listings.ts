@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { ImageVariantsSchema } from '../media.js';
 
 import { containsContactInfo } from './contact-info.js';
+import { PublicProfileSchema } from './seller.js';
 
 export const LISTING_STATUSES = [
   'draft',
@@ -219,6 +220,31 @@ export const ListingSchema = z
   })
   .meta({ id: 'Listing' });
 export type Listing = z.infer<typeof ListingSchema>;
+
+// ── GET /v1/listings/:id ─────────────────────────────────────────────────────
+
+/** One listing for its own page: with more about the seller, and about the person who looks. */
+export const ListingDetailSchema = ListingSchema.extend({
+  seller: PublicProfileSchema,
+  /** null when nobody is signed in. */
+  viewer: z
+    .object({
+      isFavorite: z.boolean(),
+      /** They can still look, but not get the number. */
+      hasBlockedSeller: z.boolean(),
+    })
+    .nullable(),
+}).meta({ id: 'ListingDetail' });
+export type ListingDetail = z.infer<typeof ListingDetailSchema>;
+
+/**
+ * `error.details` of the NOT_FOUND for a listing that was online once and is gone for good (sold a
+ * while ago, expired or removed). By slug, to offer similar ones. Without it: never heard of.
+ */
+export const ListingGoneSchema = z.object({
+  gone: z.object({ category: z.string(), city: z.string() }),
+});
+export type ListingGone = z.infer<typeof ListingGoneSchema>;
 
 // ── GET /v1/me/listings ──────────────────────────────────────────────────────
 

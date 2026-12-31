@@ -4,6 +4,7 @@ import type { ListingCard, SearchFacets } from '@celis/contracts';
 import type { Locale } from '@celis/i18n';
 
 import type { Card, CardPage } from '@/lib/card';
+import { listingPath } from '@/lib/listing-url';
 import { toApiQuery } from '@/lib/search-url';
 import type { SearchFilters } from '@/lib/search-url';
 
@@ -20,6 +21,7 @@ export interface Results extends CardPage {
 interface Options {
   cursor?: string;
   facets?: boolean;
+  limit?: number;
   /** Seconds that all visitors may see the same answer. Default: always ask. */
   keepFor?: number;
   /** X-Forwarded-For of the visitor, when one is waiting for this answer. */
@@ -30,7 +32,7 @@ interface Options {
 export async function findListings(
   locale: Locale,
   filters: SearchFilters,
-  { cursor, facets = false, keepFor, forwardedFor }: Options = {},
+  { cursor, facets = false, limit, keepFor, forwardedFor }: Options = {},
 ): Promise<Results> {
   const api = createApi({ keepFor, forwardedFor });
   const [t, results] = await Promise.all([
@@ -41,6 +43,7 @@ export async function findListings(
         locale,
         facets: facets ? '1' : '0',
         ...(cursor ? { cursor } : {}),
+        ...(limit ? { limit } : {}),
       },
     }),
   ]);
@@ -60,7 +63,7 @@ export function toCard(
   const { id, title, priceMinor, currency, city, district, image, blurhash, publishedAt } = listing;
   return {
     id,
-    href: `/${locale}/listings/${id}`,
+    href: `/${locale}${listingPath(id, title)}`,
     title,
     price: priceMinor === 0 ? free : formatPrice(priceMinor, currency, locale),
     // On the pages of one city, its name says nothing new.

@@ -1,10 +1,22 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Ip,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 
 import {
   CreateListingBodySchema,
   ErrorResponseSchema,
+  ListingDetailSchema,
   ListingPageSchema,
   ListingSchema,
   MyListingsQuerySchema,
@@ -13,6 +25,7 @@ import {
 import type {
   CreateListingBody,
   Listing,
+  ListingDetail,
   ListingPage,
   MyListingsQuery,
   UpdateListingBody,
@@ -22,8 +35,10 @@ import { CurrentUser, Public } from '../../common/auth/auth.decorators.js';
 import { IdempotencyKey } from '../../common/idempotency/idempotency.js';
 import { Idempotent } from '../../common/idempotency/idempotent.decorator.js';
 import { RATE_LIMIT_POLICIES, RateLimit } from '../../common/rate-limit/index.js';
+import { DeviceId } from '../../common/request-context/request-context.js';
 
 import { ListingQueriesService } from './listing-queries.service.js';
+import { ListingViewsService } from './listing-views.service.js';
 import { ListingsService } from './listings.service.js';
 
 import type { AuthenticatedUser } from '../../common/request-context/request-context.js';
@@ -38,6 +53,7 @@ export class ListingsController {
   constructor(
     private readonly listings: ListingsService,
     private readonly queries: ListingQueriesService,
+    private readonly views: ListingViewsService,
   ) {}
 
   @Post()
@@ -67,15 +83,33 @@ export class ListingsController {
   @ApiOperation({
     summary: 'One listing',
     description:
-      'Public for active listings and for 7 days after a sale. The seller and staff also see the others.',
+      'Public for active listings and for 7 days after a sale. The seller and staff also see the others. For listings that are gone for good, `error.details.gone` has the category and city.',
   })
-  @ApiResponse({ status: 200, standardSchema: ListingSchema })
+  @ApiResponse({ status: 200, standardSchema: ListingDetailSchema })
   @ApiResponse({ status: 404, standardSchema: ErrorResponseSchema })
   get(
     @CurrentUser({ optional: true }) user: AuthenticatedUser | undefined,
     @Param('id', { schema: ListingIdSchema }) id: string,
-  ): Promise<Listing> {
-    return this.queries.get(id, user);
+  ): Promise<ListingDetail> {
+    return this.queries.detail(id, user);
+  }
+
+  @Post(':id/view')
+  @Public()
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Count a view',
+    description:
+      'Send it when somebody looks at the listing. Counts each person once a day, and not the seller.',
+  })
+  @ApiResponse({ status: 204, description: 'Noted, also for listings that do not exist' })
+  async view(
+    @CurrentUser({ optional: true }) user: AuthenticatedUser | undefined,
+    @DeviceId() deviceId: string | undefined,
+    @Ip() ip: string,
+    @Param('id', { schema: ListingIdSchema }) id: string,
+  ): Promise<void> {
+    await this.views.record(id, user?.id ?? deviceId ?? ip, user?.id);
   }
 
   @Patch(':id')

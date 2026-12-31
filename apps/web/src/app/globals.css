@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import '@celis/ui-tokens/tailwind.css';
 
+/* Low-data mode: a script in <head> puts the attribute there before anything is drawn. */
+@custom-variant low-data (html[data-low-data] &);
+
 /* Not `inline`: Arabic pages replace the value below. */
 @theme {
   --font-sans: var(--font-latin), system-ui, sans-serif;
@@ -28,5 +31,10 @@
   :focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+  /* Which photos load: see src/lib/photo-script.ts. */
+  html[data-photos] [data-photo]:not([data-near]) img,
+  html[data-low-data] [data-photo]:not([data-photo='wanted']) img {
+    display: none;
   }
 }

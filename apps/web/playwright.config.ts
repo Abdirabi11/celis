@@ -35,19 +35,23 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `node ../api/scripts/staff-env.mjs --port=${String(API_PORT)} --messages=${process.env.E2E_MESSAGES}`,
+      command: `node ../api/scripts/staff-env.mjs --port=${String(API_PORT)} --messages=${process.env.E2E_MESSAGES} --listings=120`,
       url: `http://127.0.0.1:${String(API_PORT)}/health/live`,
       // The first run downloads the images.
       timeout: 300_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 30_000 },
     },
     {
-      command: `pnpm exec next build && pnpm exec next start --port ${String(WEB_PORT)}`,
+      // Answers kept from an earlier run have the ids of a database that is gone.
+      command: `pnpm exec next build && rm -rf .next/cache/fetch-cache && pnpm exec next start --port ${String(WEB_PORT)}`,
       url: `http://localhost:${String(WEB_PORT)}/so`,
       timeout: 180_000,
       // Takes precedence over .env.local.
       env: {
         API_URL: `http://127.0.0.1:${String(API_PORT)}`,
+        SITE_URL: `http://localhost:${String(WEB_PORT)}`,
+        // Nobody answers there: see e2e/fixtures.ts.
+        MEDIA_ORIGIN: 'http://media.test',
         SESSION_SECRET: randomBytes(32).toString('base64'),
       },
     },

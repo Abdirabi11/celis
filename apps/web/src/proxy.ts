@@ -6,6 +6,8 @@ import createMiddleware from 'next-intl/middleware';
 import { routing } from '@/i18n/routing';
 import { isPrivatePath, splitLocale } from '@/lib/paths';
 import { describeError, freshSession } from '@/server/api';
+import { getConfig } from '@/server/config';
+import { contentSecurityPolicy } from '@/server/csp';
 import { clearSession, readSession, writeSession } from '@/server/session';
 import type { Session } from '@/server/session';
 
@@ -18,6 +20,12 @@ const isPrivateApi = (pathname: string) =>
   pathname.startsWith('/api/account/') || pathname === '/api/auth/logout';
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
+  const response = await answer(request);
+  response.headers.set('content-security-policy', contentSecurityPolicy(getConfig().mediaOrigin));
+  return response;
+}
+
+async function answer(request: NextRequest): Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
   const isApi = pathname.startsWith('/api/');
   const page = splitLocale(pathname);

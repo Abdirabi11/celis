@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "perf:budget": "node scripts/perf-budget.mjs",
     "clean": "rm -rf .next .turbo coverage test-results playwright-report *.tsbuildinfo"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@celis/contracts": "workspace:*",
     "@celis/i18n": "workspace:*",
     "@celis/ui-tokens": "workspace:*",
+    "blurhash": "^2.0.5",
     "clsx": "^2.1.1",
     "jose": "^6.3.1",
     "lucide-react": "^1.96.0",

@@ -168,7 +168,8 @@ describe('errors', () => {
 
   it('tell a slow connection from none, and from a cancelled request', async () => {
     answers = [silence];
-    const slow = client({ timeoutMs: 50, maxAttempts: 1 });
+    // Long enough to reach the server on a busy computer: requests are counted below.
+    const slow = client({ timeoutMs: 1_000, maxAttempts: 1 });
     expect(await errorOf(slow.request('GET /v1/me'))).toMatchObject({ reason: 'timeout' });
     answers = [hangUp];
     const once = client({ maxAttempts: 1 });

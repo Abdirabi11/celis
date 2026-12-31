@@ -603,6 +603,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/sitemap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Cities and categories with listings, and the number of listing pages
+     * @description For the sitemap of the website.
+     */
+    get: operations['SitemapController_overview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/sitemap/listings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * IDs of all listings online
+     * @description For the sitemap of the website: 2000 per page, oldest first.
+     */
+    get: operations['SitemapController_listings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/favorites/{listingId}': {
     parameters: {
       query?: never;
@@ -2249,6 +2289,23 @@ export interface components {
           count: number;
         }[];
       };
+    };
+    SitemapResponse: {
+      listingPages: number;
+      places: {
+        city: string;
+        category: string;
+        /** Format: date-time */
+        lastListedAt: string;
+      }[];
+    };
+    SitemapListingsResponse: {
+      listings: {
+        /** Format: uuid */
+        id: string;
+        /** Format: date-time */
+        updatedAt: string;
+      }[];
     };
     FavoritesPage: {
       listings: components['schemas']['FavoriteCard'][];
@@ -4917,6 +4974,55 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ListingPage'];
+        };
+      };
+    };
+  };
+  SitemapController_overview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SitemapResponse'];
+        };
+      };
+    };
+  };
+  SitemapController_listings: {
+    parameters: {
+      query?: {
+        /** @description From 0 */
+        page?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SitemapListingsResponse'];
+        };
+      };
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ErrorResponse'];
         };
       };
     };

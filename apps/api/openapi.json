@@ -2880,6 +2880,114 @@
         ]
       }
     },
+    "/v1/sitemap": {
+      "get": {
+        "description": "For the sitemap of the website.",
+        "operationId": "SitemapController_overview",
+        "parameters": [
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Cities and categories with listings, and the number of listing pages",
+        "tags": [
+          "listings"
+        ]
+      }
+    },
+    "/v1/sitemap/listings": {
+      "get": {
+        "description": "For the sitemap of the website: 2000 per page, oldest first.",
+        "operationId": "SitemapController_listings",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "description": "From 0"
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": false,
+            "description": "Client device UUID, generated once per install / browser profile.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-request-id",
+            "in": "header",
+            "required": false,
+            "description": "Optional caller request ID (8–128 of A-Z a-z 0-9 . _ : -); echoed back.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapListingsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "IDs of all listings online",
+        "tags": [
+          "listings"
+        ]
+      }
+    },
     "/v1/favorites/{listingId}": {
       "post": {
         "description": "Safe to repeat.",
@@ -11488,6 +11596,78 @@
           "conditions",
           "price",
           "attributes"
+        ],
+        "additionalProperties": false
+      },
+      "SitemapResponse": {
+        "type": "object",
+        "properties": {
+          "listingPages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "lastListedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "city",
+                "category",
+                "lastListedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "listingPages",
+          "places"
+        ],
+        "additionalProperties": false
+      },
+      "SitemapListingsResponse": {
+        "type": "object",
+        "properties": {
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                }
+              },
+              "required": [
+                "id",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "listings"
         ],
         "additionalProperties": false
       },

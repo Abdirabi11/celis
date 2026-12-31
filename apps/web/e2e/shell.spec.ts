@@ -1,8 +1,7 @@
-import { expect, test } from '@playwright/test';
-
 import { LOCALES } from '@celis/i18n';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import { expect, test } from './fixtures';
 import { collectProblems } from './visitor';
 
 test.describe('the language', () => {

@@ -353,6 +353,9 @@ importers:
       '@celis/ui-tokens':
         specifier: workspace:*
         version: link:../../packages/ui-tokens
+      blurhash:
+        specifier: ^2.0.5
+        version: 2.0.5
       clsx:
         specifier: ^2.1.1
         version: 2.1.1

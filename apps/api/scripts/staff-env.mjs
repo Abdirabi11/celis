@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // An API for the e2e tests of the admin app and the website: Postgres, Redis, Meilisearch and MinIO in throwaway
 // containers, one staff member per role, and no use of your .env or data. Needs only Docker.
-//   node scripts/staff-env.mjs --port=3190 --messages=<file>
+//   node scripts/staff-env.mjs --port=3190 --messages=<file> [--listings=60] [--media=http://localhost:3199]
 // SMS and emails go to the file, the address of the database to <file>.db (for test data).
 // Ctrl+C removes everything.
 import { spawn, spawnSync } from 'node:child_process';
@@ -13,8 +13,17 @@ import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { GenericContainer, Wait } from 'testcontainers';
 
+import { addDemoListings } from './demo-listings.mjs';
+
 const { values } = parseArgs({
-  options: { port: { type: 'string', default: '3190' }, messages: { type: 'string' } },
+  options: {
+    port: { type: 'string', default: '3190' },
+    messages: { type: 'string' },
+    // Demo listings that are online and in the search index.
+    listings: { type: 'string', default: '0' },
+    // Where photos come from. Nobody answers at the default address.
+    media: { type: 'string', default: 'http://media.test' },
+  },
 });
 if (!values.messages) throw new Error('--messages=<file> is missing');
 // Only numbers and addresses made for tests: see apps/admin/e2e/staff.ts.
@@ -116,7 +125,7 @@ try {
     S3_SECRET_KEY: s3Secret,
     S3_BUCKET_ORIGINALS: 'e2e-originals',
     S3_BUCKET_PUBLIC: 'e2e-public',
-    MEDIA_PUBLIC_BASE_URL: 'http://media.test',
+    MEDIA_PUBLIC_BASE_URL: values.media,
     JWT_PRIVATE_KEY: generateKeyPairSync('ed25519')
       .privateKey.export({ type: 'pkcs8', format: 'pem' })
       .toString(),
@@ -131,6 +140,14 @@ try {
     SEED_ADMIN_EMAIL: ADMIN.email,
     PRISMA_HIDE_UPDATE_MESSAGE: '1',
   };
+  const run = (command, args) => {
+    const { status } = spawnSync(command, args, {
+      cwd: root,
+      env,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    if (status !== 0) throw new Error(`${command} ${args.join(' ')} failed`);
+  };
   // Not over an existing client: the API's own tests may be reading it.
   const hasClient = existsSync(join(root, 'src', 'generated', 'prisma'));
   for (const args of [
@@ -140,12 +157,7 @@ try {
     ['exec', 'prisma', 'migrate', 'deploy'],
     ['exec', 'prisma', 'db', 'seed'],
   ]) {
-    const { status } = spawnSync('pnpm', args, {
-      cwd: root,
-      env,
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    if (status !== 0) throw new Error(`pnpm ${args.join(' ')} failed`);
+    run('pnpm', args);
   }
 
   const client = new pg.Client({ connectionString: databaseUrl });
@@ -161,7 +173,18 @@ try {
       [phone, name, role],
     );
   }
+  const listings = Number(values.listings);
+  if (listings > 0) await addDemoListings(client, listings);
   await client.end();
+  // Meilisearch may need longer than its client waits, when the computer is busy with builds.
+  for (let tries = 1; listings > 0; tries++) {
+    try {
+      run('node', ['dist/cli/search-reindex.js']);
+      break;
+    } catch (error) {
+      if (tries === 3) throw error;
+    }
+  }
   writeFileSync(databaseFile, databaseUrl, { mode: 0o600 });
 
   // The console providers print messages to stderr. Not --env-file: nothing of yours is read.

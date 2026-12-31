@@ -8,6 +8,8 @@ export default mergeConfig(
   baseConfig,
   defineConfig({
     test: {
+      // Thousands of random inputs per test: more than 5 seconds on a busy computer.
+      testTimeout: 30_000,
       coverage: {
         provider: 'v8',
         include: ['src/catalog/attribute-validator.ts'],

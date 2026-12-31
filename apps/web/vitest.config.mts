@@ -27,6 +27,8 @@ export default mergeConfig(
       server: { deps: { inline: ['next-intl'] } },
       env: {
         API_URL: 'http://api.test',
+        SITE_URL: 'https://celis.test',
+        MEDIA_ORIGIN: 'https://media.test',
         SESSION_SECRET: Buffer.alloc(32, 1).toString('base64'),
       },
     },

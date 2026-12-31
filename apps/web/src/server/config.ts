@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
+const httpUrl = z.url({ protocol: /^https?$/ });
+
 const EnvSchema = z.object({
-  API_URL: z.url({ protocol: /^https?$/ }),
+  API_URL: httpUrl,
+  SITE_URL: httpUrl,
+  MEDIA_ORIGIN: httpUrl,
   SESSION_SECRET: z
     .string()
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'must be 32 bytes in base64'),
@@ -9,6 +13,10 @@ const EnvSchema = z.object({
 
 export interface Config {
   apiUrl: string;
+  /** Address of this website, without a slash at the end. */
+  siteUrl: string;
+  /** Scheme and host that photos come from. */
+  mediaOrigin: string;
   sessionKey: Uint8Array;
 }
 
@@ -23,6 +31,8 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   }
   return {
     apiUrl: result.data.API_URL,
+    siteUrl: new URL(result.data.SITE_URL).origin,
+    mediaOrigin: new URL(result.data.MEDIA_ORIGIN).origin,
     sessionKey: new Uint8Array(Buffer.from(result.data.SESSION_SECRET, 'base64')),
   };
 }

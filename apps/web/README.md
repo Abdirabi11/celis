@@ -1,7 +1,8 @@
 # @celis/web
 
 The public website: Next.js (App Router), Tailwind and next-intl, in Somali (default), English and Arabic.
-Decisions: [ADR-0017](../../docs/decisions/ADR-0017-web-foundation.md).
+Decisions: [ADR-0017](../../docs/decisions/ADR-0017-web-foundation.md) (foundation),
+[ADR-0018](../../docs/decisions/ADR-0018-web-browse-and-search.md) (browse and search).
 
 ## Start
 
@@ -21,7 +22,12 @@ Use Chrome, Edge or Firefox for development: Safari does not store `Secure` cook
   Arrows get `rtl:-scale-x-100`; phone numbers and codes `dir="ltr"`.
 - **Sign-in:** forms call route handlers in `src/app/api`, which keep the tokens in an encrypted, httpOnly cookie. The
   proxy renews them and guards `/account`. Server pages call the API with `callApi()` from `src/server/user.ts`.
-- **Public pages are static** and the same for everybody. Do not read cookies in the layout.
+- **Public pages are the same for everybody.** Do not read cookies in the layout. Only home (the city) and search are
+  made for each visit; `/{language}/{city}/{category}` is made again at most every 5 minutes.
+- **Search filters live in the address.** `src/lib/search-url.ts` is the only place that reads and writes them.
+- **Cards are finished text** (`src/server/listings.ts`): browsers get no code for prices, dates or placeholders.
+- **Photos** load when they are about to be seen, and in low-data mode when they are tapped: `src/lib/photo-script.ts`.
+  They need `loading="lazy"` inside a frame with a fixed size and `data-photo`, see `listing-card.tsx`.
 - **Client components** import `@celis/contracts/phone` and `@celis/i18n/locales`, not the package indexes: those bring all
   schemas and message templates along.
 
@@ -32,3 +38,5 @@ Use Chrome, Edge or Firefox for development: Safari does not store `Secure` cook
   Needs Docker and `pnpm --filter @celis/web exec playwright install chromium`, or `PLAYWRIGHT_CHANNEL=chrome` for the
   installed Chrome. After a wanted change of the Arabic header, add `--update-snapshots` and look at the pictures in
   `e2e/snapshots`.
+- `pnpm --filter @celis/web perf:budget`: what a phone downloads before scrolling, at most 300 KB (blueprint §1.4).
+  Needs what the e2e tests need. `--url=http://localhost:3001` measures a website that runs already, which is faster.

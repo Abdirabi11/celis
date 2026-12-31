@@ -25,6 +25,10 @@ export function LanguageLinks({
             hrefLang={other}
             lang={other}
             aria-current={other === locale ? 'true' : undefined}
+            // Filters of a search stay. Not in `href`: this part of the page is made without knowing them.
+            onClick={({ currentTarget }) => {
+              currentTarget.search = window.location.search;
+            }}
             // The system's font: one word is not worth loading the Arabic one.
             className="inline-flex min-h-tap items-center rounded-md px-3 font-[system-ui] text-primary underline-offset-4 hover:underline aria-[current=true]:font-semibold aria-[current=true]:text-ink"
           >

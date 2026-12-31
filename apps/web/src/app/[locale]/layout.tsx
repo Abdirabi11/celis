@@ -11,6 +11,7 @@ import { Header } from '@/components/header';
 import { OfflineBanner } from '@/components/offline-banner';
 import { routing } from '@/i18n/routing';
 import { arabic, latin } from '@/lib/fonts';
+import { PHOTO_SCRIPT } from '@/lib/photo-script';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -49,7 +50,12 @@ export default async function LocaleLayout({ children, params }: Props) {
       lang={locale}
       dir={textDirection(locale)}
       className={`${latin.variable} ${arabic.variable}`}
+      // The script below adds attributes before React looks at the page.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PHOTO_SCRIPT }} />
+      </head>
       <body className="flex min-h-dvh flex-col font-sans text-base antialiased">
         <a
           href="#content"

@@ -126,6 +126,8 @@ describe('sign-in', () => {
       'GET /v1/locations',
       'GET /v1/listings',
       'GET /v1/listings/{id}',
+      'GET /v1/sitemap',
+      'GET /v1/sitemap/listings',
     ]);
   });
 

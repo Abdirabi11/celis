@@ -15,6 +15,9 @@ import {
   LEGAL_VERSIONS,
   OtpVerifyResponseSchema,
   SearchListingsResponseSchema,
+  SITEMAP_PAGE_SIZE,
+  SitemapListingsResponseSchema,
+  SitemapResponseSchema,
   VARIANT_NAMES,
 } from '@celis/contracts';
 import type { ErrorResponse, Listing, SearchListingsResponse } from '@celis/contracts';
@@ -811,5 +814,65 @@ describe('with the real worker', () => {
     } finally {
       await worker.close();
     }
+  });
+});
+
+describe('sitemap', () => {
+  const read = async (path: string) => {
+    const response = await app.inject({ method: 'GET', url: `/v1/sitemap${path}` });
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json<unknown>();
+  };
+
+  it('has every listing online, and the places where they are', async () => {
+    expect(await read('')).toEqual({ listingPages: 0, places: [] });
+    const banned = await prisma.user.create({ data: { displayName: 'Bad', status: 'banned' } });
+    const online = [
+      await add({ title: 'Kettle one', bumpedAt: hoursAgo(0.5) }),
+      await add({ title: 'Kettle two' }),
+      await add({ title: 'Novel', category: 'books', city: 'hargeisa', expiresAt: null }),
+    ];
+    await add({ title: 'Expired', category: 'office', expiresAt: hoursAgo(1) });
+    await add({ title: 'Sold', category: 'office', status: 'sold' });
+    await add({ title: 'Of a banned seller', category: 'office', sellerId: banned.id });
+
+    // No worker has run: it reads the database, not the search index.
+    expect(SitemapResponseSchema.parse(await read(''))).toEqual({
+      listingPages: 1,
+      places: [
+        { city: 'hargeisa', category: 'books', lastListedAt: hoursAgo(1).toISOString() },
+        { city: 'mogadishu', category: 'home', lastListedAt: hoursAgo(0.5).toISOString() },
+      ],
+    });
+    const { listings } = SitemapListingsResponseSchema.parse(await read('/listings'));
+    expect(listings.map(({ id }) => id)).toEqual([...online].sort());
+    expect(await read('/listings?page=1')).toEqual({ listings: [] });
+  });
+
+  it('comes in pages', async () => {
+    const place = known(cities, 'mogadishu');
+    await prisma.listing.createMany({
+      data: Array.from({ length: SITEMAP_PAGE_SIZE + 1 }, (_, i) => ({
+        sellerId,
+        categoryId: known(categories, 'home'),
+        cityId: place.id,
+        title: `Cup ${String(i)}`,
+        description: 'x',
+        priceMinor: 100n,
+        condition: 'good' as const,
+        status: 'active' as const,
+      })),
+    });
+    expect(await read('')).toMatchObject({ listingPages: 2 });
+    const pages = [await read('/listings'), await read('/listings?page=1')].map(
+      (page) => SitemapListingsResponseSchema.parse(page).listings,
+    );
+    expect(pages.map((page) => page.length)).toEqual([SITEMAP_PAGE_SIZE, 1]);
+    expect(new Set(pages.flat().map(({ id }) => id)).size).toBe(SITEMAP_PAGE_SIZE + 1);
+  });
+
+  it('refuses a page that is no number', async () => {
+    const response = await app.inject({ method: 'GET', url: '/v1/sitemap/listings?page=-1' });
+    expect(response.statusCode).toBe(400);
   });
 });

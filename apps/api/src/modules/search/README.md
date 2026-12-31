@@ -5,7 +5,7 @@ the worker that keeps the index equal to the database.
 Decisions: [ADR-0009](../../../../../docs/decisions/ADR-0009-search.md).
 
 - Blueprint: §1.4, §2.4, §3.1, §3.2
-- Endpoint: `GET /listings` (public)
+- Endpoints: `GET /listings`; `GET /sitemap` and `GET /sitemap/listings` for the website (all public)
 - Tables: outbox (reads and marks rows with aggregate `listing` only)
 
 | Part                                   | Job                                                            |
@@ -18,6 +18,7 @@ Decisions: [ADR-0009](../../../../../docs/decisions/ADR-0009-search.md).
 | `query/resolve-search.ts`, `cursor.ts` | Check parameters against the catalog; page cursors             |
 | `query/meili-search.ts`                | Search with facets                                             |
 | `query/postgres-search.ts`             | Fallback: same filters and sorts, titles only, no facets       |
+| `sitemap/`                             | Everything online, for the website's sitemap; from Postgres    |
 | `search.metrics.ts`                    | Lag, pending, dead, searches and fallbacks for `GET /metrics`  |
 
 ## When to run `pnpm --filter @celis/api search:reindex`

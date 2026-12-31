@@ -5,14 +5,18 @@ import { getConfig } from './config';
 
 import type { Session } from './session';
 
-/** Calls the Celis API for one browser. Tokens stay on this side. */
+/** Calls the Celis API for one browser, or for a page that is the same for everybody. Tokens stay on
+ * this side. */
 export function createApi(options: {
-  deviceId: string;
+  /** Needed for signing in, not for reading what is public. */
+  deviceId?: string;
   /** X-Forwarded-For of the request: the API limits by the address of the person. */
-  forwardedFor: string | null;
+  forwardedFor?: string | null | undefined;
   accessToken?: string;
+  /** Seconds that everybody may get the same answer. Only for what is public. */
+  keepFor?: number | undefined;
 }): CelisClient {
-  const { deviceId, forwardedFor, accessToken } = options;
+  const { deviceId, forwardedFor, accessToken, keepFor } = options;
   return createClient({
     baseUrl: getConfig().apiUrl,
     deviceId: () => deviceId,
@@ -29,7 +33,12 @@ export function createApi(options: {
     fetch: (url, init) => {
       const headers = new Headers(init.headers);
       if (forwardedFor) headers.set('x-forwarded-for', forwardedFor);
-      return fetch(url, { ...init, headers, cache: 'no-store', redirect: 'error' });
+      return fetch(url, {
+        ...init,
+        headers,
+        redirect: 'error',
+        ...(keepFor === undefined ? { cache: 'no-store' } : { next: { revalidate: keepFor } }),
+      });
     },
   });
 }

@@ -37,7 +37,7 @@ export function isSameOrigin(request: NextRequest): boolean {
 }
 
 /** Turns errors into `{ error: { code } }`. */
-async function answer(
+export async function answer(
   request: NextRequest,
   run: () => Promise<NextResponse>,
 ): Promise<NextResponse> {

@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
 
-import { expect, test } from '@playwright/test';
-
 import { LOCALES } from '@celis/i18n';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import { expect, test } from './fixtures';
 import { acceptTerms, collectProblems, nextMessage, signUp } from './visitor';
 
 LOCALES.forEach((locale, index) => {

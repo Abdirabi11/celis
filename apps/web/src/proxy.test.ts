@@ -45,6 +45,14 @@ describe('language', () => {
   });
 });
 
+it('every page allows photos from the CDN, and scripts from here only', async () => {
+  for (const path of ['/so', '/account', '/api/auth/otp/request']) {
+    const policy = (await open(path)).headers.get('content-security-policy');
+    expect(policy).toContain("img-src 'self' data: https://media.test;");
+    expect(policy).toContain("script-src 'self' 'unsafe-inline';");
+  }
+});
+
 describe('sign-in', () => {
   it('visitors see public pages, and are sent to the sign-in page by others', async () => {
     expect((await open('/so')).status).toBe(200);

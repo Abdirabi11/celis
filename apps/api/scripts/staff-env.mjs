@@ -2,6 +2,7 @@
 // An API for the e2e tests of the admin app and the website: Postgres, Redis, Meilisearch and MinIO in throwaway
 // containers, one staff member per role, and no use of your .env or data. Needs only Docker.
 //   node scripts/staff-env.mjs --port=3190 --messages=<file> [--listings=60] [--media=http://localhost:3199]
+//     [--storage=3197]
 // SMS and emails go to the file, the address of the database to <file>.db (for test data).
 // Ctrl+C removes everything.
 import { spawn, spawnSync } from 'node:child_process';
@@ -10,6 +11,7 @@ import { existsSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import pg from 'pg';
 import { GenericContainer, Wait } from 'testcontainers';
 
@@ -23,6 +25,8 @@ const { values } = parseArgs({
     listings: { type: 'string', default: '0' },
     // Where photos come from. Nobody answers at the default address.
     media: { type: 'string', default: 'http://media.test' },
+    // Port of the photo storage. With it, photos can be uploaded: there are buckets and a worker.
+    storage: { type: 'string' },
   },
 });
 if (!values.messages) throw new Error('--messages=<file> is missing');
@@ -53,10 +57,12 @@ const [password, meiliKey, s3Key, s3Secret] = [secret(), secret(), secret(), sec
 
 const containers = [];
 let api;
+let worker;
 let stopping;
 function stop(code) {
   stopping ??= (async () => {
     api?.kill('SIGTERM');
+    worker?.kill('SIGTERM');
     rmSync(databaseFile, { force: true });
     await Promise.allSettled(containers.map((container) => container.stop()));
     process.exit(code);
@@ -102,7 +108,8 @@ try {
       new GenericContainer(image('minio'))
         .withEnvironment({ MINIO_ROOT_USER: s3Key, MINIO_ROOT_PASSWORD: s3Secret })
         .withCommand(['server', '/data'])
-        .withExposedPorts(9000)
+        // Fixed: the website has to know before it starts where browsers may send photos to.
+        .withExposedPorts(values.storage ? { container: 9000, host: Number(values.storage) } : 9000)
         .withWaitStrategy(Wait.forHttp('/minio/health/live', 9000)),
     ),
   ]);
@@ -141,6 +148,18 @@ try {
     SEED_ADMIN_EMAIL: ADMIN.email,
     PRISMA_HIDE_UPDATE_MESSAGE: '1',
   };
+  if (values.storage) {
+    const s3 = new S3Client({
+      endpoint: env.S3_ENDPOINT,
+      region: 'auto',
+      forcePathStyle: true,
+      credentials: { accessKeyId: s3Key, secretAccessKey: s3Secret },
+    });
+    for (const Bucket of [env.S3_BUCKET_ORIGINALS, env.S3_BUCKET_PUBLIC]) {
+      await s3.send(new CreateBucketCommand({ Bucket }));
+    }
+    s3.destroy();
+  }
   const run = (command, args) => {
     const { status } = spawnSync(command, args, {
       cwd: root,
@@ -195,6 +214,14 @@ try {
     stdio: ['ignore', 'inherit', openSync(values.messages, 'w')],
   });
   api.once('exit', (code) => void stop(code ?? 1));
+  if (values.storage) {
+    worker = spawn('node', ['dist/worker.js'], {
+      cwd: root,
+      env,
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
+    worker.once('exit', (code) => void stop(code ?? 1));
+  }
 } catch (error) {
   console.error(error);
   await stop(1);

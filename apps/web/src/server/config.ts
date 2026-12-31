@@ -6,6 +6,7 @@ const EnvSchema = z.object({
   API_URL: httpUrl,
   SITE_URL: httpUrl,
   MEDIA_ORIGIN: httpUrl,
+  UPLOAD_ORIGIN: httpUrl,
   SESSION_SECRET: z
     .string()
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'must be 32 bytes in base64'),
@@ -17,6 +18,8 @@ export interface Config {
   siteUrl: string;
   /** Scheme and host that photos come from. */
   mediaOrigin: string;
+  /** Scheme and host that browsers send photos to. */
+  uploadOrigin: string;
   sessionKey: Uint8Array;
 }
 
@@ -33,6 +36,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     apiUrl: result.data.API_URL,
     siteUrl: new URL(result.data.SITE_URL).origin,
     mediaOrigin: new URL(result.data.MEDIA_ORIGIN).origin,
+    uploadOrigin: new URL(result.data.UPLOAD_ORIGIN).origin,
     sessionKey: new Uint8Array(Buffer.from(result.data.SESSION_SECRET, 'base64')),
   };
 }

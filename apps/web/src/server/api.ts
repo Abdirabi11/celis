@@ -47,8 +47,12 @@ type Refreshes = Map<string, Promise<Session | null>>;
 /** On globalThis, because the development server loads this file again after each change. */
 const store = globalThis as { celisWebRefreshes?: Refreshes };
 const refreshes = (store.celisWebRefreshes ??= new Map() as Refreshes);
-/** Requests that left the browser with the old cookie still get the new tokens. */
-const KEEP_REFRESHED_MS = 60 * 1000;
+/**
+ * Requests that left the browser with the old cookie still get the new tokens. Long, because the
+ * answer with the new cookie may get lost on a bad connection: without them the API would take the
+ * next request for a stolen token and sign the person out.
+ */
+const KEEP_REFRESHED_MS = 15 * 60 * 1000;
 const REFRESH_EARLY_MS = 60 * 1000;
 
 /**
@@ -73,7 +77,12 @@ export function freshSession(
       () => refreshes.delete(key),
     );
   }
-  return refresh;
+  return refresh.then((renewed) =>
+    // Kept from earlier, and over as well by now.
+    renewed && renewed.accessExpiresAt <= Date.now()
+      ? freshSession(renewed, forwardedFor)
+      : renewed,
+  );
 }
 
 async function refreshSession(

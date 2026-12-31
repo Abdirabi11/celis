@@ -1,0 +1,52 @@
+'use client';
+
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+
+import { PhotoPicture } from '@/components/selling/photo-picture';
+import { buttonClass } from '@/components/ui';
+import { hasContent } from '@/lib/selling/machine';
+import type { Draft } from '@/lib/selling/machine';
+import { browserDrafts, draftKey } from '@/lib/selling/store';
+
+/** The draft that is not complete enough for the API yet, or could not be sent. */
+export function LocalDraft({ userId }: { userId: string }) {
+  const t = useTranslations('mine');
+  const locale = useLocale();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    let isOver = false;
+    browserDrafts.get(draftKey(userId, null)).then(
+      (stored) => {
+        // With an ID it is in the list below.
+        if (!isOver && stored && stored.draft.listingId === null && hasContent(stored.draft)) {
+          setDraft(stored.draft);
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      isOver = true;
+    };
+  }, [userId]);
+  if (!draft) return null;
+  const [cover] = draft.photos;
+  return (
+    <article className="flex items-center gap-3 rounded-lg border bg-surface p-3">
+      {cover && (
+        <div className="size-16 shrink-0 overflow-hidden rounded-md">
+          <PhotoPicture photo={cover} alt="" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <h2 className="font-semibold break-words">
+          <bdi>{draft.form.title.trim() || t('untitled')}</bdi>
+        </h2>
+        <p className="text-sm text-ink-muted">{t('onThisPhone')}</p>
+      </div>
+      <a href={`/${locale}/post`} className={buttonClass()}>
+        {t('continueDraft')}
+      </a>
+    </article>
+  );
+}

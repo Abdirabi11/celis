@@ -23,7 +23,7 @@ const isPrivateApi = (pathname: string) =>
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const response = await answer(request);
-  response.headers.set('content-security-policy', contentSecurityPolicy(getConfig().mediaOrigin));
+  response.headers.set('content-security-policy', contentSecurityPolicy(getConfig()));
   return response;
 }
 

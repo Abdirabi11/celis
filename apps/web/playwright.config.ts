@@ -7,6 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Not the ports of the admin app: both suites may run at once.
 const API_PORT = 3192;
 const WEB_PORT = 3193;
+const STORAGE_PORT = 3197;
 // Test processes read this file again: the name must stay the same.
 process.env.E2E_MESSAGES ??= join(tmpdir(), `celis-web-e2e-${randomBytes(6).toString('hex')}.log`);
 
@@ -35,7 +36,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `node ../api/scripts/staff-env.mjs --port=${String(API_PORT)} --messages=${process.env.E2E_MESSAGES} --listings=120`,
+      command: `node ../api/scripts/staff-env.mjs --port=${String(API_PORT)} --messages=${process.env.E2E_MESSAGES} --listings=120 --storage=${String(STORAGE_PORT)}`,
       url: `http://127.0.0.1:${String(API_PORT)}/health/live`,
       // The first run downloads the images.
       timeout: 300_000,
@@ -52,6 +53,7 @@ export default defineConfig({
         SITE_URL: `http://localhost:${String(WEB_PORT)}`,
         // Nobody answers there: see e2e/fixtures.ts.
         MEDIA_ORIGIN: 'http://media.test',
+        UPLOAD_ORIGIN: `http://localhost:${String(STORAGE_PORT)}`,
         SESSION_SECRET: randomBytes(32).toString('base64'),
       },
     },

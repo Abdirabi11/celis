@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { Button, buttonClass, FormError } from '@/components/ui';
 import { postJson } from '@/lib/post';
+import { forgetAllDrafts } from '@/lib/selling/store';
 import { useSubmit } from '@/lib/use-submit';
 
 export function DeleteForm() {
@@ -37,6 +38,7 @@ export function DeleteForm() {
         if (!isConfirmed) return;
         submit(async () => {
           await postJson('/api/account/delete', { confirmed: true });
+          await forgetAllDrafts();
           setIsDone(true);
         });
       }}

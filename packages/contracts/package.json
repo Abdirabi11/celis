@@ -12,6 +12,18 @@
     "./phone": {
       "types": "./dist/phone/phone.d.ts",
       "default": "./dist/phone/phone.js"
+    },
+    "./listings": {
+      "types": "./dist/listings/listings.d.ts",
+      "default": "./dist/listings/listings.js"
+    },
+    "./contact-info": {
+      "types": "./dist/listings/contact-info.d.ts",
+      "default": "./dist/listings/contact-info.js"
+    },
+    "./attributes": {
+      "types": "./dist/catalog/attribute-validator.d.ts",
+      "default": "./dist/catalog/attribute-validator.js"
     }
   },
   "files": [

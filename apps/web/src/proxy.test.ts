@@ -48,7 +48,8 @@ describe('language', () => {
 it('every page allows photos from the CDN, and scripts from here only', async () => {
   for (const path of ['/so', '/account', '/api/auth/otp/request']) {
     const policy = (await open(path)).headers.get('content-security-policy');
-    expect(policy).toContain("img-src 'self' data: https://media.test;");
+    expect(policy).toContain("img-src 'self' data: blob: https://media.test;");
+    expect(policy).toContain("connect-src 'self' https://uploads.test;");
     expect(policy).toContain("script-src 'self' 'unsafe-inline';");
   }
 });
@@ -58,6 +59,10 @@ describe('sign-in', () => {
     expect((await open('/so')).status).toBe(200);
     expect(location(await open('/en/account/profile'))).toBe(
       '/en/login?next=%2Fen%2Faccount%2Fprofile',
+    );
+    expect(location(await open('/so/post'))).toBe('/so/login?next=%2Fso%2Fpost');
+    expect(location(await open('/so/me/listings?tab=sold'))).toBe(
+      '/so/login?next=%2Fso%2Fme%2Flistings%3Ftab%3Dsold',
     );
     const answer = await open('/api/account/profile');
     expect([answer.status, await answer.json()]).toEqual([

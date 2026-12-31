@@ -20,8 +20,8 @@ export class RouteError extends Error {
   }
 }
 
-const failure = (status: number, code: string, headers?: HeadersInit) =>
-  NextResponse.json({ error: { code } }, { status, headers });
+const failure = (status: number, code: string, headers?: HeadersInit, details?: unknown) =>
+  NextResponse.json({ error: { code, details } }, { status, headers });
 
 /** The session is over, whatever the cookie says. */
 export const SESSION_OVER = new Set(['UNAUTHENTICATED', 'ACCOUNT_BANNED', 'ACCOUNT_SUSPENDED']);
@@ -36,10 +36,11 @@ export function isSameOrigin(request: NextRequest): boolean {
   return new URL(origin).host === request.headers.get('host');
 }
 
-/** Turns errors into `{ error: { code } }`. */
+/** Turns errors into `{ error: { code } }`, with the details of the API where a page needs them. */
 export async function answer(
   request: NextRequest,
   run: () => Promise<NextResponse>,
+  { withDetails = false } = {},
 ): Promise<NextResponse> {
   try {
     return await run();
@@ -51,6 +52,7 @@ export async function answer(
         status,
         code,
         retryAfterSec === undefined ? undefined : { 'retry-after': String(retryAfterSec) },
+        withDetails ? error.details : undefined,
       );
     }
     console.error('Request failed', { path: request.nextUrl.pathname, ...describeError(error) });
@@ -156,11 +158,11 @@ export async function userApi(request: NextRequest): Promise<CelisClient> {
 export function userPost<Schema extends z.ZodType, Context = unknown>(
   schema: Schema,
   handle: (api: CelisClient, body: z.infer<Schema>, context: Context) => Promise<unknown>,
-  { endsSession = false } = {},
+  { endsSession = false, withDetails = false } = {},
 ): (request: NextRequest, context: Context) => Promise<NextResponse> {
   return (request, context) => {
     let isOver = false;
-    return answer(request, async () => {
+    const run = async () => {
       const body = await readBody(request, schema);
       try {
         const result = await handle(await userApi(request), body, context);
@@ -170,7 +172,8 @@ export function userPost<Schema extends z.ZodType, Context = unknown>(
         isOver = error instanceof ApiError && SESSION_OVER.has(error.code);
         throw error;
       }
-    }).then((response) => {
+    };
+    return answer(request, run, { withDetails }).then((response) => {
       if (isOver) clearSession(response.cookies);
       return response;
     });

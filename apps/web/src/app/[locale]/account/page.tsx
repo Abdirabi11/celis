@@ -1,6 +1,7 @@
 import {
   ChevronRightIcon,
   LanguagesIcon,
+  PackageIcon,
   SmartphoneIcon,
   Trash2Icon,
   UserRoundIcon,
@@ -14,10 +15,11 @@ import { Card, Narrow } from '@/components/ui';
 import { getMe } from '@/server/user';
 
 const PAGES = [
-  { path: 'profile', section: 'profile', Icon: UserRoundIcon },
-  { path: 'sessions', section: 'sessions', Icon: SmartphoneIcon },
-  { path: 'language', section: 'language', Icon: LanguagesIcon },
-  { path: 'delete', section: 'deletion', Icon: Trash2Icon },
+  { path: 'me/listings', section: 'mine', Icon: PackageIcon },
+  { path: 'account/profile', section: 'profile', Icon: UserRoundIcon },
+  { path: 'account/sessions', section: 'sessions', Icon: SmartphoneIcon },
+  { path: 'account/language', section: 'language', Icon: LanguagesIcon },
+  { path: 'account/delete', section: 'deletion', Icon: Trash2Icon },
 ] as const;
 
 export default async function AccountPage() {
@@ -51,7 +53,7 @@ export default async function AccountPage() {
         {PAGES.map(({ path, section, Icon }) => (
           <Link
             key={path}
-            href={`/${locale}/account/${path}`}
+            href={`/${locale}/${path}`}
             className="flex min-h-14 items-center gap-3 px-4"
           >
             <Icon aria-hidden className="size-5 text-ink-muted" />

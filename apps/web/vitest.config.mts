@@ -29,6 +29,7 @@ export default mergeConfig(
         API_URL: 'http://api.test',
         SITE_URL: 'https://celis.test',
         MEDIA_ORIGIN: 'https://media.test',
+        UPLOAD_ORIGIN: 'https://uploads.test',
         SESSION_SECRET: Buffer.alloc(32, 1).toString('base64'),
       },
     },

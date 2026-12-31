@@ -245,7 +245,18 @@ async function Details({ listing }: { listing: ListingDetail }) {
                   .join(' · ')}
               </p>
             </div>
-            {isOwn && <p className="text-ink-muted">{t('listing.own')}</p>}
+            {isOwn && (
+              <p className="text-ink-muted">
+                {t('listing.own')}{' '}
+                <Link
+                  href={`/${locale}/me/listings?listing=${id}`}
+                  prefetch={false}
+                  className="text-primary underline underline-offset-4"
+                >
+                  {t('mine.title')}
+                </Link>
+              </p>
+            )}
             {isOnline && !isOwn && (
               <>
                 {viewer?.hasBlockedSeller ? (

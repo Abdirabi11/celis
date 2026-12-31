@@ -9,7 +9,7 @@ export function splitLocale(pathname: string) {
 }
 
 /** Pages that need a sign-in. */
-export const isPrivatePath = (path: string) => /^\/account(\/|$)/.test(path);
+export const isPrivatePath = (path: string) => /^\/(account|me|post)(\/|$)/.test(path);
 
 /** Public pages that look different for somebody signed in. */
 export const readsSession = (path: string) => /^\/(listing|u)\//.test(path);

@@ -57,10 +57,25 @@ const paragraphs = (value: string) =>
 /** Length as people count it: an emoji is one character. */
 export const textLength = (value: string): number => Array.from(value).length;
 
+/**
+ * Which rule was broken, in `params.rule` of the issue: apps translate it. The API sends only the
+ * English message.
+ */
+export const LISTING_ISSUE_RULES = [
+  'length',
+  'caps',
+  'phone',
+  'contact_way',
+  'repeated_photo',
+  'free_price',
+] as const;
+export type ListingIssueRule = (typeof LISTING_ISSUE_RULES)[number];
+const rule = (name: ListingIssueRule, error: string) => ({ error, params: { rule: name } });
+
 const lengthBetween = (min: number, max: number) =>
   [
     (value: string) => textLength(value) >= min && textLength(value) <= max,
-    { error: `must have ${String(min)} to ${String(max)} characters` },
+    rule('length', `must have ${String(min)} to ${String(max)} characters`),
   ] as const;
 
 /** Share of capitals among letters that have a case. 0 for Arabic, which has none. */
@@ -75,12 +90,14 @@ export const ListingTitleSchema = z
   .max(1000)
   .overwrite(oneLine)
   .refine(...lengthBetween(LISTING_RULES.titleMin, LISTING_RULES.titleMax))
-  .refine((title) => capsRatio(title) <= LISTING_RULES.titleMaxCapsRatio, {
-    error: 'must not be mostly capital letters',
-  })
-  .refine((title) => !containsContactInfo(title, 'phone'), {
-    error: 'must not contain a phone number',
-  });
+  .refine(
+    (title) => capsRatio(title) <= LISTING_RULES.titleMaxCapsRatio,
+    rule('caps', 'must not be mostly capital letters'),
+  )
+  .refine(
+    (title) => !containsContactInfo(title, 'phone'),
+    rule('phone', 'must not contain a phone number'),
+  );
 
 export const ListingDescriptionSchema = z
   .string()
@@ -97,9 +114,10 @@ export const ContactPrefsSchema = z
     /** Phase 2. */
     chat: z.literal(false).default(false),
   })
-  .refine((prefs) => prefs.call || prefs.whatsapp, {
-    error: 'allow at least one way to contact you',
-  });
+  .refine(
+    (prefs) => prefs.call || prefs.whatsapp,
+    rule('contact_way', 'allow at least one way to contact you'),
+  );
 export type ContactPrefs = z.infer<typeof ContactPrefsSchema>;
 
 const fields = {
@@ -128,7 +146,10 @@ const fields = {
   mediaIds: z
     .array(z.uuid())
     .max(LISTING_RULES.photosMax)
-    .refine((ids) => new Set(ids).size === ids.length, { error: 'must not repeat a photo' }),
+    .refine(
+      (ids) => new Set(ids).size === ids.length,
+      rule('repeated_photo', 'must not repeat a photo'),
+    ),
 };
 
 export const PRICE_FREE_MESSAGE = 'must be 0 for a giveaway and more than 0 otherwise';
@@ -149,7 +170,7 @@ export const CreateListingBodySchema = z
   })
   .refine((body) => body.isFree === (body.priceMinor === 0), {
     path: ['priceMinor'],
-    error: PRICE_FREE_MESSAGE,
+    ...rule('free_price', PRICE_FREE_MESSAGE),
   })
   .meta({ id: 'CreateListingBody' });
 export type CreateListingBody = z.infer<typeof CreateListingBodySchema>;

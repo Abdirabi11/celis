@@ -42,7 +42,7 @@ export function Header() {
             <UserRoundIcon aria-hidden className="size-5" />
             {t('account')}
           </Link>
-          <Link href={`/${locale}/post`} className={buttonClass()}>
+          <Link href={`/${locale}/post`} prefetch={false} className={buttonClass()}>
             <PlusIcon aria-hidden className="size-5" />
             {t('post')}
           </Link>

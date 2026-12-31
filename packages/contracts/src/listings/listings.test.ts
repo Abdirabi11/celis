@@ -159,3 +159,29 @@ describe('CreateListingBodySchema', () => {
     expect(UpdateListingBodySchema.safeParse({}).success).toBe(false);
   });
 });
+
+describe('issues name the rule that was broken, for apps to translate', () => {
+  const rulesOf = (schema: { safeParse: (value: unknown) => unknown }, value: unknown) => {
+    const { error } = schema.safeParse(value) as {
+      error?: { issues: { params?: { rule?: string } }[] };
+    };
+    return error?.issues.map(({ params }) => params?.rule);
+  };
+  it.each([
+    ['short', ['length']],
+    ['SAMSUNG GALAXY PHONE', ['caps']],
+    ['Samsung 061 234 5678', ['phone']],
+    ['Samsung Galaxy A14', undefined],
+  ])('title %s → %j', (title, rules) => {
+    expect(rulesOf(ListingTitleSchema, title)).toEqual(rules);
+  });
+  it('contact, photos', () => {
+    const photo = '019b0000-0000-7000-8000-000000000001';
+    expect(
+      rulesOf(UpdateListingBodySchema, {
+        contactPrefs: { call: false, whatsapp: false },
+        mediaIds: [photo, photo],
+      }),
+    ).toEqual(['contact_way', 'repeated_photo']);
+  });
+});

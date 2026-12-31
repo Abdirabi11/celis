@@ -165,6 +165,7 @@ async function startWebsite() {
     API_URL: apiUrl.replace('localhost', '127.0.0.1'),
     SITE_URL: origin,
     MEDIA_ORIGIN: `http://localhost:${String(PORTS.media)}`,
+    UPLOAD_ORIGIN: `http://localhost:${String(PORTS.media)}`,
     SESSION_SECRET: randomBytes(32).toString('base64'),
   });
   await answers(`${origin}/so`, web, 'The website');

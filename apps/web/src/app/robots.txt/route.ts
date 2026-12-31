@@ -13,7 +13,7 @@ export async function GET(): Promise<Response> {
       'User-agent: *',
       'Disallow: /api/',
       ...LOCALES.flatMap((locale) =>
-        ['search', 'account', 'login', 'auth', 'post'].map(
+        ['search', 'account', 'login', 'auth', 'me', 'post'].map(
           (page) => `Disallow: /${locale}/${page}`,
         ),
       ),

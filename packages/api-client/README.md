@@ -9,6 +9,7 @@ import { ApiError, createClient } from '@celis/api-client';
 const api = createClient({
   baseUrl: 'https://api.example.com',
   deviceId: () => storage.deviceId,
+  appVersion: 'android/1.4.0', // only the mobile app
   auth: {
     getAccessToken: () => storage.accessToken,
     refresh: async () => {

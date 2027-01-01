@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 
 import { PhotoPicture } from '@/components/selling/photo-picture';
 import { buttonClass } from '@/components/ui';
-import { hasContent } from '@/lib/selling/machine';
 import type { Draft } from '@/lib/selling/machine';
 import { browserDrafts, draftKey } from '@/lib/selling/store';
 
@@ -16,15 +15,15 @@ export function LocalDraft({ userId }: { userId: string }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   useEffect(() => {
     let isOver = false;
-    browserDrafts.get(draftKey(userId, null)).then(
-      (stored) => {
-        // With an ID it is in the list below.
-        if (!isOver && stored && stored.draft.listingId === null && hasContent(stored.draft)) {
-          setDraft(stored.draft);
-        }
-      },
-      () => undefined,
-    );
+    const load = async () => {
+      const stored = await browserDrafts.get(draftKey(userId, null));
+      // With an ID it is in the list below.
+      if (!stored || stored.draft.listingId !== null) return;
+      // Brings the rules of all forms along: only for those who have a draft.
+      const { hasContent } = await import('@/lib/selling/machine');
+      if (!isOver && hasContent(stored.draft)) setDraft(stored.draft);
+    };
+    load().catch(() => undefined);
     return () => {
       isOver = true;
     };

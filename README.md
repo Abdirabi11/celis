@@ -101,7 +101,7 @@ The official MinIO images are no longer published. Compose uses the `pgsty/minio
 │   ├── api/          @celis/api      NestJS (Fastify) REST API /v1, Prisma schema + seed
 │   ├── web/          @celis/web      Next.js public web app (so / en / ar)
 │   ├── admin/        @celis/admin    Next.js + shadcn/ui staff admin
-│   └── mobile/       @celis/mobile   Expo React Native app (placeholder until Prompt 22)
+│   └── mobile/       @celis/mobile   Expo React Native app for Android and iOS
 ├── packages/
 │   ├── api-client/   @celis/api-client Typed API client, generated from openapi.json
 │   ├── config/       @celis/config     tsconfig, ESLint, Prettier and Vitest presets

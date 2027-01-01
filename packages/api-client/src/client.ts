@@ -25,6 +25,8 @@ export interface ClientOptions {
   auth?: AuthHandler;
   /** UUID made once per installation or browser profile. Signing in needs it. */
   deviceId?: () => Awaitable<string | null | undefined>;
+  /** Of the mobile app, e.g. `android/1.4.0`. Sent as X-App-Version. */
+  appVersion?: string;
   /** Default: the global fetch. */
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
   /** Per attempt. Default: 15 seconds, for slow mobile networks. */
@@ -178,6 +180,7 @@ export function createClient(options: ClientOptions): CelisClient {
     const headers: Record<string, string> = { accept: 'application/json' };
     const device = await deviceId?.();
     if (device) headers['x-device-id'] = device;
+    if (options.appVersion) headers['x-app-version'] = options.appVersion;
     const isIdempotent = IDEMPOTENT_OPERATIONS.has(operation);
     if (isIdempotent) headers['idempotency-key'] = call.idempotencyKey ?? randomKey();
     const init: RequestInit = { method, headers };

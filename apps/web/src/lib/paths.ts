@@ -14,6 +14,9 @@ export const isPrivatePath = (path: string) => /^\/(account|me|post)(\/|$)/.test
 /** Public pages that look different for somebody signed in. */
 export const readsSession = (path: string) => /^\/(listing|u)\//.test(path);
 
+/** Public pages without a shared copy: they depend on the address or on the city that was chosen. */
+export const isMadePerVisit = (path: string) => path === '/' || path === '/search';
+
 /** Where to go after signing in: only pages of this app, everything else becomes `fallback`. */
 export function safeNextPath(value: unknown, fallback: string): string {
   if (typeof value !== 'string' || !value.startsWith('/')) return fallback;

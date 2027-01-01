@@ -12,7 +12,12 @@ export function Header() {
   return (
     <header className="border-b bg-surface">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <Link href={`/${locale}`} aria-label={`Celis, ${t('home')}`} className="rounded-md py-1.5">
+        <Link
+          href={`/${locale}`}
+          prefetch={false}
+          aria-label={`Celis, ${t('home')}`}
+          className="rounded-md py-1.5"
+        >
           <Logo />
         </Link>
         {/* A plain form: works before any script has loaded. */}

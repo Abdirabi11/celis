@@ -12,8 +12,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "analyze": "next experimental-analyze",
+    "lhci": "node scripts/lhci.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
-    "clean": "rm -rf .next .turbo coverage test-results playwright-report *.tsbuildinfo"
+    "perf:measure": "node scripts/perf-measure.mjs",
+    "clean": "rm -rf .next .turbo coverage test-results playwright-report .lighthouseci *.tsbuildinfo"
   },
   "dependencies": {
     "@celis/api-client": "workspace:*",
@@ -32,7 +35,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@celis/config": "workspace:*",
+    "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
@@ -45,6 +50,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "eslint": "catalog:",
     "jsdom": "^31.3.0",
+    "lighthouse": "13.9.0",
     "pg": "catalog:",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",

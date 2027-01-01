@@ -37,6 +37,21 @@ describe('language', () => {
     );
   });
 
+  it('is remembered when people open a page, also through the service worker', async () => {
+    const remembered = async (mode: string, dest: string) =>
+      (
+        await open('/en', {
+          cookie: 'celis_locale=so',
+          'sec-fetch-mode': mode,
+          'sec-fetch-dest': dest,
+        })
+      ).headers.get('set-cookie');
+    expect(await remembered('navigate', 'document')).toContain('celis_locale=en');
+    expect(await remembered('navigate', 'empty')).toContain('celis_locale=en');
+    // The worker loads a page for later: nobody has chosen its language.
+    expect(await remembered('cors', 'empty')).toBeNull();
+  });
+
   it('tells search engines about the other languages', async () => {
     const link = (await open('/en/terms')).headers.get('link');
     for (const language of ['so', 'en', 'ar', 'x-default']) {
@@ -156,4 +171,13 @@ describe('listings', () => {
     expect(location(response)).toBeUndefined();
     expect(response.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=;`);
   });
+});
+
+it('home and search may be shown again with "back", without a shared copy', async () => {
+  for (const path of ['/so', '/so/search?q=tv']) {
+    expect((await open(path)).headers.get('cache-control')).toBe('private, no-cache');
+  }
+  for (const path of ['/so/safety', '/so/mogadishu/cars', '/so/listing/1']) {
+    expect((await open(path)).headers.get('cache-control')).toBeNull();
+  }
 });

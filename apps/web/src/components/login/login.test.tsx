@@ -8,6 +8,7 @@ import { LOCALES } from '@celis/i18n';
 import type { Locale } from '@celis/i18n';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import { TextsProvider } from '@/components/texts';
 import { goTo } from '@/lib/post';
 import type * as PostModule from '@/lib/post';
 
@@ -46,7 +47,9 @@ const open = (locale: Locale = 'en') =>
       messages={APP_MESSAGES[locale]}
       timeZone="Africa/Mogadishu"
     >
-      <LoginForm next="/en/account/sessions" versions={VERSIONS} />
+      <TextsProvider value={APP_MESSAGES[locale]}>
+        <LoginForm next="/en/account/sessions" versions={VERSIONS} />
+      </TextsProvider>
     </NextIntlClientProvider>,
   );
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
@@ -169,7 +172,9 @@ it('the link waits for a tap, and says when it is too old', async () => {
   window.location.hash = `#token=${'a'.repeat(64)}&purpose=login`;
   render(
     <NextIntlClientProvider locale="en" messages={APP_MESSAGES.en} timeZone="Africa/Mogadishu">
-      <EmailLinkForm versions={VERSIONS} />
+      <TextsProvider value={APP_MESSAGES.en}>
+        <EmailLinkForm versions={VERSIONS} />
+      </TextsProvider>
     </NextIntlClientProvider>,
   );
   expect(post).not.toHaveBeenCalled();

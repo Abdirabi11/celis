@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 
 import { Dialog } from '@/components/dialog';
+import { useTexts } from '@/components/texts';
 import { Button, buttonClass, FormError } from '@/components/ui';
 import { goTo, postJson, PostError } from '@/lib/post';
 import { browserDrafts } from '@/lib/selling/store';
@@ -160,13 +161,13 @@ export function ListingActions({ id, userId, edit, canMarkSold, renew, bump }: P
 function useRefusal() {
   const mine = useTranslations('mine');
   const sell = useTranslations('sell');
-  const codes = useTranslations('codes');
+  const codes = useTexts('codes');
   return (code: string): string => {
     const own = `refusals.${code}` as Parameters<typeof mine>[0];
     if (mine.has(own)) return mine(own);
     const shared = `refusals.${code}` as Parameters<typeof sell>[0];
     if (sell.has(shared)) return sell(shared);
-    return codes(code === 'SERVICE_UNAVAILABLE' ? code : 'fallback');
+    return codes[code === 'SERVICE_UNAVAILABLE' ? code : 'fallback'];
   };
 }
 

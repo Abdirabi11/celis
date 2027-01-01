@@ -1,0 +1,16 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "env": ["EXPO_PUBLIC_*", "APP_VARIANT", "EAS_PROJECT_ID"]
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true,
+      "passThroughEnv": ["EXPO_*", "APP_VARIANT", "EAS_PROJECT_ID", "ANDROID_HOME", "JAVA_HOME"]
+    }
+  }
+}

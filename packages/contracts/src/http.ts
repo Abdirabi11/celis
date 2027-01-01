@@ -12,6 +12,12 @@ export const DEVICE_ID_HEADER = 'x-device-id';
 
 export const DeviceIdSchema = z.uuid();
 
+/**
+ * Header naming the app and its version, e.g. `android/1.4.0`. Only the mobile app sends it:
+ * people update apps rarely, so problems have to be traced to a version. Not trusted.
+ */
+export const APP_VERSION_HEADER = 'x-app-version';
+
 /** Rate-limit response headers (IETF draft "RateLimit header fields"). */
 export const RATE_LIMIT_HEADERS = {
   limit: 'RateLimit-Limit',

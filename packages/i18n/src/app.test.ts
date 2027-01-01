@@ -27,6 +27,14 @@ describe('app messages', () => {
     }
   });
 
+  it.each(LOCALES)('%s: texts that apps show without a formatter need none', (locale) => {
+    // PLAIN_SECTIONS in apps/web/src/components/texts.tsx.
+    const { actions, codes } = APP_MESSAGES[locale];
+    for (const [key, text] of flat({ actions, codes })) {
+      expect(new IntlMessageFormat(text, locale).format(), key).toBe(text);
+    }
+  });
+
   it('counts in Arabic', () => {
     const resend = new IntlMessageFormat(APP_MESSAGES.ar.login.resendIn, 'ar-u-nu-latn');
     expect([1, 2, 5, 30].map((seconds) => resend.format({ seconds }))).toEqual([

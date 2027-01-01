@@ -10,7 +10,6 @@ import { safetyTips } from '@celis/i18n';
 import type { Locale } from '@celis/i18n';
 
 import { Breadcrumbs } from '@/components/browse/breadcrumbs';
-import { FormMessages } from '@/components/form-messages';
 import { BlockButton } from '@/components/listing/block-button';
 import { CardStrip } from '@/components/listing/card-strip';
 import { Contact } from '@/components/listing/contact';
@@ -20,6 +19,7 @@ import { ReportButton } from '@/components/listing/report-button';
 import { SellerSummary } from '@/components/listing/seller-summary';
 import { ShareButton } from '@/components/listing/share-button';
 import { ViewBeacon } from '@/components/listing/view-beacon';
+import { PlainMessages } from '@/components/plain-messages';
 import { buttonClass, Card, EmptyState } from '@/components/ui';
 import { listingIdOf, listingPath } from '@/lib/listing-url';
 import { NO_FILTERS, searchHref } from '@/lib/search-url';
@@ -188,7 +188,7 @@ async function Details({ listing }: { listing: ListingDetail }) {
     Date.parse(listing.updatedAt) - Date.parse(publishedAt) > EDITED_AFTER_MS;
 
   return (
-    <FormMessages sections={['actions']}>
+    <PlainMessages>
       <article className="space-y-6">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structured }} />
         <Breadcrumbs label={t('browse.path')} items={crumbs} />
@@ -362,7 +362,7 @@ async function Details({ listing }: { listing: ListingDetail }) {
         <Similar category={listing.category.slug} city={listing.city.slug} except={id} />
         {isOnline && !isOwn && <ViewBeacon listingId={id} />}
       </article>
-    </FormMessages>
+    </PlainMessages>
   );
 }
 

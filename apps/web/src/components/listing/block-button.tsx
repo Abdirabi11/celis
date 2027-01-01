@@ -2,10 +2,10 @@
 
 import { BanIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Dialog } from '@/components/dialog';
+import { useTexts } from '@/components/texts';
 import { Button, buttonClass, FormError } from '@/components/ui';
 import { postAsUser } from '@/lib/post';
 import { useSubmit } from '@/lib/use-submit';
@@ -21,14 +21,14 @@ export function BlockButton({
   isBlocked: boolean | null;
   loginHref: string;
 }) {
-  const t = useTranslations('actions');
+  const t = useTexts('actions');
   const router = useRouter();
   const [isAsking, setIsAsking] = useState(false);
   const { submit, isPending, error } = useSubmit();
   const label = (
     <>
       <BanIcon aria-hidden className="size-5" />
-      {t(isBlocked ? 'unblock' : 'block')}
+      {t[isBlocked ? 'unblock' : 'block']}
     </>
   );
   if (isBlocked === null) {
@@ -64,13 +64,13 @@ export function BlockButton({
         onClose={() => {
           setIsAsking(false);
         }}
-        title={t('blockTitle')}
-        closeLabel={t('close')}
+        title={t.blockTitle}
+        closeLabel={t.close}
       >
-        <p>{t('blockText')}</p>
+        <p>{t.blockText}</p>
         <FormError text={error} />
         <Button variant="danger" disabled={isPending} onClick={change} className="mt-5 w-full">
-          {t('block')}
+          {t.block}
         </Button>
       </Dialog>
     </>

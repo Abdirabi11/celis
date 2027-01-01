@@ -86,7 +86,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {cards.map((card) => (
             <li key={card.id}>
-              <ListingCard card={card} showPhoto={t('browse.showPhoto')} />
+              <ListingCard card={card} showPhoto={t('browse.showPhoto')} titleAs="h2" />
             </li>
           ))}
         </ul>

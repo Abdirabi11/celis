@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
+  APP_VERSION_HEADER,
   DEVICE_ID_HEADER,
   ERROR_CODES,
   IDEMPOTENCY_KEY_HEADER,
@@ -105,6 +106,14 @@ describe('requests', () => {
     ]);
     expect(received[0]?.headers).not.toHaveProperty('content-type');
     expect(received[1]?.headers['content-type']).toBe('application/json');
+  });
+
+  it('names the app and its version only when it is given', async () => {
+    answers = [json(200, {}), json(200, {})];
+    await client({ appVersion: 'android/1.4.0' }).request('GET /health/live');
+    await client().request('GET /health/live');
+    expect(received[0]?.headers[APP_VERSION_HEADER]).toBe('android/1.4.0');
+    expect(received[1]?.headers).not.toHaveProperty(APP_VERSION_HEADER);
   });
 
   it('sends the device ID and returns nothing for 204', async () => {

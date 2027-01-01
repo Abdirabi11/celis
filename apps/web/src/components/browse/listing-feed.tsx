@@ -7,7 +7,16 @@ import type { SearchFilters } from '@/lib/search-url';
 import { Feed } from './feed';
 
 /** The first page of a search, drawn on the server; the browser loads the others. */
-export async function ListingFeed({ first, filters }: { first: CardPage; filters: SearchFilters }) {
+export async function ListingFeed({
+  first,
+  filters,
+  titleAs,
+}: {
+  first: CardPage;
+  filters: SearchFilters;
+  /** See ListingCard. */
+  titleAs?: 'h2' | 'h3';
+}) {
   const locale = await getLocale();
   const [t, common] = await Promise.all([getTranslations('browse'), getTranslations('common')]);
   const params = toSearchParams(filters);
@@ -21,6 +30,7 @@ export async function ListingFeed({ first, filters }: { first: CardPage; filters
       key={query}
       first={{ cards: first.cards, nextCursor: first.nextCursor }}
       query={query}
+      titleAs={titleAs}
       moreHref={`/${locale}/search?${more.toString()}`}
       texts={{
         more: t('more'),

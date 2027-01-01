@@ -4,7 +4,8 @@ The public website: Next.js (App Router), Tailwind and next-intl, in Somali (def
 Decisions: [ADR-0017](../../docs/decisions/ADR-0017-web-foundation.md) (foundation),
 [ADR-0018](../../docs/decisions/ADR-0018-web-browse-and-search.md) (browse and search),
 [ADR-0019](../../docs/decisions/ADR-0019-web-listing-detail.md) (listing and seller pages),
-[ADR-0020](../../docs/decisions/ADR-0020-web-posting.md) (posting and own listings).
+[ADR-0020](../../docs/decisions/ADR-0020-web-posting.md) (posting and own listings),
+[ADR-0021](../../docs/decisions/ADR-0021-web-performance-and-pwa.md) (speed, caching and the installed app).
 
 ## Start
 
@@ -35,6 +36,14 @@ Use Chrome, Edge or Firefox for development: Safari does not store `Secure` cook
   They need `loading="lazy"` inside a frame with a fixed size and `data-photo`, see `listing-card.tsx`.
 - **Posting** (`src/lib/selling`): rules in `machine.ts`, checks in `form.ts`, network and storage in `controller.ts`.
   Every step can be interrupted and repeated. A new field belongs in `form.ts` and `checkForm`, and in `sell.problems`.
+- **Buttons with fixed texts** use `useTexts()` from `src/components/texts.tsx` inside `<PlainMessages>`, not next-intl, whose
+  message parser is 13 KB. Only for texts without values; a test in `@celis/i18n` checks that.
+- **Without a connection** the service worker (`src/lib/pwa/worker.ts`, served as `/sw.js`) shows the last copy of home, of
+  lists and of the saved listings, and `/{language}/offline` for the rest. It runs in production builds only. Give the
+  names in `names.ts` a new number when old copies must go. Pages with personal data belong in the `account` cache,
+  which is deleted when somebody signs in or out.
+- **Errors** go through `captureError()` in `src/lib/monitoring.ts`. Nothing receives them yet (Prompt 28: Sentry).
+- **Icons** of the installed app: `node apps/web/scripts/make-icons.mjs` after a change of `icon.svg`.
 - **Client components** import `@celis/contracts/phone`, `/listings`, `/attributes`, `/contact-info` and `@celis/i18n/locales`, not the package indexes: those bring all
   schemas and message templates along.
 
@@ -47,3 +56,9 @@ Use Chrome, Edge or Firefox for development: Safari does not store `Secure` cook
   `e2e/snapshots`.
 - `pnpm --filter @celis/web perf:budget`: what a phone downloads before scrolling, at most 300 KB (blueprint §1.4).
   Needs what the e2e tests need. `--url=http://localhost:3001` measures a website that runs already, which is faster.
+- `pnpm --filter @celis/web lhci`: Lighthouse for home, search and a listing, with the limits in `lighthouserc.json`. Run it
+  on a computer that does nothing else: the score depends on the processor.
+- `pnpm --filter @celis/web perf:measure`: LCP, TTI and bytes on Slow and Fast 3G with a slow processor.
+- `pnpm --filter @celis/web analyze`: what is in the scripts of each page.
+- `node apps/web/scripts/website.mjs` starts the website that these measure once; give them the address it prints with
+  `--url=`.

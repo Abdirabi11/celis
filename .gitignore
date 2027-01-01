@@ -32,4 +32,12 @@ docs/
 test-results/
 playwright-report/
 
+# Native projects, written by `expo run:android` / `run:ios` from app.config.ts
+apps/mobile/android/
+apps/mobile/ios/
+expo-env.d.ts
+
+# Lighthouse CI
+.lighthouseci/
+
 AGENTS.md

@@ -8,7 +8,16 @@ import type { Card } from '@/lib/card';
 import { LinkPending } from './link-pending';
 
 /** The whole card is the link. When the photo loads: see photo-script.ts. */
-export function ListingCard({ card, showPhoto }: { card: Card; showPhoto: string }) {
+export function ListingCard({
+  card,
+  showPhoto,
+  titleAs: Title = 'h3',
+}: {
+  card: Card;
+  showPhoto: string;
+  /** `h2` on pages without a heading between the title of the page and the cards. */
+  titleAs?: 'h2' | 'h3' | undefined;
+}) {
   const { href, title, price, place, age, publishedAt, image, placeholder } = card;
   const [isWanted, setIsWanted] = useState(false);
   return (
@@ -54,12 +63,12 @@ export function ListingCard({ card, showPhoto }: { card: Card; showPhoto: string
         <p className="text-lg font-bold">
           <bdi>{price}</bdi>
         </p>
-        <h3 className="line-clamp-2 text-sm">
+        <Title className="line-clamp-2 text-sm">
           <Link href={href} prefetch={false} className="after:absolute after:inset-0">
             <bdi>{title}</bdi>
             <LinkPending />
           </Link>
-        </h3>
+        </Title>
         <p className="mt-auto pt-1 text-xs text-ink-muted">
           {place} · <time dateTime={publishedAt}>{age}</time>
         </p>

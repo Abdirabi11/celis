@@ -5,7 +5,8 @@ packages:
 # One version of each shared tool across all workspaces. Reference these from a
 # package.json as "catalog:".
 # node-linker lives here (not .npmrc, which npm also reads and warns about).
-# Decision (ADR-0001): pnpm's default "isolated" layout; revisit in Prompt 22 (Expo).
+# Decision (ADR-0001): pnpm's default "isolated" layout. Metro and Expo's autolinking work with it
+# (ADR-0022).
 nodeLinker: isolated
 
 catalog:

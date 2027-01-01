@@ -1,10 +1,10 @@
 'use client';
 
 import { MessageCircleIcon, PhoneIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Dialog } from '@/components/dialog';
+import { useTexts } from '@/components/texts';
 import { Button, buttonClass, FormError } from '@/components/ui';
 import { goTo, postAsUser, PostError } from '@/lib/post';
 import { useSubmit } from '@/lib/use-submit';
@@ -55,7 +55,7 @@ export function Contact({
   loginHref: string;
   tips: string[];
 }) {
-  const t = useTranslations('actions');
+  const t = useTexts('actions');
   const [phone, setPhone] = useState<RevealedContact | null>(null);
   const [chatUrl, setChatUrl] = useState<string | null>(null);
   /** What to go on with after the tips. */
@@ -82,7 +82,7 @@ export function Contact({
     const label = (
       <>
         <Icon aria-hidden className="size-5" />
-        {t(channel)}
+        {t[channel]}
       </>
     );
     const className = 'w-full';
@@ -120,7 +120,7 @@ export function Contact({
               <a
                 key={channel}
                 href={`tel:${phone.phone}`}
-                aria-label={`${t('number')}: ${phone.phoneText}`}
+                aria-label={`${t.number}: ${phone.phoneText}`}
                 className={buttonClass('primary', 'w-full')}
               >
                 <PhoneIcon aria-hidden className="size-5" />
@@ -132,7 +132,7 @@ export function Contact({
             return (
               <a key={channel} href={chatUrl} className={buttonClass('outline', 'w-full')}>
                 <MessageCircleIcon aria-hidden className="size-5" />
-                {t('openWhatsapp')}
+                {t.openWhatsapp}
               </a>
             );
           }
@@ -145,8 +145,8 @@ export function Contact({
         onClose={() => {
           setWaiting(null);
         }}
-        title={t('tipsTitle')}
-        closeLabel={t('close')}
+        title={t.tipsTitle}
+        closeLabel={t.close}
       >
         <ul className="list-disc space-y-2 ps-5">
           {tips.map((tip) => (
@@ -161,7 +161,7 @@ export function Contact({
             if (waiting) reveal(waiting);
           }}
         >
-          {t('tipsAccept')}
+          {t.tipsAccept}
         </Button>
       </Dialog>
     </div>

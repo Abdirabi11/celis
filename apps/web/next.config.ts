@@ -22,11 +22,18 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   // Listing photos come ready-made from the CDN.
   images: { unoptimized: true },
+  // How long a CDN may show an old page while it gets a new one: its scripts must still be there.
+  expireTime: 24 * 3600,
   headers: () =>
     Promise.resolve([
       {
         source: '/:path*',
         headers: Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
+      },
+      {
+        // Their names stay the same when they change.
+        source: '/:file(icons/.*|icon.svg)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }],
       },
     ]),
 };

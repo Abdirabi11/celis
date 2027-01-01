@@ -11,7 +11,7 @@ export default function AccountLoading() {
         {t('loading')}
       </p>
       <Skeleton className="h-22 w-2/3" />
-      <Skeleton className="h-56" />
+      <Skeleton className="h-70" />
       <Skeleton className="h-11" />
     </Narrow>
   );

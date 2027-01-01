@@ -1,5 +1,6 @@
 import {
   ChevronRightIcon,
+  HeartIcon,
   LanguagesIcon,
   PackageIcon,
   SmartphoneIcon,
@@ -16,6 +17,7 @@ import { getMe } from '@/server/user';
 
 const PAGES = [
   { path: 'me/listings', section: 'mine', Icon: PackageIcon },
+  { path: 'me/favorites', section: 'favorites', Icon: HeartIcon },
   { path: 'account/profile', section: 'profile', Icon: UserRoundIcon },
   { path: 'account/sessions', section: 'sessions', Icon: SmartphoneIcon },
   { path: 'account/language', section: 'language', Icon: LanguagesIcon },

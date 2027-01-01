@@ -6,24 +6,13 @@
 // that the worker makes. With --url=http://localhost:3001 it measures a website that runs already,
 // with the photos it has.
 /* eslint-disable no-console -- the numbers are the result */
-import { spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
-import { once } from 'node:events';
-import { rm } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 
 import { chromium, devices } from '@playwright/test';
 
+import { findListingPath, startWebsite } from './website.mjs';
+
 const BUDGET = 300 * 1024;
-const PHOTO_BYTES = 25 * 1024;
-/** The large one of a listing. */
-const FULL_PHOTO_BYTES = 120 * 1024;
-const PORTS = { api: 3194, web: 3195, media: 3196 };
-const root = join(import.meta.dirname, '..');
 const { values: options } = parseArgs({ options: { url: { type: 'string' } } });
 
 /** Chrome's "Slow 3G" upload and latency with 750 kbit/s down: a bad evening on Hormuud 3G. */
@@ -47,43 +36,9 @@ const PAGES = [
   { name: 'home, Arabic', path: '/ar' },
   { name: 'category, Arabic', path: '/ar/mogadishu/mobile-phones' },
   // `path`: found on the home page. The budget is for lists; one large photo is 120 KB of this.
-  { name: 'listing', find: '/so', isList: false },
+  { name: 'listing', find: true, isList: false },
   { name: 'home, low data', path: '/so', cookies: [{ name: 'celis_low_data', value: '1' }] },
 ];
-
-/** One grey pixel. Decoders ignore what follows the picture. */
-const PIXEL = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mOsrwcAAYkBCFwgQ6kAAAAASUVORK5CYII=',
-  'base64',
-);
-const photoOf = (bytes) => Buffer.concat([PIXEL, randomBytes(bytes - PIXEL.length)]);
-const [photo, fullPhoto] = [PHOTO_BYTES, FULL_PHOTO_BYTES].map(photoOf);
-
-const children = [];
-/** Its output is shown only when it fails. */
-function start(command, args, env = {}) {
-  const child = spawn(command, args, { cwd: root, env: { ...process.env, ...env } });
-  children.push(child);
-  child.log = '';
-  for (const stream of [child.stdout, child.stderr])
-    stream.on('data', (text) => (child.log += text));
-  return child;
-}
-async function finished(child, name) {
-  const [code] = await once(child, 'exit');
-  if (code !== 0) throw new Error(`${name} failed:\n${child.log}`);
-}
-async function answers(url, child, name) {
-  for (;;) {
-    if (child.exitCode !== null) throw new Error(`${name} stopped:\n${child.log}`);
-    try {
-      if ((await fetch(url)).ok) return;
-    } catch {
-      // Not up yet.
-    }
-    await sleep(250);
-  }
-}
 
 /** Bytes on the wire, headers included, until nothing is loading any more. */
 async function measure(
@@ -138,48 +93,15 @@ async function measure(
 }
 const kb = (bytes) => (bytes / 1024).toFixed(1);
 
-const media = createServer((request, response) => {
-  const body = request.url?.includes('/full') ? fullPhoto : photo;
-  response.writeHead(200, { 'content-type': 'image/png', 'content-length': body.length });
-  response.end(body);
-});
-/** Everything the website needs. Returns its address. */
-async function startWebsite() {
-  media.listen(PORTS.media);
-  const api = start('node', [
-    '../api/scripts/staff-env.mjs',
-    `--port=${String(PORTS.api)}`,
-    `--messages=${join(tmpdir(), `celis-perf-${randomBytes(6).toString('hex')}.log`)}`,
-    '--listings=60',
-    `--media=http://localhost:${String(PORTS.media)}`,
-  ]);
-  const [apiUrl, origin] = [PORTS.api, PORTS.web].map((port) => `http://localhost:${String(port)}`);
-  await Promise.all([
-    finished(start('pnpm', ['exec', 'next', 'build']), 'next build'),
-    answers(`${apiUrl.replace('localhost', '127.0.0.1')}/health/live`, api, 'The API'),
-  ]);
-  // Answers kept from an earlier run have the ids of a database that is gone.
-  await rm(join(root, '.next/cache/fetch-cache'), { recursive: true, force: true });
-  const web = start('node_modules/.bin/next', ['start', '--port', String(PORTS.web)], {
-    NODE_ENV: 'production',
-    API_URL: apiUrl.replace('localhost', '127.0.0.1'),
-    SITE_URL: origin,
-    MEDIA_ORIGIN: `http://localhost:${String(PORTS.media)}`,
-    UPLOAD_ORIGIN: `http://localhost:${String(PORTS.media)}`,
-    SESSION_SECRET: randomBytes(32).toString('base64'),
-  });
-  await answers(`${origin}/so`, web, 'The website');
-  return origin;
-}
-
 let browser;
+let site;
 try {
-  const origin = options.url ? new URL(options.url).origin : await startWebsite();
+  site = options.url ? undefined : await startWebsite();
+  const origin = site?.origin ?? new URL(options.url).origin;
   // Also fills the caches: visitors rarely are the first.
   for (const page of PAGES) {
     if (page.find) {
-      const html = await (await fetch(origin + page.find)).text();
-      page.path = /href="(\/so\/listing\/[^"]+)"/.exec(html)?.[1];
+      page.path = await findListingPath(origin);
     }
     await (await fetch(origin + page.path)).text();
   }
@@ -208,10 +130,5 @@ try {
   process.exitCode = 1;
 } finally {
   await browser?.close();
-  media.close();
-  for (const child of children.filter((one) => one.exitCode === null && one.signalCode === null)) {
-    child.kill('SIGTERM');
-    // The API removes its containers.
-    await once(child, 'exit');
-  }
+  await site?.stop();
 }

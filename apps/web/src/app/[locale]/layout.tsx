@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { textDirection } from '@celis/i18n';
 
@@ -8,10 +8,12 @@ import { BottomNav } from '@/components/bottom-nav';
 import { ErrorTextsProvider } from '@/components/error-texts';
 import { Footer } from '@/components/footer';
 import { Header } from '@/components/header';
+import { InstallPrompt } from '@/components/install-prompt';
 import { OfflineBanner } from '@/components/offline-banner';
 import { routing } from '@/i18n/routing';
 import { arabic, latin } from '@/lib/fonts';
 import { PHOTO_SCRIPT } from '@/lib/photo-script';
+import { INSTALL_SCRIPT } from '@/lib/pwa/install';
 
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
@@ -28,11 +30,14 @@ export const generateStaticParams = () => routing.locales.map((locale) => ({ loc
 export const viewport: Viewport = { themeColor: '#ffffff', viewportFit: 'cover' };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations('home');
+  const [t, locale] = await Promise.all([getTranslations('home'), getLocale()]);
   return {
     title: { default: `Celis: ${t('title')}`, template: '%s · Celis' },
     description: t('text'),
     applicationName: 'Celis',
+    manifest: `/${locale}/manifest.webmanifest`,
+    icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
+    appleWebApp: { title: 'Celis', statusBarStyle: 'default' },
     // Prices and years are not phone numbers.
     formatDetection: { telephone: false },
   };
@@ -41,9 +46,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
-  const [common, errors] = await Promise.all([
+  const [common, errors, pwa] = await Promise.all([
     getTranslations('common'),
     getTranslations('errors'),
+    getTranslations('pwa'),
   ]);
   return (
     <html
@@ -54,7 +60,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: PHOTO_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${PHOTO_SCRIPT};${INSTALL_SCRIPT}` }} />
       </head>
       <body className="flex min-h-dvh flex-col font-sans text-base antialiased">
         <a
@@ -77,6 +83,14 @@ export default async function LocaleLayout({ children, params }: Props) {
         </main>
         <Footer />
         <OfflineBanner text={common('offline')} />
+        <InstallPrompt
+          texts={{
+            title: pwa('installTitle'),
+            text: pwa('installText'),
+            install: pwa('install'),
+            later: pwa('later'),
+          }}
+        />
         <BottomNav />
       </body>
     </html>

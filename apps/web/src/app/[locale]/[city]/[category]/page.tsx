@@ -108,7 +108,7 @@ export default async function LandingPage({ params }: Props) {
       {results.cards.length === 0 ? (
         <EmptyState icon={<PackageOpenIcon />} title={t('emptyTitle')} text={t('emptyText')} />
       ) : (
-        <ListingFeed first={results} filters={filters} />
+        <ListingFeed first={results} filters={filters} titleAs="h2" />
       )}
     </div>
   );

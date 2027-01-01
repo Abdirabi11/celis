@@ -21,7 +21,7 @@ export function Breadcrumbs({
               <Link
                 href={href}
                 prefetch={false}
-                className="inline-flex min-h-tap items-center underline-offset-4 hover:underline"
+                className="inline-flex min-h-tap min-w-tap items-center justify-center underline-offset-4 hover:underline"
               >
                 {name}
               </Link>

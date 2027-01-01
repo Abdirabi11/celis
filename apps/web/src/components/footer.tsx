@@ -18,7 +18,7 @@ export function Footer() {
               <Link
                 href={`/${locale}/${page}`}
                 prefetch={false}
-                className="inline-flex min-h-tap items-center underline-offset-4 hover:underline"
+                className="inline-flex min-h-tap min-w-tap items-center justify-center underline-offset-4 hover:underline"
               >
                 {t(page)}
               </Link>

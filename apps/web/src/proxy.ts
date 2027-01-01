@@ -5,7 +5,7 @@ import createMiddleware from 'next-intl/middleware';
 
 import { routing } from '@/i18n/routing';
 import { listingIdInPath } from '@/lib/listing-url';
-import { isPrivatePath, readsSession, splitLocale } from '@/lib/paths';
+import { isMadePerVisit, isPrivatePath, readsSession, splitLocale } from '@/lib/paths';
 import { describeError, freshSession } from '@/server/api';
 import { getConfig } from '@/server/config';
 import { contentSecurityPolicy } from '@/server/csp';
@@ -15,7 +15,14 @@ import type { Session } from '@/server/session';
 
 import type { NextRequest } from 'next/server';
 
-const withLocale = createMiddleware(routing);
+const handleLocale = createMiddleware(routing);
+function withLocale(request: NextRequest): NextResponse {
+  const { headers } = request;
+  // A page that people open through the service worker looks like a request of a script, and next-intl
+  // does not remember the language of those.
+  if (headers.get('sec-fetch-mode') === 'navigate') headers.set('sec-fetch-dest', 'document');
+  return handleLocale(request);
+}
 
 /** Route handlers that act for the signed-in user. */
 const isPrivateApi = (pathname: string) =>
@@ -34,7 +41,16 @@ async function answer(request: NextRequest): Promise<NextResponse> {
   const isPrivate = isApi ? isPrivateApi(pathname) : page !== null && isPrivatePath(page.path);
   const isMixed = page !== null && readsSession(page.path);
   // The other public pages never look at the session: they are the same for everybody.
-  if (!isPrivate && !isMixed) return isApi ? NextResponse.next() : withLocale(request);
+  if (!isPrivate && !isMixed) {
+    if (isApi) return NextResponse.next();
+    const response = withLocale(request);
+    // In place of Next.js' `no-store`: "back" from a listing then shows the list at once, without the
+    // network. There is nothing personal in these two.
+    if (page && isMadePerVisit(page.path)) {
+      response.headers.set('cache-control', 'private, no-cache');
+    }
+    return response;
+  }
 
   const session = await readSession(request.cookies);
   let current: Session | null = session;

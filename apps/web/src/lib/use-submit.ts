@@ -1,17 +1,16 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
+
+import { useTexts } from '@/components/texts';
 
 import { PostError } from './post';
 
 /** The text for an error code. Unknown codes get a general one. */
 function useErrorText() {
-  const t = useTranslations('codes');
-  return (code: string) => {
-    const known = code as Parameters<typeof t>[0];
-    return t.has(known) ? t(known) : t('fallback');
-  };
+  const texts = useTexts('codes');
+  return (code: string) =>
+    Object.hasOwn(texts, code) ? texts[code as keyof typeof texts] : texts.fallback;
 }
 
 /** Runs a form's request: one at a time, with the error as text. */

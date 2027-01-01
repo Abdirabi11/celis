@@ -99,3 +99,41 @@ jobs:
       - name: Service logs on failure
         if: failure()
         run: docker compose -f infra/docker-compose.yml --env-file .env logs --tail 200
+
+  lighthouse:
+    name: Lighthouse budgets of the website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Browser
+        run: pnpm --filter @celis/web exec playwright install --with-deps chromium
+
+      - name: Build what the website needs
+        run: pnpm turbo run build --filter=@celis/web^... --filter=@celis/api
+
+      # Scores, sizes and accessibility: apps/web/lighthouserc.json.
+      - name: Lighthouse CI
+        run: pnpm --filter @celis/web lhci
+
+      - name: First screen within 300 KB
+        run: pnpm --filter @celis/web perf:budget
+
+      - name: Reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci
+          include-hidden-files: true

@@ -1,9 +1,9 @@
 'use client';
 
 import { HeartIcon } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { useTexts } from '@/components/texts';
 import { Button, buttonClass, FormError } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { postAsUser } from '@/lib/post';
@@ -19,13 +19,13 @@ export function FavoriteButton({
   initial: boolean | null;
   loginHref: string;
 }) {
-  const t = useTranslations('actions');
+  const t = useTexts('actions');
   const [isFavorite, setIsFavorite] = useState(initial === true);
   const { submit, isPending, error } = useSubmit();
   const label = (
     <>
       <HeartIcon aria-hidden className={cn('size-5', isFavorite && 'fill-current text-danger')} />
-      {t(isFavorite ? 'favorited' : 'favorite')}
+      {t[isFavorite ? 'favorited' : 'favorite']}
     </>
   );
   if (initial === null) {

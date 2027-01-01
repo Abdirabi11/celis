@@ -25,6 +25,7 @@ export function Feed({
   query,
   moreHref,
   texts,
+  titleAs,
 }: {
   first: CardPage;
   /** Of the route handler /api/listings, without a cursor. */
@@ -32,6 +33,7 @@ export function Feed({
   /** The next page as a page of its own, for browsers without scripts. */
   moreHref: string;
   texts: FeedTexts;
+  titleAs?: 'h2' | 'h3' | undefined;
 }) {
   const key = `${query} ${first.cards[0]?.id ?? ''}`;
   const [page, setPage] = useState(() => (kept?.key === key ? kept.page : first));
@@ -87,7 +89,7 @@ export function Feed({
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="feed">
         {cards.map((card: Card) => (
           <li key={card.id}>
-            <ListingCard card={card} showPhoto={texts.showPhoto} />
+            <ListingCard card={card} showPhoto={texts.showPhoto} titleAs={titleAs} />
           </li>
         ))}
       </ul>

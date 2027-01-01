@@ -10,24 +10,51 @@ export interface InputProps extends Omit<TextInputProps, 'accessibilityLabel'> {
   label: string;
   hint?: string;
   error?: string | undefined;
+  /** Fixed text in front, such as the code of the country. */
+  prefix?: string;
   /** For phone numbers, emails and codes: written from left to right in Arabic too. */
   isLatin?: boolean;
 }
 
-export function Input({ label, hint, error, isLatin = false, style, ...props }: InputProps) {
+export function Input({
+  label,
+  hint,
+  error,
+  prefix,
+  isLatin = false,
+  style,
+  ...props
+}: InputProps) {
   const help = error ?? hint;
+  const input = (
+    <TextInput
+      placeholderTextColor={colors.inkMuted}
+      accessibilityHint={help}
+      {...props}
+      accessibilityLabel={label}
+      style={[
+        styles.input,
+        isLatin && styles.latin,
+        error ? styles.wrong : null,
+        prefix ? styles.afterPrefix : null,
+        style,
+      ]}
+    />
+  );
   return (
     <View style={styles.field}>
       <Text size="sm" weight="medium">
         {label}
       </Text>
-      <TextInput
-        placeholderTextColor={colors.inkMuted}
-        accessibilityHint={help}
-        {...props}
-        accessibilityLabel={label}
-        style={[styles.input, isLatin && styles.latin, error ? styles.wrong : null, style]}
-      />
+      {prefix ? (
+        // "+252 61…" reads from left to right in Arabic too.
+        <View style={styles.prefixed}>
+          <Text color="inkMuted">{prefix}</Text>
+          {input}
+        </View>
+      ) : (
+        input
+      )}
       {help ? (
         <Text
           size="sm"
@@ -57,6 +84,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textAlign: 'start',
   },
+  prefixed: { flexDirection: 'row', alignItems: 'center', gap: space(2), direction: 'ltr' },
+  afterPrefix: { flex: 1 },
   latin: { writingDirection: 'ltr' },
   wrong: { borderColor: colors.danger },
 });

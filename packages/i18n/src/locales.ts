@@ -14,3 +14,7 @@ export function isLocale(value: string): value is Locale {
 export function textDirection(locale: Locale): 'ltr' | 'rtl' {
   return RTL_LOCALES.has(locale) ? 'rtl' : 'ltr';
 }
+
+/** For a value inside a translated text: its direction does not mix with that of the sentence. */
+export const isolate = (value: string, direction: 'ltr' | 'auto' = 'auto') =>
+  `${direction === 'ltr' ? '\u2066' : '\u2068'}${value}\u2069`;

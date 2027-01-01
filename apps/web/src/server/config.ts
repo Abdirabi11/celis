@@ -2,11 +2,28 @@ import { z } from 'zod';
 
 const httpUrl = z.url({ protocol: /^https?$/ });
 
+/** "a, b" → ["a", "b"]; missing or empty → []. */
+const list = (item: z.ZodString) =>
+  z
+    .string()
+    .default('')
+    .transform((text) =>
+      text
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(item));
+
 const EnvSchema = z.object({
   API_URL: httpUrl,
   SITE_URL: httpUrl,
   MEDIA_ORIGIN: httpUrl,
   UPLOAD_ORIGIN: httpUrl,
+  ANDROID_APPS: list(
+    z.string().regex(/^[\w.]+=([0-9A-F]{2}:){31}[0-9A-F]{2}$/, 'must be package=SHA-256 pairs'),
+  ),
+  IOS_APPS: list(z.string().regex(/^[A-Z0-9]{10}\.[\w.-]+$/, 'must be TEAMID.bundle.id')),
   SESSION_SECRET: z
     .string()
     .refine((value) => Buffer.from(value, 'base64').length === 32, 'must be 32 bytes in base64'),
@@ -21,6 +38,10 @@ export interface Config {
   /** Scheme and host that browsers send photos to. */
   uploadOrigin: string;
   sessionKey: Uint8Array;
+  /** Apps that may open our links: package name and fingerprint of the signing certificate. */
+  androidApps: { packageName: string; fingerprint: string }[];
+  /** The same for iOS, as `TEAMID.bundle.id`. */
+  iosApps: string[];
 }
 
 /** Throws one error that lists every problem, without the values. */
@@ -38,6 +59,11 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     mediaOrigin: new URL(result.data.MEDIA_ORIGIN).origin,
     uploadOrigin: new URL(result.data.UPLOAD_ORIGIN).origin,
     sessionKey: new Uint8Array(Buffer.from(result.data.SESSION_SECRET, 'base64')),
+    androidApps: result.data.ANDROID_APPS.map((app) => {
+      const [packageName = '', fingerprint = ''] = app.split('=');
+      return { packageName, fingerprint };
+    }),
+    iosApps: result.data.IOS_APPS,
   };
 }
 

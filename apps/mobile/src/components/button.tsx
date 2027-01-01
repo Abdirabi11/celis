@@ -11,6 +11,8 @@ const VARIANTS = {
   primary: { background: 'primary', text: 'primaryText' },
   secondary: { background: 'primarySoft', text: 'primarySoftText' },
   danger: { background: 'danger', text: 'dangerText' },
+  /** Less important than the one next to it. */
+  plain: { background: 'background', text: 'primary' },
 } as const satisfies Record<string, { background: ColorName; text: ColorName }>;
 
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {

@@ -1,34 +1,85 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 
 import { LANGUAGE_NAMES } from '@celis/i18n/app';
-import { LOCALES } from '@celis/i18n/locales';
+import { isolate } from '@celis/i18n/locales';
 
+import { Avatar } from '../components/avatar';
 import { Button } from '../components/button';
 import { Card } from '../components/card';
+import { Row } from '../components/row';
 import { Screen } from '../components/screen';
 import { Text } from '../components/text';
 import { useLocaleSwitch } from '../i18n/provider';
+import { signOut } from '../lib/account';
 import { APP_VERSION } from '../lib/api';
-import { healthQuery } from '../queries';
+import { useCity } from '../lib/preferences';
+import { useSessionStatus } from '../lib/session';
+import { healthQuery, locationsQuery, meQuery } from '../queries';
+import { space } from '../theme';
 
-function Languages() {
-  const { locale, setLocale } = useLocaleSwitch();
+function Account() {
+  const t = useTranslations();
+  const { data: me } = useQuery(meQuery());
+  const name = me?.displayName ?? t('account.nameless');
+  const identity = me?.identities.find(({ isPrimary }) => isPrimary) ?? me?.identities[0];
   return (
-    <Card accessibilityRole="radiogroup">
-      {LOCALES.map((option) => (
-        <Button
-          key={option}
-          title={LANGUAGE_NAMES[option]}
-          variant={option === locale ? 'primary' : 'secondary'}
-          accessibilityRole="radio"
-          aria-checked={option === locale}
-          onPress={() => {
-            setLocale(option);
-          }}
-        />
-      ))}
+    <Card>
+      <View style={styles.person}>
+        <Avatar name={me?.displayName ?? ''} url={me?.avatarUrl ?? null} />
+        <View style={styles.texts}>
+          <Text size="lg" weight="semibold">
+            {name}
+          </Text>
+          {identity ? <Text color="inkMuted">{isolate(identity.maskedValue, 'ltr')}</Text> : null}
+        </View>
+      </View>
+      <Row
+        title={t('profile.title')}
+        onPress={() => {
+          router.push('/profile');
+        }}
+      />
     </Card>
+  );
+}
+
+function SignInCard() {
+  const t = useTranslations();
+  return (
+    <Card>
+      <Text>{t('mobile.signInText')}</Text>
+      <Button
+        testID="sign-in"
+        title={t('login.title')}
+        onPress={() => {
+          router.push('/login');
+        }}
+      />
+    </Card>
+  );
+}
+
+function CityRow() {
+  const t = useTranslations('home');
+  const { locale } = useLocaleSwitch();
+  const [city] = useCity();
+  const { data } = useQuery(locationsQuery(locale));
+  const name = data?.regions
+    .flatMap(({ cities }) => cities)
+    .find(({ slug }) => slug === city)?.name;
+  return (
+    <Row
+      testID="city"
+      title={t('city')}
+      value={name}
+      onPress={() => {
+        router.push('/city');
+      }}
+    />
   );
 }
 
@@ -37,12 +88,11 @@ function ServerStatus() {
   const t = useTranslations('mobile');
   const tCommon = useTranslations('common');
   const { isSuccess, isError, isFetching, refetch } = useQuery(healthQuery());
-  const status = isSuccess ? 'serverOk' : 'serverDown';
   return (
     <Card>
       <Text weight="semibold">{t('server')}</Text>
       <Text color={isSuccess ? 'success' : isError ? 'danger' : 'inkMuted'}>
-        {isSuccess || isError ? t(status) : tCommon('loading')}
+        {isSuccess || isError ? t(isSuccess ? 'serverOk' : 'serverDown') : tCommon('loading')}
       </Text>
       <Button
         title={tCommon('retry')}
@@ -59,11 +109,71 @@ function ServerStatus() {
   );
 }
 
+function EndOfAccount() {
+  const t = useTranslations();
+  const [isLeaving, setIsLeaving] = useState(false);
+  return (
+    <>
+      <Button
+        testID="sign-out"
+        variant="secondary"
+        title={t('account.logout')}
+        isLoading={isLeaving}
+        onPress={() => {
+          setIsLeaving(true);
+          void signOut();
+        }}
+      />
+      <Button
+        testID="delete-account"
+        variant="plain"
+        title={t('deletion.title')}
+        onPress={() => {
+          router.push('/delete-account');
+        }}
+      />
+    </>
+  );
+}
+
 export default function Settings() {
+  const t = useTranslations();
+  const { locale } = useLocaleSwitch();
+  const isSignedIn = useSessionStatus() === 'signedIn';
   return (
     <Screen>
-      <Languages />
+      {isSignedIn ? <Account /> : <SignInCard />}
+      <Card>
+        <Row
+          testID="language"
+          title={t('language.title')}
+          value={LANGUAGE_NAMES[locale]}
+          onPress={() => {
+            router.push('/language');
+          }}
+        />
+        <CityRow />
+        <Row title={t('mobile.notifications')} value={t('mobile.soon')} />
+        <Row
+          title={t('nav.terms')}
+          onPress={() => {
+            router.push('/legal/terms');
+          }}
+        />
+        <Row
+          title={t('nav.privacy')}
+          onPress={() => {
+            router.push('/legal/privacy');
+          }}
+        />
+      </Card>
       <ServerStatus />
+      {isSignedIn && <EndOfAccount />}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  person: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  texts: { flex: 1 },
+});

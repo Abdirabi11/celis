@@ -2,8 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import type { Locale } from '@celis/i18n';
 import { LEGAL_DOCUMENTS } from '@celis/i18n/legal';
-
-import { isolate } from '@/lib/isolate';
+import { isolate } from '@celis/i18n/locales';
 
 /** A legal document with the version that people accept when they sign up. */
 export async function LegalPage({

@@ -17,7 +17,24 @@ it('reads the settings', () => {
     mediaOrigin: 'https://media.test',
     uploadOrigin: 'https://uploads.test',
     sessionKey: new Uint8Array(32).fill(7),
+    androidApps: [],
+    iosApps: [],
   });
+});
+
+it('reads which apps may open links', () => {
+  const fingerprint = Array<string>(32).fill('AB').join(':');
+  const config = parseConfig({
+    ...env,
+    ANDROID_APPS: `so.celis.app=${fingerprint}, so.celis.app.preview=${fingerprint}`,
+    IOS_APPS: 'ABCDE12345.so.celis.app',
+  });
+  expect(config.androidApps).toEqual([
+    { packageName: 'so.celis.app', fingerprint },
+    { packageName: 'so.celis.app.preview', fingerprint },
+  ]);
+  expect(config.iosApps).toEqual(['ABCDE12345.so.celis.app']);
+  expect(() => parseConfig({ ...env, ANDROID_APPS: 'so.celis.app=12:34' })).toThrow('ANDROID_APPS');
 });
 
 it('lists every problem, without the values', () => {

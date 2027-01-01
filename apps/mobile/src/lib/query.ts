@@ -2,7 +2,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { QueryClient, defaultShouldDehydrateQuery, focusManager } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
-import { getSessionStatus, onSessionChange } from './session';
+import { getSessionStatus, isAnonymous, onSessionChange } from './session';
 import { storage } from './storage';
 
 import type {
@@ -69,7 +69,7 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
 /** The next person on this phone must not see the saved listings of the last one. */
 export function forgetPrivateData(client: QueryClient): () => void {
   const forget = () => {
-    if (getSessionStatus() === 'signedOut') client.removeQueries({ queryKey: [PRIVATE] });
+    if (isAnonymous(getSessionStatus())) client.removeQueries({ queryKey: [PRIVATE] });
   };
   forget();
   return onSessionChange(forget);

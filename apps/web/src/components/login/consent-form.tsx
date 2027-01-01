@@ -3,8 +3,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
+import { isolate } from '@celis/i18n/locales';
+
 import { Button, FormError } from '@/components/ui';
-import { isolate } from '@/lib/isolate';
 
 /** The versions of the documents that this page links to. */
 export interface Versions {

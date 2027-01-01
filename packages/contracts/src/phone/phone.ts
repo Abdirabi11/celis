@@ -47,6 +47,9 @@ function asciiDigits(input: string): string {
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
+/** Only the digits of what was typed, e.g. of a code. Arabic keyboards type their own. */
+export const digitsOnly = (input: string) => asciiDigits(input).replace(/\D/g, '');
+
 function parseSomaliNsn(nsn: string): ParsedPhone {
   if (nsn.length !== SOMALI_MOBILE_NSN_LENGTH) {
     // Landlines and short codes have other lengths.
@@ -114,6 +117,27 @@ export function parsePhone(input: string, options: ParsePhoneOptions = {}): Pars
 export function detectOperator(e164: string): Operator | undefined {
   const parsed = parsePhone(e164);
   return parsed.ok && parsed.country === 'SO' ? (parsed.operator as Operator) : undefined;
+}
+
+const OPERATOR_NAMES: Partial<Record<Operator | 'international', string>> = {
+  hormuud: 'Hormuud',
+  telesom: 'Telesom',
+  somtel: 'Somtel',
+  golis: 'Golis',
+  somnet: 'Somnet',
+  nationlink: 'NationLink',
+};
+
+/** The network of a number, from its first two digits on. null: unknown, or too early to say. */
+export function operatorHint(typed: string): string | null {
+  const whole = parsePhone(typed);
+  if (whole.ok) return OPERATOR_NAMES[whole.operator] ?? null;
+  // Filled up with zeros: only the first digits decide.
+  for (let zeros = 1; zeros <= 7; zeros++) {
+    const parsed = parsePhone(typed + '0'.repeat(zeros));
+    if (parsed.ok) return OPERATOR_NAMES[parsed.operator] ?? null;
+  }
+  return null;
 }
 
 /** Display format: +252 61 234 5678 (international numbers unchanged). */

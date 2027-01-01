@@ -3,11 +3,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
-import { formatPhone, parsePhone } from '@celis/contracts/phone';
+import { digitsOnly, formatPhone, operatorHint, parsePhone } from '@celis/contracts/phone';
+import { isolate } from '@celis/i18n/locales';
 
 import { Button, FormError, inputClass } from '@/components/ui';
-import { isolate } from '@/lib/isolate';
-import { operatorHint } from '@/lib/phone';
 import { goTo, postJson, PostError } from '@/lib/post';
 import { useSubmit } from '@/lib/use-submit';
 
@@ -118,7 +117,7 @@ export function PhoneSignIn({
             aria-describedby={`${id}-error`}
             value={code}
             onChange={(event) => {
-              setCode(toDigits(event.target.value));
+              setCode(digitsOnly(event.target.value));
             }}
           />
           <FormError id={`${id}-error`} text={error} />
@@ -194,10 +193,3 @@ export function PhoneSignIn({
     </form>
   );
 }
-
-/** Arabic keyboards type their own digits. */
-const toDigits = (text: string) =>
-  text
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x6f0))
-    .replace(/\D/g, '');

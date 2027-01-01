@@ -84,12 +84,13 @@ test('Arabic is mirrored on phones', async ({ page }) => {
 test('fonts: at most 80 KB, and the Arabic one only for Arabic', async ({ page }) => {
   const sizes = async (path: string) => {
     await page.goto(path, { waitUntil: 'networkidle' });
-    return page.evaluate(() =>
-      performance
+    return page.evaluate(() => {
+      const fonts = performance
         .getEntriesByType('resource')
-        .filter(({ name }) => name.endsWith('.woff2'))
-        .map((entry) => (entry as PerformanceResourceTiming).decodedBodySize),
-    );
+        .filter(({ name }) => name.endsWith('.woff2')) as PerformanceResourceTiming[];
+      // By file: a slow browser lists one twice, the second time from its own cache.
+      return [...new Map(fonts.map((font) => [font.name, font.decodedBodySize])).values()];
+    });
   };
   expect(await sizes('/so')).toHaveLength(1);
   const both = await sizes('/ar');
@@ -116,4 +117,16 @@ test.describe('before any script has loaded', () => {
     await page.getByRole('link', { name: 'Safety tips' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Safety tips');
   });
+});
+
+test('tells phones which apps may open our links', async ({ request }) => {
+  for (const [file, empty] of [
+    ['assetlinks.json', []],
+    ['apple-app-site-association', { applinks: { details: [] } }],
+  ] as const) {
+    const response = await request.get(`/.well-known/${file}`);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['content-type']).toContain('application/json');
+    expect(await response.json()).toEqual(empty);
+  }
 });

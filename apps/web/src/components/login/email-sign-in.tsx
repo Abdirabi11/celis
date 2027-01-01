@@ -3,8 +3,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
+import { isolate } from '@celis/i18n/locales';
+
 import { Button, FormError, inputClass } from '@/components/ui';
-import { isolate } from '@/lib/isolate';
 import { useSubmit } from '@/lib/use-submit';
 
 import { ResendButton } from './resend-button';

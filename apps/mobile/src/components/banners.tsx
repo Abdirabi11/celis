@@ -1,4 +1,5 @@
 import { reloadAppAsync } from 'expo';
+import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,10 +8,13 @@ import { useTranslations } from 'use-intl';
 import { needsRestart } from '../i18n/locale';
 import { useLocaleSwitch } from '../i18n/provider';
 import { useIsOnline } from '../lib/network';
+import { useSessionStatus } from '../lib/session';
 import { colors, space } from '../theme';
 
 import { Button } from './button';
 import { Text } from './text';
+
+const SIGN_IN = new Set(['/login', '/email-link']);
 
 function OfflineBanner() {
   const t = useTranslations('common');
@@ -43,16 +47,38 @@ function RestartBanner() {
   );
 }
 
+/** The session ended, not by choice. People may go on looking around without one. */
+function ExpiredBanner() {
+  const t = useTranslations('login');
+  return (
+    <View accessibilityRole="alert" style={styles.restart}>
+      <Text size="sm">{t('expired')}</Text>
+      <Button
+        testID="sign-in-again"
+        title={t('title')}
+        onPress={() => {
+          router.push('/login');
+        }}
+      />
+    </View>
+  );
+}
+
 /** Messages about the whole app, below every screen. */
 export function Banners() {
   const { bottom } = useSafeAreaInsets();
   const { locale } = useLocaleSwitch();
   const isOffline = !useIsOnline();
   const isTurned = needsRestart(locale);
-  if (!isOffline && !isTurned) return null;
+  const status = useSessionStatus();
+  const path = usePathname();
+  // Not while signing in: that is the answer to it.
+  const isExpired = status === 'expired' && !SIGN_IN.has(path);
+  if (!isOffline && !isTurned && !isExpired) return null;
   return (
     <View style={[styles.banners, { paddingBottom: bottom }]}>
       {isTurned && <RestartBanner />}
+      {isExpired && <ExpiredBanner />}
       {isOffline && <OfflineBanner />}
     </View>
   );

@@ -6,7 +6,15 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_URL", "SITE_URL", "MEDIA_ORIGIN", "UPLOAD_ORIGIN", "SESSION_SECRET"]
+      "passThroughEnv": [
+        "API_URL",
+        "SITE_URL",
+        "MEDIA_ORIGIN",
+        "UPLOAD_ORIGIN",
+        "SESSION_SECRET",
+        "ANDROID_APPS",
+        "IOS_APPS"
+      ]
     },
     "test:e2e": {
       "dependsOn": ["^build", "@celis/api#build"],

@@ -1,7 +1,7 @@
 import appConfig from '../app.config';
 import packageJson from '../package.json';
 
-const KEYS = ['APP_VARIANT', 'EXPO_PUBLIC_API_URL', 'EAS_PROJECT_ID'] as const;
+const KEYS = ['APP_VARIANT', 'EXPO_PUBLIC_API_URL', 'EAS_PROJECT_ID', 'SITE_URL'] as const;
 const before = KEYS.map((key) => [key, process.env[key]] as const);
 
 function build(env: Partial<Record<(typeof KEYS)[number], string>>) {
@@ -15,7 +15,7 @@ afterAll(() => {
 });
 
 test('each variant is an app of its own', () => {
-  const url = { EXPO_PUBLIC_API_URL: 'https://api.example.com' };
+  const url = { EXPO_PUBLIC_API_URL: 'https://api.example.com', SITE_URL: 'https://celis.example' };
   expect(build({}).android?.package).toBe('so.celis.app.dev');
   expect(build({ APP_VARIANT: 'preview', ...url }).android?.package).toBe('so.celis.app.preview');
   expect(build({ APP_VARIANT: 'production', ...url })).toMatchObject({
@@ -44,8 +44,20 @@ test('only the developer menu may draw over other apps', () => {
   expect(build({}).android?.blockedPermissions).not.toContain(overlay);
   const url = 'https://api.example.com';
   expect(
-    build({ APP_VARIANT: 'production', EXPO_PUBLIC_API_URL: url }).android?.blockedPermissions,
+    build({ APP_VARIANT: 'production', EXPO_PUBLIC_API_URL: url, SITE_URL: url }).android
+      ?.blockedPermissions,
   ).toContain(overlay);
+});
+
+test('opens the link of the sign-in email', () => {
+  const config = build({ SITE_URL: 'https://celis.example' });
+  expect(config.scheme).toEqual(['celis-dev', 'celis']);
+  expect(config.ios?.associatedDomains).toEqual(['applinks:celis.example']);
+  expect(config.android?.intentFilters).toMatchObject([
+    { autoVerify: true, data: [{ scheme: 'https', host: 'celis.example', path: '/auth/email' }] },
+  ]);
+  // Phones only trust https links.
+  expect(build({ SITE_URL: 'http://localhost:3001' }).android?.intentFilters).toBeUndefined();
 });
 
 test('packages without their native half are not dependencies of ours', () => {

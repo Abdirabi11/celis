@@ -64,7 +64,18 @@ test('signs out when the session has ended', async () => {
     ),
   );
   await expect(api.request('GET /v1/me')).rejects.toMatchObject({ status: 401 });
-  expect(getSessionStatus()).toBe('signedOut');
+  expect(getSessionStatus()).toBe('expired');
+});
+
+test.each([
+  ['ACCOUNT_SUSPENDED', 'suspended'],
+  ['ACCOUNT_BANNED', 'banned'],
+])('%s from any request blocks the app and keeps the tokens', async (code, status) => {
+  await saveTokens(OLD);
+  fetchMock.mockResolvedValue(refusal(403, code));
+  await expect(api.request('GET /v1/me/favorites')).rejects.toMatchObject({ code });
+  expect(getSessionStatus()).toBe(status);
+  await expect(getTokens()).resolves.toEqual(OLD);
 });
 
 test('stays signed in when there is no internet while refreshing', async () => {

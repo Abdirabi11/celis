@@ -2,19 +2,31 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslations } from 'use-intl';
 
 import { Banners } from '../components/banners';
+import { Blocked } from '../components/blocked';
 import { I18nProvider } from '../i18n/provider';
 import { watchNetwork } from '../lib/network';
 import { createQueryClient, forgetPrivateData, persistOptions, watchAppState } from '../lib/query';
-import { getTokens } from '../lib/session';
+import { getTokens, useSessionStatus } from '../lib/session';
 import { colors } from '../theme';
 
 watchNetwork();
 
 function Screens() {
   const t = useTranslations();
+  const { top } = useSafeAreaInsets();
+  const status = useSessionStatus();
+  if (status === 'suspended' || status === 'banned') {
+    return (
+      <View style={[styles.app, { paddingTop: top }]}>
+        <Blocked status={status} />
+        <Banners />
+      </View>
+    );
+  }
   return (
     <View style={styles.app}>
       <Stack
@@ -26,7 +38,14 @@ function Screens() {
         }}
       >
         <Stack.Screen name="index" options={{ title: 'Celis' }} />
-        <Stack.Screen name="settings" options={{ title: t('nav.language') }} />
+        <Stack.Screen name="settings" options={{ title: t('nav.account') }} />
+        <Stack.Screen name="onboarding" options={{ title: 'Celis' }} />
+        <Stack.Screen name="login" options={{ title: t('login.title') }} />
+        <Stack.Screen name="email-link" options={{ title: t('login.title') }} />
+        <Stack.Screen name="profile" options={{ title: t('profile.title') }} />
+        <Stack.Screen name="language" options={{ title: t('language.title') }} />
+        <Stack.Screen name="city" options={{ title: t('home.city') }} />
+        <Stack.Screen name="delete-account" options={{ title: t('deletion.title') }} />
         <Stack.Screen name="+not-found" options={{ title: t('errors.notFoundTitle') }} />
       </Stack>
       <Banners />

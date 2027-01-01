@@ -2,20 +2,28 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { ApiError, createClient } from '@celis/api-client';
+import type { CelisClient } from '@celis/api-client';
 
 import { API_URL } from '../env';
 
 import { getDeviceId } from './device-id';
-import { clearTokens, getTokens, saveTokens } from './session';
+import { blockSession, clearTokens, getTokens, saveTokens } from './session';
 
 export const APP_VERSION = Constants.expoConfig?.version ?? '0.0.0';
+
+/** Any request can be the first to hear that the account is blocked. */
+function noticeBlocked(error: unknown) {
+  if (!(error instanceof ApiError)) return;
+  if (error.code === 'ACCOUNT_SUSPENDED') blockSession('suspended');
+  if (error.code === 'ACCOUNT_BANNED') blockSession('banned');
+}
 
 /** Gets new tokens. Null: the session has ended and the user has to sign in again. */
 async function refresh(): Promise<string | null> {
   const used = await getTokens();
   if (!used) return null;
   try {
-    const session = await api.request('POST /v1/auth/refresh', {
+    const session = await client.request('POST /v1/auth/refresh', {
       auth: false,
       body: { refreshToken: used.refreshToken, deviceId: await getDeviceId() },
     });
@@ -28,12 +36,12 @@ async function refresh(): Promise<string | null> {
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     const current = await getTokens();
-    if (current?.refreshToken === used.refreshToken) await clearTokens();
+    if (current?.refreshToken === used.refreshToken) await clearTokens('expired');
     return null;
   }
 }
 
-export const api = createClient({
+const client = createClient({
   baseUrl: API_URL,
   appVersion: `${Platform.OS}/${APP_VERSION}`,
   deviceId: getDeviceId,
@@ -42,3 +50,11 @@ export const api = createClient({
     refresh,
   },
 });
+
+export const api: CelisClient = {
+  request: (operation, ...args) =>
+    client.request(operation, ...args).catch((error: unknown) => {
+      noticeBlocked(error);
+      throw error;
+    }),
+};

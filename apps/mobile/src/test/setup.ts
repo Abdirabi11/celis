@@ -30,6 +30,20 @@ jest.mock('expo', () => ({
   reloadAppAsync: jest.fn(() => Promise.resolve()),
 }));
 
+// Screens are tested one at a time; where they lead is checked on `router`.
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  },
+  usePathname: jest.fn(() => '/'),
+  useLocalSearchParams: jest.fn(() => ({})),
+  Stack: { Screen: () => null },
+  Redirect: () => null,
+}));
+
 process.env.EXPO_PUBLIC_API_URL = 'http://api.test';
 
 beforeEach(() => {

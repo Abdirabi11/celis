@@ -3,25 +3,6 @@ import { readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { isPrivatePath, safeNextPath, splitLocale } from './paths';
-import { operatorHint } from './phone';
-
-describe('operatorHint', () => {
-  it.each([
-    ['', null],
-    ['6', null],
-    ['61', 'Hormuud'],
-    ['061 23', 'Hormuud'],
-    ['+252 63 4', 'Telesom'],
-    ['90 712 3456', 'Golis'],
-    ['٦٥', 'Somtel'],
-    ['64 123 4567', null], // mobile, but nobody knows whose
-    ['12', null],
-    ['hello', null],
-    ['+44 7911 123456', null],
-  ])('%j: %s', (typed, operator) => {
-    expect(operatorHint(typed)).toBe(operator);
-  });
-});
 
 describe('paths', () => {
   it('finds the language', () => {

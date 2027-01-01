@@ -5,6 +5,7 @@ import { reloadAppAsync } from 'expo';
 import type { Schemas } from '@celis/api-client';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import Language from './app/language';
 import Settings from './app/settings';
 import { Banners } from './components/banners';
 import { Feed } from './components/feed';
@@ -38,7 +39,7 @@ afterEach(() => {
 test('choosing Arabic changes the texts at once and offers the restart', async () => {
   await renderApp(
     <>
-      <Settings />
+      <Language />
       <Banners />
     </>,
   );
@@ -54,7 +55,7 @@ test('choosing Arabic changes the texts at once and offers the restart', async (
 test('English needs no restart', async () => {
   await renderApp(
     <>
-      <Settings />
+      <Language />
       <Banners />
     </>,
   );
@@ -63,6 +64,9 @@ test('English needs no restart', async () => {
 });
 
 test('the settings tell whether the server answers', async () => {
+  request.mockImplementation((operation) =>
+    Promise.resolve(operation === 'GET /v1/locations' ? { regions: [] } : { status: 'ok' }),
+  );
   await renderApp(<Settings />);
   expect(await screen.findByText(so.mobile.serverOk)).toBeOnTheScreen();
   expect(request).toHaveBeenCalledWith('GET /health/live', expect.anything());

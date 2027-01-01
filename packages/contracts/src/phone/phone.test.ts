@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { PhoneInputSchema } from './phone-input.js';
-import { detectOperator, formatPhone, maskPhone, parsePhone } from './phone.js';
+import {
+  detectOperator,
+  digitsOnly,
+  formatPhone,
+  maskPhone,
+  operatorHint,
+  parsePhone,
+} from './phone.js';
 import { OPERATORS, SOMALI_MOBILE_PREFIXES } from './somali-prefixes.data.js';
 
 describe('parsePhone: accepted Somali formats', () => {
@@ -118,4 +125,26 @@ describe('formatting and masking', () => {
     expect(PhoneInputSchema.safeParse(' +252612345678 ').success).toBe(true);
     expect(PhoneInputSchema.safeParse('1'.repeat(40)).success).toBe(false);
   });
+});
+
+describe('operatorHint', () => {
+  it.each([
+    ['', null],
+    ['6', null],
+    ['61', 'Hormuud'],
+    ['061 23', 'Hormuud'],
+    ['+252 63 4', 'Telesom'],
+    ['90 712 3456', 'Golis'],
+    ['٦٥', 'Somtel'],
+    ['64 123 4567', null], // mobile, but nobody knows whose
+    ['12', null],
+    ['hello', null],
+    ['+44 7911 123456', null],
+  ])('%j: %s', (typed, operator) => {
+    expect(operatorHint(typed)).toBe(operator);
+  });
+});
+
+it('digitsOnly reads Arabic keyboards and drops the rest', () => {
+  expect(digitsOnly('١٢٣-۴۵ 6')).toBe('123456');
 });

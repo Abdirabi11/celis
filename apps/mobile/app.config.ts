@@ -19,27 +19,33 @@ function readVariant(): Variant {
   return value as Variant;
 }
 
-/** What testers and buyers get must not be built without an API, or with an unencrypted one. */
-function checkApiUrl(variant: Variant) {
+/** What testers and buyers get must not be built without these addresses, or with unencrypted ones. */
+function checkAddresses(variant: Variant) {
   if (variant === 'development') return;
-  if (!process.env.EXPO_PUBLIC_API_URL?.startsWith('https://')) {
-    throw new Error(`EXPO_PUBLIC_API_URL must be an https:// address for the ${variant} app`);
+  for (const name of ['EXPO_PUBLIC_API_URL', 'SITE_URL']) {
+    if (!process.env[name]?.startsWith('https://')) {
+      throw new Error(`${name} must be an https:// address for the ${variant} app`);
+    }
   }
 }
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = readVariant();
-  checkApiUrl(variant);
+  checkAddresses(variant);
   const { name, id, scheme } = VARIANTS[variant];
   // Made by `eas init`; not a secret. Without it the app builds, but gets no updates.
   const projectId = process.env.EAS_PROJECT_ID;
+  // The website's links that open the app. Only https links can: phones check them with the website.
+  const site = process.env.SITE_URL;
+  const host = site?.startsWith('https://') ? new URL(site).host : undefined;
 
   return {
     ...config,
     name,
     slug: 'celis',
     platforms: ['android', 'ios'],
-    scheme,
+    // `celis://` opens every variant; the other one picks a single one of them.
+    scheme: [...new Set([scheme, 'celis'])],
     version: '0.1.0',
     orientation: 'portrait',
     userInterfaceStyle: 'light',
@@ -47,6 +53,19 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       package: id,
       adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundColor: '#005f87' },
+      ...(host
+        ? {
+            intentFilters: [
+              {
+                action: 'VIEW',
+                autoVerify: true,
+                // The page of the link in the sign-in email.
+                data: [{ scheme: 'https', host, path: '/auth/email' }],
+                category: ['BROWSABLE', 'DEFAULT'],
+              },
+            ],
+          }
+        : {}),
       // The cache holds the user's saved and own listings; they do not belong in a cloud backup.
       allowBackup: false,
       // Added by the template, used by nothing here.
@@ -60,6 +79,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     ios: {
       bundleIdentifier: id,
+      ...(host ? { associatedDomains: [`applinks:${host}`] } : {}),
       // Only HTTPS, which needs no export permit.
       config: { usesNonExemptEncryption: false },
     },

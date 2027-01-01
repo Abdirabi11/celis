@@ -13,6 +13,10 @@
       "types": "./dist/phone/phone.d.ts",
       "default": "./dist/phone/phone.js"
     },
+    "./legal-versions": {
+      "types": "./dist/legal-versions.d.ts",
+      "default": "./dist/legal-versions.js"
+    },
     "./listings": {
       "types": "./dist/listings/listings.d.ts",
       "default": "./dist/listings/listings.js"

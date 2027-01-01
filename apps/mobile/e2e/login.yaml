@@ -1,0 +1,76 @@
+# A first start: language, city, phone number, code, consent and name.
+# How to run it: apps/mobile/README.md, "Login on a phone". Texts differ by language, so steps use IDs.
+appId: so.celis.app.dev
+---
+- runScript: settings.js
+- launchApp:
+    clearState: true
+# The development app first asks for the computer, and once explains its menu.
+- openLink: celis-dev://expo-development-client/?url=${output.metro}
+- tapOn:
+    text: 'Continue'
+    optional: true
+
+- extendedWaitUntil:
+    visible:
+      id: option-${output.language}
+    timeout: 120000
+- tapOn:
+    id: option-${output.language}
+- tapOn:
+    id: continue
+
+# Arabic restarts the app here.
+- extendedWaitUntil:
+    visible:
+      id: option-mogadishu
+    timeout: 60000
+- tapOn:
+    id: continue
+
+- tapOn:
+    id: phone
+- inputText: ${output.phone}
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible:
+      id: code
+    timeout: 20000
+- runScript: get-code.js
+- tapOn:
+    id: code
+- inputText: ${output.code}
+
+# The sixth digit signs in. A new number has to accept the terms.
+- extendedWaitUntil:
+    visible:
+      id: accept-terms
+    timeout: 20000
+- tapOn:
+    id: accept-terms
+- tapOn:
+    id: accept-privacy
+- tapOn:
+    id: accept
+
+- extendedWaitUntil:
+    visible:
+      id: name
+    timeout: 20000
+- tapOn:
+    id: name
+- inputText: Maestro
+- hideKeyboard
+- tapOn:
+    id: save
+
+- extendedWaitUntil:
+    visible:
+      id: account
+    timeout: 20000
+- tapOn:
+    id: account
+- scrollUntilVisible:
+    element:
+      id: sign-out

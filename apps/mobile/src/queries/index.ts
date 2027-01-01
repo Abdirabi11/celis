@@ -40,6 +40,13 @@ export const feedQuery = (city: string, locale: Locale) =>
     meta: persisted,
   });
 
+export const meQuery = () =>
+  queryOptions({
+    queryKey: [PRIVATE, 'account'],
+    queryFn: ({ signal }) => api.request('GET /v1/me', { signal }),
+    meta: persisted,
+  });
+
 export const favoritesQuery = (locale: Locale) =>
   infiniteQueryOptions({
     queryKey: [PRIVATE, 'favorites', locale],

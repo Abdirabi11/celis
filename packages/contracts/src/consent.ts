@@ -1,16 +1,8 @@
 import { z } from 'zod';
 
-/**
- * Current versions of the legal documents (blueprint §1.6). Bump one when its
- * text changes: sign-ups must then accept the new version, and `/v1/me` shows
- * existing users' consent as not current until they accept again at sign-in.
- *
- * TODO(legal): both documents are still to be written and reviewed.
- */
-export const LEGAL_VERSIONS = {
-  termsVersion: '2026-12-28',
-  privacyVersion: '2026-12-28',
-} as const;
+import { LEGAL_VERSIONS } from './legal-versions.js';
+
+export { LEGAL_VERSIONS };
 
 const VersionSchema = z.string().trim().min(1).max(32);
 

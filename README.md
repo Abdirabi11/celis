@@ -107,6 +107,7 @@ The official MinIO images are no longer published. Compose uses the `pgsty/minio
 │   ├── config/       @celis/config     tsconfig, ESLint, Prettier and Vitest presets
 │   ├── contracts/    @celis/contracts  Zod schemas + shared API types
 │   ├── i18n/         @celis/i18n       so / en / ar messages and locale helpers (RTL)
+│   ├── selling/      @celis/selling    Posting flow without a screen: rules, drafts, uploads (web and mobile)
 │   └── ui-tokens/    @celis/ui-tokens  Design tokens for web, admin and mobile
 ├── infra/            docker-compose.yml for local Postgres, Redis, Meilisearch, MinIO
 ├── scripts/          infra.mjs (env validation + docker compose wrapper)

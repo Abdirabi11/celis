@@ -3,19 +3,21 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import { makeCatalog } from '@celis/selling/catalog';
+import type { SellCatalog, SellCategory, SellCity } from '@celis/selling/catalog';
+import { SellController } from '@celis/selling/controller';
+import { hasContent, STEPS } from '@celis/selling/machine';
+import type { Publishing, Step } from '@celis/selling/machine';
+import { Pauses } from '@celis/selling/pause';
+import type { ReviewHours } from '@celis/selling/review-hours';
+import { chooseDraft } from '@celis/selling/start';
+import type { StartWith } from '@celis/selling/start';
+
 import { Dialog } from '@/components/dialog';
 import { Button, buttonClass, FormError, Skeleton } from '@/components/ui';
 import { goTo } from '@/lib/post';
-import { makeCatalog } from '@/lib/selling/catalog';
-import type { SellCatalog, SellCategory, SellCity } from '@/lib/selling/catalog';
 import { createCompressor } from '@/lib/selling/compressor';
-import { SellController } from '@/lib/selling/controller';
-import { hasContent, STEPS } from '@/lib/selling/machine';
-import type { Publishing, Step } from '@/lib/selling/machine';
-import { Pauses } from '@/lib/selling/pause';
 import { browserApi } from '@/lib/selling/selling-api';
-import { chooseDraft } from '@/lib/selling/start';
-import type { StartWith } from '@/lib/selling/start';
 import { browserDrafts } from '@/lib/selling/store';
 
 import { SellingProvider, useSelling } from './context';
@@ -23,8 +25,6 @@ import { OutcomeScreen } from './outcome';
 import { PhotosStep } from './photos-step';
 import { ReviewStep } from './review-step';
 import { CategoryStep, ContactStep, DetailsStep, LocationStep, PriceStep } from './steps';
-
-import type { ReviewHours } from './outcome';
 
 interface Props {
   userId: string;

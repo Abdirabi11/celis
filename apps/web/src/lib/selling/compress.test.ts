@@ -1,9 +1,12 @@
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { UnreadablePhotoError } from '@celis/selling/errors';
+import { PHOTO_MAX_BYTES, targetSize } from '@celis/selling/photos';
+
 import { phonePhoto } from '@/test/photo';
 
-import { compressPhoto, PHOTO_MAX_BYTES, targetSize, UnreadablePhotoError } from './compress';
+import { compressPhoto } from './compress';
 
 /** Browsers draw and encode; here sharp does. The real thing is measured in e2e/selling.spec.ts. */
 const written: { type: string; quality: number; width: number }[] = [];

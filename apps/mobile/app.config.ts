@@ -91,7 +91,24 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       // Only HTTPS, which needs no export permit.
       config: { usesNonExemptEncryption: false },
     },
-    plugins: ['expo-router', 'expo-secure-store', 'expo-localization', 'expo-image'],
+    plugins: [
+      'expo-router',
+      'expo-secure-store',
+      'expo-localization',
+      'expo-image',
+      [
+        'expo-image-picker',
+        {
+          // Shown by iPhones with their question. Somali first, as in the app.
+          cameraPermission:
+            'Si aad sawir uga qaaddo waxa aad iibinayso. / To take photos of what you sell.',
+          photosPermission:
+            'Si aad sawirro ugu darto xayeysiiska. / To add photos to your listings.',
+          // Only photos, no videos.
+          microphonePermission: false,
+        },
+      ],
+    ],
     // An update only reaches apps with the same native code. So: raise `version` whenever a
     // native module or this file changes.
     runtimeVersion: { policy: 'appVersion' },

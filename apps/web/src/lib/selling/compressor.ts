@@ -1,12 +1,9 @@
-import { compressPhoto, UnreadablePhotoError } from './compress';
+import { UnreadablePhotoError } from '@celis/selling/errors';
+import type { Compressor } from '@celis/selling/photos';
 
-import type { CompressedPhoto } from './compress';
+import { compressPhoto } from './compress';
+
 import type { CompressAnswer, CompressRequest } from './compress.worker';
-
-export interface Compressor {
-  compress: (file: Blob) => Promise<CompressedPhoto>;
-  close: () => void;
-}
 
 /**
  * Compresses in a worker, so that the page keeps answering. Starts it at once: later the phone may be
@@ -35,7 +32,9 @@ export function createCompressor(): Compressor {
     }
   }
   return {
-    async compress(file) {
+    async compress(photo) {
+      // In a browser, a photo is always a Blob.
+      const file = photo as Blob;
       const current = worker;
       if (current) {
         const answer = await new Promise<CompressAnswer | null>((resolve) => {

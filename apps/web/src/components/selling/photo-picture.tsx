@@ -2,7 +2,7 @@
 
 import { ImageIcon } from 'lucide-react';
 
-import type { SellPhoto } from '@/lib/selling/machine';
+import type { SellPhoto } from '@celis/selling/machine';
 
 const addresses = new WeakMap<Blob, string>();
 /** Kept until the page is closed: at most a few MB, which the draft holds in memory anyway. */
@@ -13,7 +13,7 @@ function addressOf(blob: Blob): string {
 }
 
 export function PhotoPicture({ photo, alt }: { photo: SellPhoto; alt: string }) {
-  const src = photo.blob ? addressOf(photo.blob) : photo.url;
+  const src = photo.blob ? addressOf(photo.blob as Blob) : photo.url;
   if (src === null) {
     return (
       <span className="flex size-full items-center justify-center bg-line text-ink-muted">

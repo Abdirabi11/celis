@@ -8,13 +8,16 @@ import { useTranslations } from 'use-intl';
 import { Banners } from '../components/banners';
 import { Blocked } from '../components/blocked';
 import { I18nProvider } from '../i18n/provider';
+import { watchCellular } from '../lib/cellular';
 import { watchFrames } from '../lib/frame-meter';
 import { watchNetwork } from '../lib/network';
 import { createQueryClient, forgetPrivateData, persistOptions, watchAppState } from '../lib/query';
 import { getTokens, useSessionStatus } from '../lib/session';
+import { SellingRunner } from '../selling/runner';
 import { colors } from '../theme';
 
 watchNetwork();
+watchCellular();
 // Written out in full: Expo replaces exactly this text while bundling.
 if (process.env.EXPO_PUBLIC_MEASURE === '1') watchFrames();
 
@@ -46,6 +49,8 @@ function Screens() {
         <Stack.Screen name="(tabs)" options={{ title: t('common.home'), headerShown: false }} />
         {/* The price and title are right below: a title would only repeat them. */}
         <Stack.Screen name="listing/[id]" options={{ title: '' }} />
+        <Stack.Screen name="sell/[id]" options={{ title: t('sell.editTitle') }} />
+        <Stack.Screen name="my-listings" options={{ title: t('mine.title') }} />
         <Stack.Screen name="onboarding" options={{ title: 'Celis' }} />
         <Stack.Screen name="login" options={{ title: t('login.title') }} />
         <Stack.Screen name="email-link" options={{ title: t('login.title') }} />
@@ -84,6 +89,7 @@ export default function RootLayout() {
       }}
     >
       <I18nProvider>
+        <SellingRunner />
         <Screens />
       </I18nProvider>
     </PersistQueryClientProvider>

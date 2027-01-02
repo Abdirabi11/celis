@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { useTranslations } from 'use-intl';
 
 import { Icon } from '../../components/icon';
+import { useSellBadge } from '../../selling/badge';
 import { colors, textStyle } from '../../theme';
 
 import type { IconName } from '../../components/icon';
@@ -13,12 +14,14 @@ const icon = (name: IconName) =>
 const ICONS = {
   home: icon('home'),
   search: icon('search'),
+  post: icon('plus'),
   favorites: icon('heart'),
   settings: icon('person'),
 };
 
 export default function TabsLayout() {
   const t = useTranslations();
+  const badge = useSellBadge();
   return (
     <Tabs
       screenOptions={{
@@ -48,6 +51,15 @@ export default function TabsLayout() {
           headerShown: false,
           tabBarIcon: ICONS.search,
           tabBarButtonTestID: 'tab-search',
+        }}
+      />
+      <Tabs.Screen
+        name="post"
+        options={{
+          title: t('nav.post'),
+          tabBarIcon: ICONS.post,
+          tabBarButtonTestID: 'tab-post',
+          ...(badge === undefined ? {} : { tabBarBadge: badge }),
         }}
       />
       <Tabs.Screen

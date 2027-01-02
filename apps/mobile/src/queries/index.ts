@@ -2,12 +2,15 @@ import { infiniteQueryOptions, keepPreviousData, queryOptions } from '@tanstack/
 
 import { ApiError } from '@celis/api-client';
 import type { ResponseOf } from '@celis/api-client';
+import type { ListingStatus } from '@celis/contracts';
 import { NO_FILTERS, toApiQuery } from '@celis/contracts/search-filters';
 import type { SearchFilters } from '@celis/contracts/search-filters';
 import type { Locale } from '@celis/i18n/locales';
 
 import { api } from '../lib/api';
 import { PRIVATE } from '../lib/query';
+
+import type { QueryClient } from '@tanstack/react-query';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -147,16 +150,29 @@ export const favoritesQuery = (locale: Locale) =>
     meta: persisted,
   });
 
-export const ownListingsQuery = () =>
+const joinOwnListings = (data: { pages: ResponseOf<'GET /v1/me/listings'>[] }) => ({
+  listings: joinPages(data),
+});
+
+/** What changes when a listing of this person is published, sold or deleted. */
+export const refreshOwnListings = (client: QueryClient) =>
+  Promise.all(
+    [[PRIVATE, 'listings'], [PRIVATE, 'listing'], ['feed']].map((queryKey) =>
+      client.invalidateQueries({ queryKey }),
+    ),
+  );
+
+export const ownListingsQuery = (status: ListingStatus) =>
   infiniteQueryOptions({
-    queryKey: [PRIVATE, 'listings'],
+    queryKey: [PRIVATE, 'listings', status],
     queryFn: ({ pageParam, signal }) =>
       api.request('GET /v1/me/listings', {
-        query: { cursor: pageParam, limit: PAGE_SIZE },
+        query: { status, cursor: pageParam, limit: PAGE_SIZE },
         signal,
       }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    select: joinOwnListings,
     meta: persisted,
   });
 

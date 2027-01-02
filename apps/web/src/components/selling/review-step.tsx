@@ -2,12 +2,10 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 
-import type { AttributeSchema } from '@celis/contracts';
+import { attributeText, parsePrice } from '@celis/selling/form';
+import type { Step } from '@celis/selling/machine';
 
 import { Button, FormError } from '@/components/ui';
-import { parsePrice } from '@/lib/selling/form';
-import type { SellForm } from '@/lib/selling/form';
-import type { Step } from '@/lib/selling/machine';
 import { formatPrice } from '@/server/format';
 
 import { useProblem, useSelling } from './context';
@@ -30,7 +28,7 @@ export function ReviewStep({ isLocked }: { isLocked: boolean }) {
     ? all('browse.free')
     : formatPrice(parsePrice(form.price) ?? 0, 'USD', locale);
   const attributes = (path.at(-1)?.attributes ?? []).flatMap((attribute) => {
-    const text = valueText(attribute, form, { yes: t('yes'), no: t('no') });
+    const text = attributeText(attribute, form, { yes: t('yes'), no: t('no') });
     return text === '' ? [] : [{ key: attribute.key, label: attribute.label, text }];
   });
   const lines = (texts: (string | undefined | false)[]) => texts.filter(Boolean).join(' · ');
@@ -120,23 +118,4 @@ function Part({
       <FormError text={problem} />
     </section>
   );
-}
-
-function valueText(
-  attribute: AttributeSchema,
-  form: SellForm,
-  words: { yes: string; no: string },
-): string {
-  const value = form.attributes[attribute.key];
-  if (value === undefined) return '';
-  if (typeof value === 'boolean') return value ? words.yes : words.no;
-  if ('options' in attribute) {
-    const chosen = Array.isArray(value) ? value : [value];
-    return attribute.options
-      .filter((option) => chosen.includes(option.value))
-      .map(({ label }) => label)
-      .join(', ');
-  }
-  const text = String(value).trim();
-  return text === '' ? '' : `${text}${attribute.unit ? ` ${attribute.unit}` : ''}`;
 }

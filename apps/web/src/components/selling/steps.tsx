@@ -7,12 +7,12 @@ import { useState } from 'react';
 import type { AttributeSchema } from '@celis/contracts';
 import { containsContactInfo } from '@celis/contracts/contact-info';
 import { LISTING_CONDITIONS, LISTING_RULES } from '@celis/contracts/listings';
+import type { SellCategory } from '@celis/selling/catalog';
+import type { SellForm } from '@celis/selling/form';
 
 import { CategoryIcon } from '@/components/browse/category-icon';
 import { FormError } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import type { SellCategory } from '@/lib/selling/catalog';
-import type { SellForm } from '@/lib/selling/form';
 
 import { useProblem, useSelling } from './context';
 import { CheckField, ChoiceField, SelectField, TextArea, TextField } from './fields';

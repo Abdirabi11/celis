@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -9,10 +10,13 @@ import { Text } from '../components/text';
 import { deleteAccount } from '../lib/account';
 import { useSubmit } from '../lib/use-submit';
 import { goBack } from '../login/after-sign-in';
+import { meQuery } from '../queries';
+import { forgetDrafts } from '../selling/drafts';
 
 export default function DeleteAccount() {
   const t = useTranslations('deletion');
   const tCommon = useTranslations('common');
+  const { data: me } = useQuery(meQuery());
   const { submit, isPending, error } = useSubmit();
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [isMissing, setIsMissing] = useState(false);
@@ -48,6 +52,7 @@ export default function DeleteAccount() {
           if (!isConfirmed) return;
           submit(async () => {
             await deleteAccount();
+            if (me) forgetDrafts(me.id);
             setIsDone(true);
           });
         }}

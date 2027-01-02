@@ -4,21 +4,11 @@ import { CircleCheckIcon, CircleXIcon, ClockIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { listingPath } from '@celis/contracts/listing-url';
+import type { Outcome } from '@celis/selling/machine';
+import { isReviewOpen } from '@celis/selling/review-hours';
+import type { ReviewHours } from '@celis/selling/review-hours';
 
 import { buttonClass } from '@/components/ui';
-import type { Outcome } from '@/lib/selling/machine';
-
-export interface ReviewHours {
-  targetSec: number;
-  opensAtHour: number;
-  closesAtHour: number;
-}
-
-/** Whether somebody looks at listings now. Somalia is UTC+3 all year. */
-export function isReviewOpen({ opensAtHour, closesAtHour }: ReviewHours, now = new Date()) {
-  const hour = (now.getUTCHours() + 3) % 24;
-  return hour >= opensAtHour && hour < closesAtHour;
-}
 
 const LOOK = {
   active: { Icon: CircleCheckIcon, colour: 'text-success' },

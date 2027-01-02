@@ -39,6 +39,13 @@ function Account() {
         </View>
       </View>
       <Row
+        testID="my-listings"
+        title={t('mine.title')}
+        onPress={() => {
+          router.push('/my-listings');
+        }}
+      />
+      <Row
         title={t('profile.title')}
         onPress={() => {
           router.push('/profile');

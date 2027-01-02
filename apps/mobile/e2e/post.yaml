@@ -1,0 +1,133 @@
+# A new account posts something with three photos. The app is killed during the upload; after the next
+# start, the listing is finished without another tap.
+# How to run it: apps/mobile/README.md, "Maestro". It needs an emulator in English, for Android's photo picker.
+appId: so.celis.app.dev
+---
+- addMedia:
+    - photos/photo-1.jpg
+    - photos/photo-2.jpg
+    - photos/photo-3.jpg
+- runFlow: login.yaml
+
+# One photo arrives, the next ones get stuck on their way.
+- runScript:
+    file: storage.js
+    env:
+      COMMAND: hold?after=1
+
+- tapOn:
+    id: tab-post
+- extendedWaitUntil:
+    visible:
+      id: choose-photos
+    timeout: 20000
+- tapOn:
+    id: choose-photos
+# Android's own picker. Its parts have other names in newer versions.
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    text: '(Photo|Media) taken on.*'
+    index: 0
+- tapOn:
+    text: '(Photo|Media) taken on.*'
+    index: 1
+- tapOn:
+    text: '(Photo|Media) taken on.*'
+    index: 2
+- tapOn: '(Add|Done|Select).*'
+- extendedWaitUntil:
+    visible:
+      id: photo-ready
+    timeout: 60000
+
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next
+# Furniture: no fields of its own, and nothing below it.
+- scrollUntilVisible:
+    element:
+      id: category-sofa
+- tapOn:
+    id: category-sofa
+- tapOn:
+    id: field-title
+- inputText: Wooden table with four chairs
+- hideKeyboard
+- tapOn:
+    id: field-description
+- inputText: Used for two years and still strong. No scratches.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next
+- tapOn:
+    id: field-price
+- inputText: '85'
+- hideKeyboard
+- tapOn:
+    id: option-good
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next
+# The city is chosen already: there is one at launch.
+- extendedWaitUntil:
+    visible:
+      id: step-location
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: next
+- tapOn:
+    id: next
+- extendedWaitUntil:
+    visible:
+      id: step-contact
+    timeout: 10000
+- tapOn:
+    id: next
+- scrollUntilVisible:
+    element:
+      id: publish
+- tapOn:
+    id: publish
+- extendedWaitUntil:
+    visible:
+      id: publishing
+    timeout: 10000
+
+# In the middle of the upload, Android ends the app.
+- runScript:
+    file: storage.js
+    env:
+      COMMAND: held
+- killApp
+- runScript:
+    file: storage.js
+    env:
+      COMMAND: release
+
+# Opened again, it goes on by itself. Nobody taps "publish" a second time.
+- openLink: celis-dev://expo-development-client/?url=${output.metro}
+- extendedWaitUntil:
+    visible:
+      id: tab-post
+    timeout: 120000
+- tapOn:
+    id: tab-post
+# Online, or being reviewed: both mean that the whole listing has arrived.
+- extendedWaitUntil:
+    visible:
+      id: outcome-(active|pending_review)
+    timeout: 90000
+- tapOn:
+    id: my-listings
+- extendedWaitUntil:
+    visible: Wooden table with four chairs
+    timeout: 20000

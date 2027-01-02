@@ -32,6 +32,10 @@
     "./locales": {
       "types": "./dist/locales.d.ts",
       "default": "./dist/locales.js"
+    },
+    "./moderation": {
+      "types": "./dist/moderation.d.ts",
+      "default": "./dist/moderation.js"
     }
   },
   "files": [

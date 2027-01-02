@@ -1,13 +1,15 @@
-import { compressPhoto, UnreadablePhotoError } from './compress';
+import { UnreadablePhotoError } from '@celis/selling/errors';
 
-import type { CompressedPhoto } from './compress';
+import { compressPhoto } from './compress';
+
+import type { CompressedBlob } from './compress';
 
 export interface CompressRequest {
   id: number;
   file: Blob;
 }
 export type CompressAnswer = { id: number } & (
-  ({ ok: true } & CompressedPhoto) | { ok: false; isUnreadable: boolean }
+  ({ ok: true } & CompressedBlob) | { ok: false; isUnreadable: boolean }
 );
 
 /** Without the types of a worker, which do not go together with those of a page. */

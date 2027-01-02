@@ -2,9 +2,10 @@
 
 import { useId } from 'react';
 
+import type { Field } from '@celis/selling/form';
+
 import { FormError, inputClass } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import type { Field } from '@/lib/selling/form';
 
 import { useProblem } from './context';
 

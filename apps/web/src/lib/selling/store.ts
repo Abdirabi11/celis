@@ -1,18 +1,8 @@
-import type { Draft } from './machine';
-
-/** A draft in this browser, with its photos. */
-export interface StoredDraft {
-  /** `{user}/new`, or `{user}/{listing}`. People share phones: nobody sees the drafts of others. */
-  key: string;
-  draft: Draft;
-  updatedAt: number;
-}
+import type { DraftStore, StoredDraft } from '@celis/selling/store';
 
 const NAME = 'celis-selling';
 const DRAFTS = 'drafts';
 
-export const draftKey = (userId: string, listingId: string | null) =>
-  `${userId}/${listingId ?? 'new'}`;
 const allOf = (userId: string) => IDBKeyRange.bound(`${userId}/`, `${userId}/\uFFFF`);
 
 function open(): Promise<IDBDatabase> {
@@ -49,14 +39,6 @@ async function run<T>(
   } finally {
     database.close();
   }
-}
-
-export interface DraftStore {
-  get: (key: string) => Promise<StoredDraft | null>;
-  put: (draft: StoredDraft) => Promise<void>;
-  remove: (key: string) => Promise<void>;
-  /** Newest first. */
-  list: (userId: string) => Promise<StoredDraft[]>;
 }
 
 /** Throws where the browser allows no storage, e.g. when the phone is full. */

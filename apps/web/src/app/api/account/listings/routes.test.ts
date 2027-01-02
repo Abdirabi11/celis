@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { checkForm } from '@/lib/selling/form';
+import { checkForm } from '@celis/selling/form';
+import { catalog, goodForm, id } from '@celis/selling/testing';
+
 import { SESSION_COOKIE } from '@/server/session';
-import { catalog, goodForm, id } from '@/test/selling';
 import { cookieOf, makeSession } from '@/test/session';
 
 import { POST as uploadUrl } from '../media/upload-url/route';

@@ -566,9 +566,6 @@ export type BannedTermsTest = z.infer<typeof BannedTermsTestSchema>;
 
 // ── GET /v1/admin/metrics/sla ────────────────────────────────────────────────
 
-/** Blueprint §4.6: 30 minutes, counted between 08:00 and 23:00 in Mogadishu (UTC+3). */
-export const REVIEW_SLA = { targetSec: 30 * 60, opensAtHour: 8, closesAtHour: 23 } as const;
-
 export const SlaQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(31).default(7),
 });

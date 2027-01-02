@@ -1,0 +1,36 @@
+{
+  "name": "@celis/selling",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The posting flow without screens: rules, drafts, uploads and publishing, for web and app",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -rf dist .turbo coverage *.tsbuildinfo"
+  },
+  "dependencies": {
+    "@celis/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@celis/config": "workspace:*",
+    "@celis/i18n": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

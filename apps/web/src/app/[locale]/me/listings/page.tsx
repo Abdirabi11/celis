@@ -7,13 +7,13 @@ import { LISTING_RULES } from '@celis/contracts';
 import type { Listing, ModerationReasonCode } from '@celis/contracts';
 import { listingPath } from '@celis/contracts/listing-url';
 import { moderationReasonText } from '@celis/i18n';
+import { allowedActions, isTab, tabOf, TABS } from '@celis/selling/mine';
+import type { Tab } from '@celis/selling/mine';
 
 import { FormMessages } from '@/components/form-messages';
 import { ListingActions } from '@/components/mine/listing-actions';
 import { LocalDraft } from '@/components/mine/local-draft';
 import { buttonClass, EmptyState } from '@/components/ui';
-import { allowedActions, isTab, tabOf, TABS } from '@/lib/mine';
-import type { Tab } from '@/lib/mine';
 import { formatPrice } from '@/server/format';
 import { callApi, getMe, getOwnListing } from '@/server/user';
 

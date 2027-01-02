@@ -3,9 +3,11 @@ import { useMMKVBoolean } from 'react-native-mmkv';
 import { useIsSlow } from './connection';
 import { storage } from './storage';
 
+const KEY = 'low-data';
+
 /** Photos load only when tapped (blueprint §1.4). */
 export function useLowData(): [isOn: boolean, setIsOn: (isOn: boolean) => void] {
-  const [isOn = false, setIsOn] = useMMKVBoolean('low-data', storage);
+  const [isOn = false, setIsOn] = useMMKVBoolean(KEY, storage);
   return [isOn, setIsOn];
 }
 
@@ -29,3 +31,14 @@ export const wasShown = (url: string) => shown.has(url);
 export const markShown = (url: string) => {
   shown.add(url);
 };
+
+/** Outside of screens. */
+export const isLowDataOn = (): boolean => storage.getBoolean(KEY) === true;
+export function onLowDataChange(listener: () => void): () => void {
+  const subscription = storage.addOnValueChangedListener((key) => {
+    if (key === KEY) listener();
+  });
+  return () => {
+    subscription.remove();
+  };
+}

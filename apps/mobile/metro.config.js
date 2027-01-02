@@ -16,9 +16,13 @@ const config = getDefaultConfig(__dirname);
  */
 const unused = new Set(expo.autolinking.exclude);
 
+/** Zod brings its error texts in over 40 languages. Ours are in @celis/i18n. */
+const isZodTexts = (name, from) =>
+  name === '../locales/index.js' && /[\\/]zod[\\/]v4[\\/]/.test(from);
+
 const { resolveRequest } = config.resolver;
 config.resolver.resolveRequest = (context, name, platform) => {
-  if (unused.has(name)) return { type: 'empty' };
+  if (unused.has(name) || isZodTexts(name, context.originModulePath)) return { type: 'empty' };
   return (resolveRequest ?? context.resolveRequest)(context, name, platform);
 };
 

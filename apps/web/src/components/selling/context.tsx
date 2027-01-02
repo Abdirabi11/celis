@@ -3,10 +3,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { createContext, use } from 'react';
 
-import type { SellCatalog } from '@/lib/selling/catalog';
-import type { SellController } from '@/lib/selling/controller';
-import type { Field, Problem } from '@/lib/selling/form';
-import type { SellEvent, SellState } from '@/lib/selling/machine';
+import type { SellCatalog } from '@celis/selling/catalog';
+import type { SellController } from '@celis/selling/controller';
+import type { Field, Problem } from '@celis/selling/form';
+import type { SellEvent, SellState } from '@celis/selling/machine';
+
 import { formatPrice } from '@/server/format';
 
 export interface Selling {

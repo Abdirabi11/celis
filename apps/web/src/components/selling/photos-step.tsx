@@ -13,10 +13,10 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
 import { LISTING_RULES } from '@celis/contracts/listings';
+import type { SellPhoto } from '@celis/selling/machine';
 
 import { buttonClass, FormError } from '@/components/ui';
 import { cn } from '@/lib/cn';
-import type { SellPhoto } from '@/lib/selling/machine';
 
 import { useProblem, useSelling } from './context';
 import { PhotoPicture } from './photo-picture';

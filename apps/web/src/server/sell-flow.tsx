@@ -6,12 +6,12 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { MODERATION_REASON_CODES, REVIEW_SLA } from '@celis/contracts';
 import { moderationReasonText } from '@celis/i18n';
+import { toSellData } from '@celis/selling/catalog';
+import type { StartWith } from '@celis/selling/start';
 
 import { FormMessages } from '@/components/form-messages';
 import { SellFlow } from '@/components/selling/sell-flow';
 import { buttonClass, EmptyState, Narrow } from '@/components/ui';
-import { toSellData } from '@/lib/selling/catalog';
-import type { StartWith } from '@/lib/selling/start';
 
 import { getCatalog } from './catalog';
 import { getMe } from './user';

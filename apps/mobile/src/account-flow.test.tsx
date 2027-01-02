@@ -167,7 +167,7 @@ describe('settings', () => {
     await renderApp(<DeleteAccount />, 'en');
     await press(en.deletion.action);
     expect(screen.getByText(en.deletion.confirmNeeded)).toBeOnTheScreen();
-    expect(request).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalledWith('DELETE /v1/me');
     await fireEvent.press(screen.getByRole('checkbox'));
     await press(en.deletion.action);
     expect(await screen.findByText(en.deletion.doneTitle)).toBeOnTheScreen();

@@ -74,3 +74,9 @@ test('packages without their native half are not dependencies of ours', () => {
     expect(packageJson.dependencies).not.toHaveProperty([name]);
   }
 });
+
+test('may use the camera for photos, and never the microphone', () => {
+  const plugins = build({}).plugins ?? [];
+  const picker = plugins.find((plugin) => plugin[0] === 'expo-image-picker');
+  expect(picker?.[1]).toMatchObject({ microphonePermission: false });
+});

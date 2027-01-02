@@ -1,16 +1,7 @@
-/** An error answer of our own route handlers. Texts by code: useErrorText(). */
-export class PostError extends Error {
-  constructor(
-    readonly code: string,
-    /** How long to wait before the next try, when the API says so. */
-    readonly retryAfterSec?: number,
-    /** What exactly was wrong. Only some routes tell. */
-    readonly details?: unknown,
-  ) {
-    super(code);
-    this.name = 'PostError';
-  }
-}
+import { PostError } from '@celis/selling/errors';
+
+// Texts by code: useErrorText().
+export { PostError };
 
 /** The server tries for up to 30 seconds itself. A dead connection says nothing at all. */
 const TIMEOUT_MS = 40_000;

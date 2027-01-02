@@ -1,8 +1,7 @@
 import { z } from 'zod';
 
 import type { CelisClient, ResponseOf } from '@celis/api-client';
-
-import type { ListingState, MediaState } from '@/lib/selling/selling-api';
+import type { ListingState, MediaState } from '@celis/selling/api';
 
 import { idOf, userPost } from './route';
 

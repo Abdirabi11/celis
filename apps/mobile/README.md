@@ -4,7 +4,8 @@ The Android and iOS app: Expo SDK 58 (React Native 0.88, Hermes, New Architectur
 (default), English and Arabic. Decisions:
 [ADR-0022](../../docs/decisions/ADR-0022-expo-foundation.md),
 [ADR-0023](../../docs/decisions/ADR-0023-mobile-sign-in.md),
-[ADR-0024](../../docs/decisions/ADR-0024-mobile-browsing.md).
+[ADR-0024](../../docs/decisions/ADR-0024-mobile-browsing.md),
+[ADR-0025](../../docs/decisions/ADR-0025-mobile-posting.md).
 
 **Expo Go does not work.** MMKV has native code of its own, so the app needs a development build: our own app with
 Expo's developer menu in it.
@@ -120,7 +121,27 @@ Emails hold the https link, which also works on phones without the app. To conne
 In development, test with the token from the API's terminal:
 `adb shell am start -a android.intent.action.VIEW -d 'celis-dev://auth/verify#token=<token>'`.
 
-### Maestro
+## Selling
+
+The rules, the drafts and the upload queue are in `@celis/selling`, which the website uses too. `src/selling` adds what only
+a phone has:
+
+| File                     | What it does                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `runner.tsx`             | Runs as long as the app is open: goes on with every draft as soon as somebody is signed in         |
+| `host.ts`                | All open drafts of this person. Screens come and go, drafts stay                                   |
+| `drafts.ts`              | Drafts in MMKV, one key per person and listing. Deletes photos that no draft needs any more        |
+| `files.ts`               | Photos in `documents/selling`. Drafts hold only the name: iPhones move the folder with each update |
+| `compress.ts`            | 1600 px WebP, at most 400 KB, one at a time. `strip-metadata.ts` makes sure that no place is left  |
+| `data-guard.ts`          | Low-data mode: asks before photos of more than 3 MB together leave on mobile data                  |
+| `phone-api.ts`           | API and uploads. A file goes straight from the disk, never through JavaScript                      |
+| `flow.tsx` and the steps | The screens                                                                                        |
+
+A draft is written 50 ms after a change, and at once when the app goes to the background. A chosen photo is kept until its
+small version is saved, so the app can be killed at any moment. Uploads do not run while the app is closed; they go on at
+the next start.
+
+## Maestro
 
 `e2e/login.yaml` goes through a first start: language, city, number, code, terms, name. `e2e/browse.yaml` does the same,
 then searches, filters, opens a listing and gets the phone number. Maestro is not part of the
@@ -143,6 +164,19 @@ containers, instead of the one in terminal 1 (port 3000 must be free):
 node apps/api/scripts/staff-env.mjs --port=3000 --messages=/tmp/celis-messages.log --listings=60
 tail -n +1 -F /tmp/celis-messages.log | node apps/mobile/e2e/otp-relay.mjs     # in another terminal
 maestro test apps/mobile/e2e/browse.yaml
+```
+
+`post.yaml` posts something with three photos and kills the app during the upload. It needs a photo storage, which
+`slow-storage.mjs` stands in front of, so that the app is certainly killed in the middle and not before or after. The
+emulator's language must be English, because the flow taps on Android's own photo picker:
+
+```sh
+node apps/mobile/e2e/make-photos.mjs                                           # once: three photos of 12 megapixels
+node apps/api/scripts/staff-env.mjs --port=3000 --storage=3197 --messages=/tmp/celis-messages.log
+tail -n +1 -F /tmp/celis-messages.log | node apps/mobile/e2e/otp-relay.mjs     # in another terminal
+node apps/mobile/e2e/slow-storage.mjs --port=3198 --storage=3197               # in another terminal
+adb reverse tcp:3000 tcp:3000 && adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3197 tcp:3198
+maestro test apps/mobile/e2e/post.yaml
 ```
 
 Each run signs up a new random number. The API allows 30 codes per hour from one address.

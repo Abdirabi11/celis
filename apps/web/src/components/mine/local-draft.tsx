@@ -3,10 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
+import type { Draft } from '@celis/selling/machine';
+import { draftKey } from '@celis/selling/store';
+
 import { PhotoPicture } from '@/components/selling/photo-picture';
 import { buttonClass } from '@/components/ui';
-import type { Draft } from '@/lib/selling/machine';
-import { browserDrafts, draftKey } from '@/lib/selling/store';
+import { browserDrafts } from '@/lib/selling/store';
 
 /** The draft that is not complete enough for the API yet, or could not be sent. */
 export function LocalDraft({ userId }: { userId: string }) {
@@ -20,7 +22,7 @@ export function LocalDraft({ userId }: { userId: string }) {
       // With an ID it is in the list below.
       if (!stored || stored.draft.listingId !== null) return;
       // Brings the rules of all forms along: only for those who have a draft.
-      const { hasContent } = await import('@/lib/selling/machine');
+      const { hasContent } = await import('@celis/selling/machine');
       if (!isOver && hasContent(stored.draft)) setDraft(stored.draft);
     };
     load().catch(() => undefined);

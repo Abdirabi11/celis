@@ -40,6 +40,10 @@
     "./attributes": {
       "types": "./dist/catalog/attribute-validator.d.ts",
       "default": "./dist/catalog/attribute-validator.js"
+    },
+    "./review-sla": {
+      "types": "./dist/listings/review-sla.d.ts",
+      "default": "./dist/listings/review-sla.js"
     }
   },
   "files": [

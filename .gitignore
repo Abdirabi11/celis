@@ -41,3 +41,6 @@ expo-env.d.ts
 .lighthouseci/
 
 AGENTS.md
+
+# Photos for the Maestro test (apps/mobile/e2e/make-photos.mjs)
+apps/mobile/e2e/photos/

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AttributeSchema, ListingDetail } from '@celis/contracts';
+import { attributeRows } from '@celis/contracts/catalog';
+import { listingIdInPath, listingIdOf, listingPath } from '@celis/contracts/listing-url';
 
-import { listingIdInPath, listingIdOf, listingPath } from '@/lib/listing-url';
-
-import { attributeRows } from './listing';
 import { listingMetadata, productData } from './listing-seo';
 
 const ID = '0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d';

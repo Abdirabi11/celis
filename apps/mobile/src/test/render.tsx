@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -38,3 +38,9 @@ export function renderApp(element: ReactElement, locale: Locale = 'so') {
     </SafeAreaProvider>,
   );
 }
+
+/** What the pictures of `Photo` are to load now; null for those that wait. */
+export const photosOnScreen = (): unknown[] =>
+  screen.root
+    ?.queryAll((node) => node.props.recyclingKey !== undefined)
+    .map((node) => node.props.source as unknown) ?? [];

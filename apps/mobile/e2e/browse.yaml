@@ -1,0 +1,53 @@
+# A new account searches, filters, opens a listing and gets the seller's number.
+# How to run it: apps/mobile/README.md, "Maestro". Needs listings: "Samsung" in good condition, in Mogadishu.
+appId: so.celis.app.dev
+---
+- runFlow: login.yaml
+
+- tapOn:
+    id: tab-search
+- tapOn:
+    id: search
+- inputText: Samsung
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: total
+    timeout: 20000
+
+- tapOn:
+    id: filters
+- scrollUntilVisible:
+    element:
+      id: filter-condition-good
+- tapOn:
+    id: filter-condition-good
+- tapOn:
+    id: apply
+- extendedWaitUntil:
+    visible:
+      id: listing
+    timeout: 20000
+
+- tapOn:
+    id: listing
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: call
+    timeout: 20000
+- tapOn:
+    id: call
+# The safety tips come before the first number.
+- tapOn:
+    id: accept-tips
+
+# The phone app opens with the number. Back in Celis, it is on the screen as well.
+- waitForAnimationToEnd:
+    timeout: 5000
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: phone-number
+    timeout: 20000

@@ -3,7 +3,8 @@
 The Android and iOS app: Expo SDK 58 (React Native 0.88, Hermes, New Architecture) with Expo Router, in Somali
 (default), English and Arabic. Decisions:
 [ADR-0022](../../docs/decisions/ADR-0022-expo-foundation.md),
-[ADR-0023](../../docs/decisions/ADR-0023-mobile-sign-in.md).
+[ADR-0023](../../docs/decisions/ADR-0023-mobile-sign-in.md),
+[ADR-0024](../../docs/decisions/ADR-0024-mobile-browsing.md).
 
 **Expo Go does not work.** MMKV has native code of its own, so the app needs a development build: our own app with
 Expo's developer menu in it.
@@ -51,6 +52,11 @@ Without Android Studio, Expo can build in the cloud: `pnpm dlx eas-cli build --p
 - **Without internet:** queries with `meta: { persist: true }` are kept in MMKV for 7 days, of lists the first page. Keys of
   the user's own data start with `PRIVATE`, and are removed at sign-out. Raise `CACHE_VERSION` in `src/lib/query.ts` when a
   cached answer changes shape.
+- **Saved listings:** the list is kept like the others, and a listing that was opened is kept only if it is a saved one
+  (`persist: 'favorites'`).
+- **Low-data mode:** `src/lib/low-data.ts`. Photos stay blurred until a tap. Offered when several answers in a row were slow
+  (`src/lib/connection.ts`).
+- **Icons:** PNG files made from Lucide. Add a name to `scripts/make-icons.mjs`, then `pnpm --filter @celis/mobile run icons`.
 - **Secrets:** tokens and device ID are in the Keystore / Keychain (`expo-secure-store`). MMKV is not encrypted.
 - **Packages:** add native ones with `pnpm --filter @celis/mobile exec expo install <name>`, which picks the version that
   fits. `pnpm --filter @celis/mobile run doctor` checks them all.
@@ -97,6 +103,8 @@ identifies the app. The template is `packages/i18n` → `otpSmsText`. Two things
 | Link                                  | Opens the app                                                               |
 | ------------------------------------- | --------------------------------------------------------------------------- |
 | `https://<SITE_URL>/auth/email#token` | Once phone and website know each other (below). Until then: the website     |
+| `https://<SITE_URL>/so/listing/<id>…` | The same, with the listing                                                  |
+| `celis://listing/<id>`                | Always: the listing                                                         |
 | `celis://auth/verify#token`           | Always, in every variant. Only for tests: any app may claim such an address |
 
 Emails hold the https link, which also works on phones without the app. To connect app and website:
@@ -112,9 +120,10 @@ Emails hold the https link, which also works on phones without the app. To conne
 In development, test with the token from the API's terminal:
 `adb shell am start -a android.intent.action.VIEW -d 'celis-dev://auth/verify#token=<token>'`.
 
-### Login on a phone, by Maestro
+### Maestro
 
-`e2e/login.yaml` goes through a first start: language, city, number, code, terms, name. Maestro is not part of the
+`e2e/login.yaml` goes through a first start: language, city, number, code, terms, name. `e2e/browse.yaml` does the same,
+then searches, filters, opens a listing and gets the phone number. Maestro is not part of the
 workspace; [install it](https://docs.maestro.dev) yourself (it needs Java). Then, with the
 development app installed on one emulator or phone:
 
@@ -127,7 +136,40 @@ maestro test -e LANGUAGE=en apps/mobile/e2e/login.yaml
 maestro test -e LANGUAGE=ar apps/mobile/e2e/login.yaml
 ```
 
+`browse.yaml` needs a Samsung phone in good condition for sale in Mogadishu. An API with 60 demo listings, in throwaway
+containers, instead of the one in terminal 1 (port 3000 must be free):
+
+```sh
+node apps/api/scripts/staff-env.mjs --port=3000 --messages=/tmp/celis-messages.log --listings=60
+tail -n +1 -F /tmp/celis-messages.log | node apps/mobile/e2e/otp-relay.mjs     # in another terminal
+maestro test apps/mobile/e2e/browse.yaml
+```
+
 Each run signs up a new random number. The API allows 30 codes per hour from one address.
+
+## Speed
+
+The goal: 60 frames per second in the feed on a phone with 2 GB of memory, at most 15 KB for 20 cards and 25 KB for each
+photo. To measure the frames:
+
+1. Use a real cheap phone if there is one. Otherwise, in Android Studio → Device Manager: a phone with a 720 × 1600 screen,
+   RAM 2048 MB, VM heap 192 MB, 2 CPU cores. An emulator borrows the computer's graphics card, so it says little about
+   drawing, but memory and JavaScript are comparable.
+2. Install the app with fast native code and the JavaScript that people get, against an API **with photos**:
+
+   ```sh
+   cd apps/mobile
+   pnpm exec expo run:android --variant debugOptimized --no-bundler
+   EXPO_PUBLIC_MEASURE=1 pnpm exec expo start --dev-client --no-dev --minify
+   ```
+
+   The final word has a `preview` build made with `EXPO_PUBLIC_MEASURE=1`.
+
+3. Open the home screen, then run `pnpm --filter @celis/mobile run measure` (with `so.celis.app.preview` at the end for that
+   build). It swipes for about 30 seconds and prints late frames, time per frame, frames per second of JavaScript, and memory.
+
+What keeps the list fast: cards have a fixed size that is known before the photo comes, a card is only drawn again when its
+listing changes (a test counts this), and text below the cards does not depend on the scroll position.
 
 ## Builds and updates (EAS)
 

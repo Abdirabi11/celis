@@ -1,9 +1,10 @@
 import { XIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { categoryPath, filterableAttributes } from '@celis/contracts/catalog';
+
 import { searchHref } from '@/lib/search-url';
 import type { SearchFilters } from '@/lib/search-url';
-import { categoryPath, filterableAttributes } from '@/server/catalog';
 import type { Catalog } from '@/server/catalog';
 import { formatPrice } from '@/server/format';
 

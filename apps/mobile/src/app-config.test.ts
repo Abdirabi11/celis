@@ -49,12 +49,21 @@ test('only the developer menu may draw over other apps', () => {
   ).toContain(overlay);
 });
 
-test('opens the link of the sign-in email', () => {
+test('opens listings and the link of the sign-in email', () => {
   const config = build({ SITE_URL: 'https://celis.example' });
   expect(config.scheme).toEqual(['celis-dev', 'celis']);
   expect(config.ios?.associatedDomains).toEqual(['applinks:celis.example']);
   expect(config.android?.intentFilters).toMatchObject([
-    { autoVerify: true, data: [{ scheme: 'https', host: 'celis.example', path: '/auth/email' }] },
+    {
+      autoVerify: true,
+      data: [
+        { scheme: 'https', host: 'celis.example', path: '/auth/email' },
+        { scheme: 'https', host: 'celis.example', pathPrefix: '/listing/' },
+        { pathPrefix: '/so/listing/' },
+        { pathPrefix: '/en/listing/' },
+        { pathPrefix: '/ar/listing/' },
+      ],
+    },
   ]);
   // Phones only trust https links.
   expect(build({ SITE_URL: 'http://localhost:3001' }).android?.intentFilters).toBeUndefined();

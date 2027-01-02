@@ -3,8 +3,9 @@
 import { NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
 
+import { listingIdInPath } from '@celis/contracts/listing-url';
+
 import { routing } from '@/i18n/routing';
-import { listingIdInPath } from '@/lib/listing-url';
 import { isMadePerVisit, isPrivatePath, readsSession, splitLocale } from '@/lib/paths';
 import { describeError, freshSession } from '@/server/api';
 import { getConfig } from '@/server/config';

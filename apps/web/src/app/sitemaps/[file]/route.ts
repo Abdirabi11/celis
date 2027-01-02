@@ -1,8 +1,9 @@
+import { categoryPath } from '@celis/contracts/catalog';
+import { listingPath } from '@celis/contracts/listing-url';
 import { DEFAULT_LOCALE } from '@celis/i18n';
 
-import { listingPath } from '@/lib/listing-url';
 import { createApi } from '@/server/api';
-import { categoryPath, getCatalog } from '@/server/catalog';
+import { getCatalog } from '@/server/catalog';
 import { urlSet, xmlResponse } from '@/server/sitemap';
 import type { SitemapPage } from '@/server/sitemap';
 

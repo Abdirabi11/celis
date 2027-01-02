@@ -2,9 +2,11 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { colors, radii, space, tapTarget } from '../theme';
 
+import { Icon } from './icon';
 import { Text } from './text';
 
 import type { ColorName } from '../theme';
+import type { IconName } from './icon';
 import type { PressableProps } from 'react-native';
 
 const VARIANTS = {
@@ -18,6 +20,8 @@ const VARIANTS = {
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   title: string;
   variant?: keyof typeof VARIANTS;
+  /** In front of the title. */
+  icon?: IconName;
   /** Shows a spinner and ignores taps. */
   isLoading?: boolean;
 }
@@ -25,6 +29,7 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 export function Button({
   title,
   variant = 'primary',
+  icon,
   isLoading = false,
   disabled,
   ...props
@@ -45,6 +50,7 @@ export function Button({
       ]}
     >
       {isLoading && <ActivityIndicator color={colors[text]} />}
+      {icon && !isLoading && <Icon name={icon} size={20} color={text} />}
       <Text weight="semibold" color={text} style={styles.title}>
         {title}
       </Text>

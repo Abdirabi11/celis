@@ -5,13 +5,13 @@ import { z } from 'zod';
 
 import { LISTING_RULES } from '@celis/contracts';
 import type { Listing, ModerationReasonCode } from '@celis/contracts';
+import { listingPath } from '@celis/contracts/listing-url';
 import { moderationReasonText } from '@celis/i18n';
 
 import { FormMessages } from '@/components/form-messages';
 import { ListingActions } from '@/components/mine/listing-actions';
 import { LocalDraft } from '@/components/mine/local-draft';
 import { buttonClass, EmptyState } from '@/components/ui';
-import { listingPath } from '@/lib/listing-url';
 import { allowedActions, isTab, tabOf, TABS } from '@/lib/mine';
 import type { Tab } from '@/lib/mine';
 import { formatPrice } from '@/server/format';

@@ -59,8 +59,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               {
                 action: 'VIEW',
                 autoVerify: true,
-                // The page of the link in the sign-in email.
-                data: [{ scheme: 'https', host, path: '/auth/email' }],
+                // The link in the sign-in email, and listings. For iOS the website has the same
+                // list: apps/web/src/server/app-links.ts.
+                data: [
+                  { scheme: 'https', host, path: '/auth/email' },
+                  ...['', '/so', '/en', '/ar'].map((locale) => ({
+                    scheme: 'https',
+                    host,
+                    pathPrefix: `${locale}/listing/`,
+                  })),
+                ],
                 category: ['BROWSABLE', 'DEFAULT'],
               },
             ],
@@ -90,6 +98,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     updates: projectId
       ? { url: `https://u.expo.dev/${projectId}`, fallbackToCacheTimeout: 0 }
       : { enabled: false },
-    extra: projectId ? { eas: { projectId } } : {},
+    extra: {
+      // For the links that people share.
+      siteUrl: site ?? 'http://localhost:3001',
+      ...(projectId ? { eas: { projectId } } : {}),
+    },
   };
 };

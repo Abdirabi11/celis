@@ -16,7 +16,18 @@ it('names the apps that may open our links', () => {
   ]);
   expect(appleAppSiteAssociation({ iosApps: ['ABCDE12345.so.celis.app'] })).toEqual({
     applinks: {
-      details: [{ appIDs: ['ABCDE12345.so.celis.app'], components: [{ '/': '/auth/email' }] }],
+      details: [
+        {
+          appIDs: ['ABCDE12345.so.celis.app'],
+          components: [
+            { '/': '/auth/email' },
+            { '/': '/listing/*' },
+            { '/': '/so/listing/*' },
+            { '/': '/en/listing/*' },
+            { '/': '/ar/listing/*' },
+          ],
+        },
+      ],
     },
   });
 });

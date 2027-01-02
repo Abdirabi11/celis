@@ -12,8 +12,11 @@ declare module 'use-intl' {
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: {
-      /** Keep the answer on the phone, for the next start and for when there is no internet. */
-      persist?: boolean;
+      /**
+       * Keep the answer on the phone, for the next start and for when there is no internet.
+       * `favorites`: of a listing, only when it is saved; otherwise every one ever opened would stay.
+       */
+      persist?: boolean | 'favorites';
     };
   }
 }

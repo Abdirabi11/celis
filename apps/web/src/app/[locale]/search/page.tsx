@@ -2,6 +2,8 @@ import { SearchXIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { headers } from 'next/headers';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { categoryPath, fitToCatalog } from '@celis/contracts/catalog';
+
 import { ChipLink } from '@/components/browse/chip-link';
 import { chosenFilters, ChosenFilters } from '@/components/browse/chosen-filters';
 import { FilterFields } from '@/components/browse/filter-fields';
@@ -10,7 +12,7 @@ import { ListingFeed } from '@/components/browse/listing-feed';
 import { LowDataSwitch } from '@/components/browse/low-data-switch';
 import { buttonClass, EmptyState } from '@/components/ui';
 import { paramPairs, parseFilters, searchHref } from '@/lib/search-url';
-import { categoryPath, fitToCatalog, getCatalog } from '@/server/catalog';
+import { getCatalog } from '@/server/catalog';
 import { findListings } from '@/server/listings';
 
 import type { Metadata } from 'next';

@@ -6,6 +6,8 @@ import { cache } from 'react';
 
 import { REPORT_REASONS } from '@celis/contracts';
 import type { ListingDetail, ListingGone } from '@celis/contracts';
+import { categoryPath, attributeRows } from '@celis/contracts/catalog';
+import { listingIdOf, listingPath } from '@celis/contracts/listing-url';
 import { safetyTips } from '@celis/i18n';
 import type { Locale } from '@celis/i18n';
 
@@ -21,12 +23,11 @@ import { ShareButton } from '@/components/listing/share-button';
 import { ViewBeacon } from '@/components/listing/view-beacon';
 import { PlainMessages } from '@/components/plain-messages';
 import { buttonClass, Card, EmptyState } from '@/components/ui';
-import { listingIdOf, listingPath } from '@/lib/listing-url';
 import { NO_FILTERS, searchHref } from '@/lib/search-url';
 import { describeError } from '@/server/api';
-import { categoryPath, getCatalog } from '@/server/catalog';
+import { getCatalog } from '@/server/catalog';
 import { formatAge, formatPrice } from '@/server/format';
-import { attributeRows, findListing } from '@/server/listing';
+import { findListing } from '@/server/listing';
 import { listingMetadata, productData } from '@/server/listing-seo';
 import { findListings } from '@/server/listings';
 import { placeholderOf } from '@/server/placeholder';

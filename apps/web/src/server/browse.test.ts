@@ -3,11 +3,11 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 
 import type { AttributeSchema, Category, City } from '@celis/contracts';
+import { categoryPath, filterableAttributes, fitToCatalog } from '@celis/contracts/catalog';
+import { listingPath } from '@celis/contracts/listing-url';
 
-import { listingPath } from '@/lib/listing-url';
 import { NO_FILTERS } from '@/lib/search-url';
 
-import { categoryPath, filterableAttributes, fitToCatalog } from './catalog';
 import { formatAge, formatPrice } from './format';
 import { toCard } from './listings';
 import { placeholderOf } from './placeholder';

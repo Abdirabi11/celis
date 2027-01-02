@@ -3,8 +3,9 @@
 import { CircleCheckIcon, CircleXIcon, ClockIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { listingPath } from '@celis/contracts/listing-url';
+
 import { buttonClass } from '@/components/ui';
-import { listingPath } from '@/lib/listing-url';
 import type { Outcome } from '@/lib/selling/machine';
 
 export interface ReviewHours {

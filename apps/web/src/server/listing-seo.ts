@@ -1,7 +1,6 @@
 import type { ListingCondition, ListingDetail } from '@celis/contracts';
+import { listingPath } from '@celis/contracts/listing-url';
 import type { Locale } from '@celis/i18n';
-
-import { listingPath } from '@/lib/listing-url';
 
 import { priceValue } from './format';
 import { absoluteUrl, alternates } from './seo';

@@ -5,10 +5,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@celis/api-client';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import Settings from './app/(tabs)/settings';
 import DeleteAccount from './app/delete-account';
 import Onboarding from './app/onboarding';
 import Profile from './app/profile';
-import Settings from './app/settings';
 import { Banners } from './components/banners';
 import { Blocked } from './components/blocked';
 import { api } from './lib/api';

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { cache } from 'react';
 
+import { categoryPath } from '@celis/contracts/catalog';
 import type { Locale } from '@celis/i18n';
 
 import { Breadcrumbs } from '@/components/browse/breadcrumbs';
@@ -12,7 +13,7 @@ import { ListingFeed } from '@/components/browse/listing-feed';
 import { LowDataSwitch } from '@/components/browse/low-data-switch';
 import { EmptyState } from '@/components/ui';
 import { NO_FILTERS, searchHref } from '@/lib/search-url';
-import { categoryPath, getCatalog } from '@/server/catalog';
+import { getCatalog } from '@/server/catalog';
 import { findListings } from '@/server/listings';
 import { absoluteUrl, alternates, breadcrumbList, itemList, jsonLd } from '@/server/seo';
 

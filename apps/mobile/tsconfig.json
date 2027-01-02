@@ -4,6 +4,6 @@
   "compilerOptions": {
     "types": ["node", "jest"]
   },
-  "include": ["src", "modules", "app.config.ts"],
+  "include": ["src", "modules", "scripts", "app.config.ts"],
   "exclude": ["node_modules", "dist", "android", "ios"]
 }

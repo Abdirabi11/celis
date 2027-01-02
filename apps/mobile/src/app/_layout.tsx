@@ -8,12 +8,18 @@ import { useTranslations } from 'use-intl';
 import { Banners } from '../components/banners';
 import { Blocked } from '../components/blocked';
 import { I18nProvider } from '../i18n/provider';
+import { watchFrames } from '../lib/frame-meter';
 import { watchNetwork } from '../lib/network';
 import { createQueryClient, forgetPrivateData, persistOptions, watchAppState } from '../lib/query';
 import { getTokens, useSessionStatus } from '../lib/session';
 import { colors } from '../theme';
 
 watchNetwork();
+// Written out in full: Expo replaces exactly this text while bundling.
+if (process.env.EXPO_PUBLIC_MEASURE === '1') watchFrames();
+
+/** Opened by a link to a listing, "back" leads to the home screen and not out of the app. */
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 function Screens() {
   const t = useTranslations();
@@ -37,8 +43,9 @@ function Screens() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Celis' }} />
-        <Stack.Screen name="settings" options={{ title: t('nav.account') }} />
+        <Stack.Screen name="(tabs)" options={{ title: t('common.home'), headerShown: false }} />
+        {/* The price and title are right below: a title would only repeat them. */}
+        <Stack.Screen name="listing/[id]" options={{ title: '' }} />
         <Stack.Screen name="onboarding" options={{ title: 'Celis' }} />
         <Stack.Screen name="login" options={{ title: t('login.title') }} />
         <Stack.Screen name="email-link" options={{ title: t('login.title') }} />

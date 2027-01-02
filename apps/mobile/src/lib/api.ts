@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-import { ApiError, createClient } from '@celis/api-client';
+import { ApiError, createClient, NetworkError } from '@celis/api-client';
 import type { CelisClient } from '@celis/api-client';
 
 import { API_URL } from '../env';
 
+import { noteAnswer } from './connection';
 import { getDeviceId } from './device-id';
 import { blockSession, clearTokens, getTokens, saveTokens } from './session';
 
@@ -52,9 +53,19 @@ const client = createClient({
 });
 
 export const api: CelisClient = {
-  request: (operation, ...args) =>
-    client.request(operation, ...args).catch((error: unknown) => {
+  request: async (operation, ...args) => {
+    const start = Date.now();
+    const noteSpeed = () => {
+      if (operation.startsWith('GET ')) noteAnswer(Date.now() - start);
+    };
+    try {
+      const answer = await client.request(operation, ...args);
+      noteSpeed();
+      return answer;
+    } catch (error) {
+      if (error instanceof NetworkError && error.reason === 'timeout') noteSpeed();
       noticeBlocked(error);
       throw error;
-    }),
+    }
+  },
 };

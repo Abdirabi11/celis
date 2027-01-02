@@ -1,48 +1,8 @@
-import type { ListingCondition, SearchSort } from '@celis/contracts';
+import { CONDITIONS, NO_FILTERS, SORTS } from '@celis/contracts/search-filters';
+import type { SearchFilters } from '@celis/contracts/search-filters';
 
-// Used in the browser too: no imports of values from @celis/contracts, which brings all schemas along.
-
-export const CONDITIONS = [
-  'new',
-  'like_new',
-  'good',
-  'fair',
-  'for_parts',
-] as const satisfies readonly ListingCondition[];
-export const SORTS = [
-  'relevance',
-  'newest',
-  'price_asc',
-  'price_desc',
-] as const satisfies readonly SearchSort[];
-
-/** What the visitor chose, as the address of the search page says it. */
-export interface SearchFilters {
-  q: string;
-  /** Slugs. */
-  category: string | null;
-  city: string | null;
-  district: string | null;
-  /** US cents. The address has dollars, because the form also works without scripts. */
-  priceMin: number | null;
-  priceMax: number | null;
-  conditions: ListingCondition[];
-  attrs: Record<string, string[]>;
-  /** null: by relevance with words, otherwise the newest first. */
-  sort: SearchSort | null;
-}
-
-export const NO_FILTERS: SearchFilters = {
-  q: '',
-  category: null,
-  city: null,
-  district: null,
-  priceMin: null,
-  priceMax: null,
-  conditions: [],
-  attrs: {},
-  sort: null,
-};
+export { CONDITIONS, NO_FILTERS, SORTS, toApiQuery } from '@celis/contracts/search-filters';
+export type { SearchFilters } from '@celis/contracts/search-filters';
 
 /** The API's own limits: more would be refused. */
 const MAX_WORDS = 100;
@@ -133,22 +93,4 @@ export function toSearchParams(filters: SearchFilters): URLSearchParams {
 export function searchHref(locale: string, filters: Partial<SearchFilters>): string {
   const query = toSearchParams({ ...NO_FILTERS, ...filters }).toString();
   return `/${locale}/search${query === '' ? '' : `?${query}`}`;
-}
-
-/** The query of GET /v1/listings. */
-export function toApiQuery(filters: SearchFilters) {
-  const { q, category, city, district, priceMin, priceMax, conditions, attrs, sort } = filters;
-  return {
-    ...(q === '' ? {} : { q }),
-    ...(category === null ? {} : { category }),
-    ...(city === null ? {} : { city }),
-    ...(district === null ? {} : { district }),
-    ...(priceMin === null ? {} : { price_min: priceMin }),
-    ...(priceMax === null ? {} : { price_max: priceMax }),
-    ...(conditions.length === 0 ? {} : { condition: conditions.join(',') }),
-    ...(sort === null ? {} : { sort }),
-    attrs: Object.fromEntries(
-      Object.entries(attrs).map(([key, values]) => [key, values.join(',')]),
-    ),
-  };
 }

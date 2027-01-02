@@ -1,7 +1,8 @@
 import { otpSmsText } from '@celis/i18n';
 import { LOCALES } from '@celis/i18n/locales';
 
-import { toAppPath } from './email-link';
+import { toAppPath } from '../lib/links';
+
 import { formatNational } from './phone-format';
 import { codeInSms } from './sms-code';
 
@@ -43,10 +44,22 @@ describe('links into the app', () => {
     expect(toAppPath('celis://auth/verify#token=short')).toBe('/email-link');
   });
 
-  test.each(['/settings', 'celis://settings', 'celis-dev://expo-development-client/?url=x'])(
-    'leaves %s alone',
-    (url) => {
-      expect(toAppPath(url)).toBe(url);
-    },
-  );
+  const id = '0193b3c4-5e6f-7a8b-9c0d-1e2f3a4b5c6d';
+  test.each([
+    `https://celis.example/so/listing/${id}-samsung-galaxy-a14`,
+    `https://celis.example/listing/${id}?utm_source=whatsapp`,
+    `celis://listing/${id}`,
+    `/ar/listing/${id}`,
+  ])('%s opens the listing', (url) => {
+    expect(toAppPath(url)).toBe(`/listing/${id}`);
+  });
+
+  test.each([
+    '/settings',
+    'https://celis.example/so/listing/not-an-id',
+    'celis://settings',
+    'celis-dev://expo-development-client/?url=x',
+  ])('leaves %s alone', (url) => {
+    expect(toAppPath(url)).toBe(url);
+  });
 });

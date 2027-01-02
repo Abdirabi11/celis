@@ -1,6 +1,6 @@
 import { ApiError } from '@celis/api-client';
 import { ListingGoneSchema } from '@celis/contracts';
-import type { AttributeSchema, ListingDetail, ListingGone } from '@celis/contracts';
+import type { ListingDetail, ListingGone } from '@celis/contracts';
 
 import { createApi } from './api';
 
@@ -33,37 +33,4 @@ export async function findListing(
     const { data } = ListingGoneSchema.safeParse(error.details);
     return data ? { gone: data.gone } : null;
   }
-}
-
-/** The attributes that have a value, as label and text, in the order of the category. */
-export function attributeRows(
-  schemas: readonly AttributeSchema[],
-  values: ListingDetail['attributes'],
-  words: { yes: string; no: string; list: Intl.ListFormat },
-): { key: string; label: string; text: string }[] {
-  const textOf = (schema: AttributeSchema, value: unknown): string => {
-    switch (schema.type) {
-      case 'enum':
-      case 'multi_enum':
-        return words.list.format(
-          [value].flat().flatMap((one) => {
-            // Options that an admin removed since.
-            const label = schema.options.find((option) => option.value === one)?.label;
-            return label === undefined ? [] : [label];
-          }),
-        );
-      case 'bool':
-        return typeof value === 'boolean' ? words[value ? 'yes' : 'no'] : '';
-      default:
-        return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-    }
-  };
-  return schemas.flatMap((schema) => {
-    const text = textOf(schema, values[schema.key]);
-    if (text === '') return [];
-    // Options have it in their label: "128 GB", "1 TB".
-    const hasOwnUnit = schema.type === 'int' || schema.type === 'decimal' || schema.type === 'text';
-    const unit = schema.unit && hasOwnUnit ? ` ${schema.unit}` : '';
-    return [{ key: schema.key, label: schema.label, text: text + unit }];
-  });
 }

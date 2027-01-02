@@ -2,11 +2,11 @@ import { XIcon } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import type { AttributeSchema, SearchFacets } from '@celis/contracts';
+import { categoryPath, filterableAttributes } from '@celis/contracts/catalog';
 
 import { inputClass } from '@/components/ui';
 import { CONDITIONS, SORTS } from '@/lib/search-url';
 import type { SearchFilters } from '@/lib/search-url';
-import { categoryPath, filterableAttributes } from '@/server/catalog';
 import type { Catalog } from '@/server/catalog';
 
 import type { ReactNode } from 'react';

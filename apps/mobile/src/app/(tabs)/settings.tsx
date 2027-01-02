@@ -1,25 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 
 import { LANGUAGE_NAMES } from '@celis/i18n/app';
 import { isolate } from '@celis/i18n/locales';
 
-import { Avatar } from '../components/avatar';
-import { Button } from '../components/button';
-import { Card } from '../components/card';
-import { Row } from '../components/row';
-import { Screen } from '../components/screen';
-import { Text } from '../components/text';
-import { useLocaleSwitch } from '../i18n/provider';
-import { signOut } from '../lib/account';
-import { APP_VERSION } from '../lib/api';
-import { useCity } from '../lib/preferences';
-import { useSessionStatus } from '../lib/session';
-import { healthQuery, locationsQuery, meQuery } from '../queries';
-import { space } from '../theme';
+import { Avatar } from '../../components/avatar';
+import { Button } from '../../components/button';
+import { Card } from '../../components/card';
+import { Row } from '../../components/row';
+import { Screen } from '../../components/screen';
+import { Text } from '../../components/text';
+import { useLocaleSwitch } from '../../i18n/provider';
+import { signOut } from '../../lib/account';
+import { APP_VERSION } from '../../lib/api';
+import { useLowData } from '../../lib/low-data';
+import { useCity } from '../../lib/preferences';
+import { useSessionStatus } from '../../lib/session';
+import { healthQuery, locationsQuery, meQuery } from '../../queries';
+import { colors, space } from '../../theme';
 
 function Account() {
   const t = useTranslations();
@@ -80,6 +81,29 @@ function CityRow() {
         router.push('/city');
       }}
     />
+  );
+}
+
+function LowDataSwitch() {
+  const t = useTranslations('browse');
+  const [isOn, setIsOn] = useLowData();
+  return (
+    <View style={styles.person}>
+      <View style={styles.texts}>
+        <Text>{t('lowData')}</Text>
+        <Text size="sm" color="inkMuted">
+          {t('lowDataHint')}
+        </Text>
+      </View>
+      <Switch
+        testID="low-data"
+        accessibilityLabel={t('lowData')}
+        value={isOn}
+        onValueChange={setIsOn}
+        trackColor={{ true: colors.primary, false: colors.lineStrong }}
+        thumbColor={colors.surface}
+      />
+    </View>
   );
 }
 
@@ -153,6 +177,7 @@ export default function Settings() {
           }}
         />
         <CityRow />
+        <LowDataSwitch />
         <Row title={t('mobile.notifications')} value={t('mobile.soon')} />
         <Row
           title={t('nav.terms')}

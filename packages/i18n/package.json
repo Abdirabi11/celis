@@ -21,6 +21,10 @@
       "types": "./dist/app.d.ts",
       "default": "./dist/app.js"
     },
+    "./contact": {
+      "types": "./dist/contact.d.ts",
+      "default": "./dist/contact.js"
+    },
     "./legal": {
       "types": "./dist/legal.d.ts",
       "default": "./dist/legal.js"

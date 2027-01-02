@@ -2,9 +2,12 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { QueryClient, defaultShouldDehydrateQuery, focusManager } from '@tanstack/react-query';
 import { AppState } from 'react-native';
 
+import type { Schemas } from '@celis/api-client';
+
 import { getSessionStatus, isAnonymous, onSessionChange } from './session';
 import { storage } from './storage';
 
+import type { Query } from '@tanstack/react-query';
 import type {
   PersistQueryClientOptions,
   PersistedClient,
@@ -43,6 +46,11 @@ export function createQueryClient(): QueryClient {
   });
 }
 
+function isKept({ meta, state }: Query): boolean {
+  if (meta?.persist !== 'favorites') return meta?.persist === true;
+  return (state.data as Partial<Schemas['ListingDetail']> | undefined)?.viewer?.isFavorite === true;
+}
+
 export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   persister: createAsyncStoragePersister({
     key: CACHE_KEY,
@@ -60,16 +68,24 @@ export const persistOptions: Omit<PersistQueryClientOptions, 'queryClient'> = {
   maxAge: 7 * DAY,
   buster: CACHE_VERSION,
   dehydrateOptions: {
-    shouldDehydrateQuery: (query) =>
-      query.meta?.persist === true && defaultShouldDehydrateQuery(query),
+    shouldDehydrateQuery: (query) => isKept(query) && defaultShouldDehydrateQuery(query),
     shouldDehydrateMutation: () => false,
   },
 };
 
-/** The next person on this phone must not see the saved listings of the last one. */
+/**
+ * The next person on this phone must not see the saved listings of the last one. And after signing
+ * in, an open listing has to ask again: is it saved, is the seller blocked?
+ */
 export function forgetPrivateData(client: QueryClient): () => void {
+  let wasAnonymous = false;
   const forget = () => {
-    if (isAnonymous(getSessionStatus())) client.removeQueries({ queryKey: [PRIVATE] });
+    const status = getSessionStatus();
+    if (isAnonymous(status)) client.removeQueries({ queryKey: [PRIVATE] });
+    else if (wasAnonymous && status === 'signedIn') {
+      void client.invalidateQueries({ queryKey: [PRIVATE] });
+    }
+    wasAnonymous = isAnonymous(status);
   };
   forget();
   return onSessionChange(forget);

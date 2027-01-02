@@ -38,6 +38,8 @@ export const logical = {
     side === 'start'
       ? { borderTopStartRadius: radius, borderBottomStartRadius: radius }
       : { borderTopEndRadius: radius, borderBottomEndRadius: radius },
+  /** Covers what is around it, like StyleSheet.absoluteFill. */
+  fill: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } satisfies ViewStyle,
   /** For pictures that point somewhere, such as arrows. Not for clocks, ticks or logos. */
   mirrored: (): ViewStyle =>
     I18nManager.getConstants().isRTL ? { transform: [{ scaleX: -1 }] } : {},

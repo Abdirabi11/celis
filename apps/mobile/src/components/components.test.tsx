@@ -7,7 +7,7 @@ import { logical } from '../theme';
 import { Button } from './button';
 import { Card } from './card';
 import { Input } from './input';
-import { ListingCard } from './listing-card';
+import { cardSize, ListingCard } from './listing-card';
 import { Screen } from './screen';
 import { Skeleton } from './skeleton';
 import { Text } from './text';
@@ -68,6 +68,8 @@ describe('in Arabic', () => {
           <Skeleton height={20} />
         </Card>
         <ListingCard
+          size={cardSize(160, 1)}
+          isLowData
           listing={{
             id: '1',
             title: 'هاتف',

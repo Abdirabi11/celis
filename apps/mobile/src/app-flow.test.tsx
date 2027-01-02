@@ -2,30 +2,16 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { reloadAppAsync } from 'expo';
 
-import type { Schemas } from '@celis/api-client';
 import { APP_MESSAGES } from '@celis/i18n/app';
 
+import Settings from './app/(tabs)/settings';
 import Language from './app/language';
-import Settings from './app/settings';
 import { Banners } from './components/banners';
-import { Feed } from './components/feed';
 import { api } from './lib/api';
 import { renderApp, setDirection } from './test/render';
 
 const { so, ar } = APP_MESSAGES;
 const request = jest.spyOn(api, 'request') as unknown as jest.Mock<Promise<unknown>, [string]>;
-
-const listing = (id: string, title: string): Schemas['ListingCard'] => ({
-  id,
-  title,
-  priceMinor: 9500,
-  currency: 'USD',
-  city: 'Muqdisho',
-  district: 'Hodan',
-  image: null,
-  blurhash: null,
-  publishedAt: '2027-01-01T00:00:00Z',
-});
 
 beforeEach(() => {
   setDirection('ltr');
@@ -87,26 +73,4 @@ test('the offline message comes and goes with the connection', async () => {
     onlineManager.setOnline(true);
   });
   expect(screen.queryByText(so.common.offline)).toBeNull();
-});
-
-test('the feed shows listings', async () => {
-  request.mockResolvedValue({ listings: [listing('1', 'Tecno Spark')], nextCursor: null });
-  await renderApp(<Feed city="mogadishu" />);
-  expect(await screen.findByText('Tecno Spark')).toBeOnTheScreen();
-  expect(screen.getByText('$95')).toBeOnTheScreen();
-});
-
-test('a failed feed can be tried again', async () => {
-  request.mockRejectedValueOnce(new Error('down'));
-  await renderApp(<Feed city="mogadishu" />);
-  expect(await screen.findByText(so.mobile.feedFailed)).toBeOnTheScreen();
-  request.mockResolvedValue({ listings: [], nextCursor: null });
-  await fireEvent.press(screen.getByRole('button', { name: so.common.retry }));
-  expect(await screen.findByText(so.home.emptyTitle)).toBeOnTheScreen();
-});
-
-test('without internet and without a copy, the feed does not load for ever', async () => {
-  onlineManager.setOnline(false);
-  await renderApp(<Feed city="mogadishu" />);
-  expect(screen.getByText(so.mobile.feedFailed)).toBeOnTheScreen();
 });

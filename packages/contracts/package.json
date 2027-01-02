@@ -21,6 +21,18 @@
       "types": "./dist/listings/listings.d.ts",
       "default": "./dist/listings/listings.js"
     },
+    "./search-filters": {
+      "types": "./dist/listings/search-filters.d.ts",
+      "default": "./dist/listings/search-filters.js"
+    },
+    "./listing-url": {
+      "types": "./dist/listings/listing-url.d.ts",
+      "default": "./dist/listings/listing-url.js"
+    },
+    "./catalog": {
+      "types": "./dist/catalog/catalog.d.ts",
+      "default": "./dist/catalog/catalog.js"
+    },
     "./contact-info": {
       "types": "./dist/listings/contact-info.d.ts",
       "default": "./dist/listings/contact-info.js"
